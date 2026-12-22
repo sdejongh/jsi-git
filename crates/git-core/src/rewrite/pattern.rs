@@ -124,7 +124,7 @@ fn wildmatch(pattern: &[u8], text: &[u8]) -> bool {
             let after = p + length;
             let starts = p == 0 || pattern[p - 1] == b'/';
             let ends = after == pattern.len() || pattern[after] == b'/';
-            if length == 2 && starts && ends {
+            if length >= 2 && starts && ends {
                 if after == pattern.len() {
                     // `dir/**` matches what is inside, not the directory.
                     return t < text.len();
@@ -187,6 +187,15 @@ fn match_one(pattern: &[u8], byte: u8) -> Option<usize> {
                 if low == b']' && index > first {
                     break;
                 }
+                if low == b'['
+                    && pattern.get(index + 1) == Some(&b':')
+                    && let Some(length) = pattern[index + 2..].iter().position(|b| *b == b']')
+                    && let Some(name) = pattern[index + 2..][..length].strip_suffix(b":")
+                {
+                    found |= is_in_class(name, byte)?;
+                    index += length + 3;
+                    continue;
+                }
                 if low == b'\\' {
                     index += 1;
                     low = *pattern.get(index)?;
@@ -203,12 +212,31 @@ fn match_one(pattern: &[u8], byte: u8) -> Option<usize> {
                     high = *pattern.get(index)?;
                     index += 1;
                 }
-                found |= (low..=high).contains(&byte);
+                found |= low == byte || (low..=high).contains(&byte);
             }
             (found != negated && byte != b'/').then_some(index + 1)
         }
         literal => (literal == byte).then_some(1),
     }
+}
+
+/// `None` if the class does not exist.
+fn is_in_class(name: &[u8], byte: u8) -> Option<bool> {
+    Some(match name {
+        b"alnum" => byte.is_ascii_alphanumeric(),
+        b"alpha" => byte.is_ascii_alphabetic(),
+        b"blank" => matches!(byte, b' ' | b'\t'),
+        b"cntrl" => byte.is_ascii_control(),
+        b"digit" => byte.is_ascii_digit(),
+        b"graph" => byte.is_ascii_graphic(),
+        b"lower" => byte.is_ascii_lowercase(),
+        b"print" => byte.is_ascii_graphic() || byte == b' ',
+        b"punct" => byte.is_ascii_punctuation(),
+        b"space" => matches!(byte, b' ' | b'\t'..=b'\r'),
+        b"upper" => byte.is_ascii_uppercase(),
+        b"xdigit" => byte.is_ascii_hexdigit(),
+        _ => return None,
+    })
 }
 
 /// Text that must not be shown nor logged. It can be received but not sent: it does not implement
@@ -351,6 +379,12 @@ mod tests {
             ("a[b-d]e", "ace", true),
             ("a[!b-d]e", "ace", false),
             ("a[]]e", "a]e", true),
+            ("a[b-[]e", "abe", true),
+            ("[[:digit:]_]*", "2024", true),
+            ("[[:digit:]_]*", "d", false),
+            ("[![:digit:]]", "2", false),
+            ("[[:nothing:]]", "n", false),
+            ("x/***/a", "x/a", true),
             ("a\\*", "a*", true),
             ("a\\*", "ab", false),
             ("é*", "été", true),
