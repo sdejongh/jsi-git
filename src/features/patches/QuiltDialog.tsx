@@ -47,6 +47,7 @@ export function QuiltDialog({ repoId }: { repoId: RepoId }) {
       run: (opId) => importQuilt(repoId, { ...options, dryRun }, opId),
       success: dryRun ? undefined : t("quilt.done"),
       undoable: !dryRun,
+      untilPushed: true,
       refresh: dryRun ? [] : everything,
       onError: explainVersion,
     });

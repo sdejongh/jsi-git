@@ -70,7 +70,7 @@ export async function runOnHistory(options: HistoryRun): Promise<OperationResult
 }
 
 const succeeded = (repoId: RepoId, title: string) =>
-  toast({ tone: "success", title, onUndo: () => void undoOperation(repoId) });
+  toast({ tone: "success", title, onUndo: () => void undoOperation(repoId), untilPushed: repoId });
 
 /** The banner of the operation has the buttons to go on: this only says why it waits, and where to look. */
 function reportStop(repoId: RepoId, reason: StopReason, count: number, output: string): void {

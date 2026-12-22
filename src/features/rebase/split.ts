@@ -45,7 +45,7 @@ export const remainingFiles = (split: Split, files: readonly FileStatus[]): File
     ({ kind, path }) => kind !== "ignored" && !(kind === "untracked" && split.others.includes(path)),
   );
 
-/** Takes the commit back out of the branch. Its changes stay in the files. */
+/** Takes the commit back out of the branch. Its changes stay in the files, and the panel can put it back. */
 export async function startSplit(repoId: RepoId, state: RebaseState, detail: CommitDetail): Promise<void> {
   const { oid, parents } = detail.commit;
   const [parent] = parents;
@@ -63,8 +63,6 @@ export async function startSplit(repoId: RepoId, state: RebaseState, detail: Com
         splits: { ...splits, [repoId]: { oid, parent, detail, step: state.done.length, rebase, others } },
       }));
     },
-    success: i18n.t("rebase:split.started"),
-    undoable: true,
     refresh: everything,
   });
 }
@@ -97,8 +95,6 @@ export async function commitPart(
         opId,
       );
     },
-    success: i18n.t("rebase:split.committed"),
-    undoable: true,
     refresh: everything,
   });
   return result !== undefined;

@@ -312,7 +312,6 @@
   "split": {
     "start": "Split into several commits",
     "starting": "Taking the commit apart",
-    "started": "The commit is taken apart. Your files did not change.",
     "title": "Commit {{number}}: choose its files",
     "help": "Tick the files that go together, write what they do, and start again with those that are left.",
     "files": "Files of the commit",
@@ -322,7 +321,6 @@
     "commitAll_other": "Commit the {{count}} files left",
     "lines": "Choose by line…",
     "committing": "Committing a part",
-    "committed": "Part committed",
     "made_one": "{{count}} commit made",
     "made_other": "{{count}} commits made",
     "finished_one": "Nothing is left: the commit is still in one piece",

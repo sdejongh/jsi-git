@@ -95,7 +95,12 @@ export function ApplyTab({ repo }: { repo: Repository }) {
       );
 
   const finished = (title: string) => {
-    toast({ tone: "success", title, onUndo: () => void undoOperation(repo.id) });
+    toast({
+      tone: "success",
+      title,
+      onUndo: () => void undoOperation(repo.id),
+      untilPushed: makesCommits ? repo.id : undefined,
+    });
     setText("");
     setNames([]);
   };

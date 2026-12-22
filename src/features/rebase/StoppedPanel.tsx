@@ -43,6 +43,7 @@ export function StoppedPanel({ repo, state }: { repo: Repository; state: RebaseS
       },
       success: t("stopped.amended"),
       undoable: true,
+      untilPushed: true,
       refresh: everything,
     });
   const show = (
