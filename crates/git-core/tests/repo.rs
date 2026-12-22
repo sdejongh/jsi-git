@@ -3,6 +3,7 @@
 use git_core::{
     GitErrorKind,
     repo::{self, Head, InitOptions, ObjectFormat, OperationKind, RefFormat},
+    runner::Feature,
     testkit::Sandbox,
     validate::{BranchName, Revision},
 };
@@ -169,9 +170,16 @@ async fn rebase_in_progress_with_both_backends() {
 
 #[tokio::test]
 async fn cherry_pick_revert_and_am_in_progress() {
-    for format in ["files", "reftable"] {
+    for options in [&[][..], &["--ref-format=reftable"]] {
         let sandbox = Sandbox::new();
-        let repo = sandbox.init("repo", &[&format!("--ref-format={format}")]);
+        let has_reftable = sandbox
+            .git(sandbox.path())
+            .await
+            .supports(Feature::Reftable);
+        if !options.is_empty() && !has_reftable {
+            continue;
+        }
+        let repo = sandbox.init("repo", options);
         let git = repo.git().await;
         repo.diverge();
         let kind = async || {

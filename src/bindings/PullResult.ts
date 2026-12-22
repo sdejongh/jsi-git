@@ -8,6 +8,7 @@ export type PullResult = { outcome: PullOutcome,
  */
 oldOid: string | null, newOid: string | null, 
 /**
- * Files in conflict after putting the stashed changes back. They are still in the stash.
+ * Files whose stashed changes could not be put back, usually because of a conflict. They are
+ * still in the stash.
  */
 autostashConflicts: Array<RepoPath>, };

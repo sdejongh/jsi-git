@@ -264,10 +264,13 @@ pub async fn add(
     let mut cmd = git
         .write("submodule")
         .args(["add", "--progress"])
-        .opt("--branch=", options.branch.as_ref())
         .opt("--depth=", options.depth)
         .arg_if(options.force, "--force")
         .implicit_progress();
+    // `--branch=<name>` is not understood before git 2.49.
+    if let Some(branch) = &options.branch {
+        cmd = cmd.arg("--branch").arg(branch);
+    }
     if let Some(name) = &options.name {
         cmd = cmd.arg("--name").arg(no_nul("the name", name)?);
     }
@@ -394,7 +397,7 @@ pub async fn remove(git: &Git, path: &RepoPath, force: bool) -> Result<()> {
 pub async fn set_branch(git: &Git, path: &RepoPath, branch: Option<&BranchName>) -> Result<()> {
     let cmd = git.write("submodule").arg("set-branch");
     let cmd = match branch {
-        Some(branch) => cmd.arg(format!("--branch={branch}")),
+        Some(branch) => cmd.arg("--branch").arg(branch),
         None => cmd.arg("--default"),
     };
     cmd.arg("--").arg(path.to_os_string()?).run().await?;

@@ -155,6 +155,10 @@ impl From<std::io::Error> for GitError {
 ///
 /// The first matching rule wins, so specific phrases come before the generic ones that git prints
 /// along with them. A rule matches when the output contains all its phrases.
+///
+/// Git rewords its messages: keep the old forms, down to the minimum version, next to the new ones.
+/// `scripts/test-git-versions.sh` runs the tests with several versions. Do not decide what happened
+/// from a kind if the repository, an exit code or a plumbing command can tell.
 const RULES: &[(&[&str], GitErrorKind)] = {
     use GitErrorKind::*;
     &[
@@ -346,6 +350,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["as a valid ref"], RevisionNotFound),
         (&["invalid reference"], RevisionNotFound),
         (&["no branch named"], RevisionNotFound),
+        (&["No branch named"], RevisionNotFound),
         (
             &["requested upstream branch", "does not exist"],
             RevisionNotFound,
@@ -366,7 +371,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["is not a git command"], Unsupported),
         (&["unknown option"], Unsupported),
         (&["Could not read from remote repository"], Network),
-        (&["The remote end hung up unexpectedly"], Network),
+        (&["remote end hung up"], Network),
         (&["unable to access '"], Network),
     ]
 };

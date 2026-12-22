@@ -145,6 +145,38 @@ async fn plain() {
 }
 
 #[tokio::test]
+async fn uncommitted_changes_that_conflict() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1\n", "root");
+    repo.branch("topic");
+    repo.commit_file("b", "1\n", "b");
+    repo.switch("main");
+    repo.commit_file("a", "2\n", "a");
+    let git = repo.git().await;
+    // With commits to apply, then with none: the branch only moves forward.
+    for (upstream_name, branch) in [("main", "topic"), ("topic", "main")] {
+        repo.switch(branch);
+        repo.write("a", "mine\n");
+        let options = RebaseOptions {
+            autostash: Some(true),
+            ..RebaseOptions::default()
+        };
+        let before = repo.rev("HEAD");
+        let result = rebase(&git, &upstream(upstream_name), &options)
+            .await
+            .unwrap();
+        let head = repo.rev("HEAD");
+        assert_ne!(head, before);
+        assert_eq!(result.outcome, OperationOutcome::Completed { head });
+        // Both branches changed `a` the first time only.
+        assert_eq!(result.autostash_conflict, branch == "topic", "{result:?}");
+        assert_eq!(repo.run(&["stash", "list"]).lines().count(), 1);
+        repo.run(&["reset", "-q", "--hard"]);
+    }
+}
+
+#[tokio::test]
 async fn plan_reads_without_touching() {
     let sandbox = Sandbox::new();
     hostile(&sandbox);
@@ -181,26 +213,27 @@ async fn plan_reads_without_touching() {
         .unwrap()
         .steps;
     let label = |name: &str| RebaseLabel::new(name).unwrap();
-    assert_eq!(
-        steps,
-        [
-            RebaseStep::Label {
-                name: label("onto")
-            },
-            RebaseStep::Reset {
-                target: label("onto")
-            },
-            pick(&commits[0]),
-            RebaseStep::Fixup {
-                commit: id(&fix),
-                use_message: false
-            },
-            RebaseStep::UpdateRef {
-                name: FullRefName::new("refs/heads/other").unwrap()
-            },
-            pick(&commits[1]),
-        ]
-    );
+    let mut expected = vec![
+        RebaseStep::Label {
+            name: label("onto"),
+        },
+        RebaseStep::Reset {
+            target: label("onto"),
+        },
+        pick(&commits[0]),
+        RebaseStep::Fixup {
+            commit: id(&fix),
+            use_message: false,
+        },
+        RebaseStep::UpdateRef {
+            name: FullRefName::new("refs/heads/other").unwrap(),
+        },
+        pick(&commits[1]),
+    ];
+    if !git.version().at_least(2, 41) {
+        expected.drain(..2); // `rebase.rebaseMerges` did not exist.
+    }
+    assert_eq!(steps, expected);
 
     // From the first commit, and with nothing to do
     let root = plan(&git, &RebaseTarget::default(), &plain).await.unwrap();

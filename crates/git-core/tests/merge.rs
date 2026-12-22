@@ -8,6 +8,7 @@ use git_core::{
         abort_merge, continue_merge, default_message, merge, preview, quit_merge,
     },
     outcome::{ContinueOptions, OperationOutcome, StopReason},
+    runner::Feature,
     status::ConflictKind,
     testkit::{Sandbox, TestRepo},
     validate::{BranchName, Revision},
@@ -256,6 +257,48 @@ async fn uncommitted_changes() {
     let result = merge(&git, &theirs, &options).await.unwrap();
     assert!(result.autostash_conflict, "{result:?}");
     assert_eq!(repo.run(&["stash", "list"]).lines().count(), 1);
+    // The merge itself is over.
+    let head = repo.rev("theirs");
+    assert_eq!(result.outcome, OperationOutcome::Completed { head });
+
+    // Changes that go back without conflict, next to a stash of the user.
+    repo.run(&["reset", "-q", "--hard", "HEAD~1"]);
+    repo.write("file.txt", "first\nbase\nlast\nmine\n");
+    let result = merge(&git, &theirs, &options).await.unwrap();
+    assert!(!result.autostash_conflict, "{result:?}");
+    assert_eq!(repo.run(&["stash", "list"]).lines().count(), 1);
+}
+
+/// The changes only come back once the conflicts of the merge are resolved.
+#[tokio::test]
+async fn uncommitted_changes_around_a_conflict() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("mine", "1\n", "root");
+    repo.diverge();
+    let git = repo.git().await;
+    let options = MergeOptions {
+        autostash: Some(true),
+        ..MergeOptions::default()
+    };
+    for has_conflict in [false, true] {
+        repo.write("mine", "2\n");
+        let result = merge(&git, &revs(&["theirs"]), &options).await.unwrap();
+        assert!(!result.autostash_conflict, "{result:?}");
+        assert!(matches!(result.outcome, OperationOutcome::Stopped { .. }));
+        repo.write("file.txt", "resolved\n");
+        if has_conflict {
+            repo.write("mine", "3\n");
+        }
+        repo.stage_all();
+        let result = continue_merge(&git, &ContinueOptions::default())
+            .await
+            .unwrap();
+        assert_eq!(result.autostash_conflict, has_conflict, "{result:?}");
+        let stashes = repo.run(&["stash", "list"]).lines().count();
+        assert_eq!(stashes, usize::from(has_conflict));
+        repo.run(&["reset", "-q", "--hard", "HEAD~1"]);
+    }
 }
 
 #[tokio::test]
@@ -366,7 +409,7 @@ async fn preview_changes_nothing() {
         favor: Some(FavoredSide::Ours),
         ..StrategyOptions::default()
     };
-    if git.version().at_least(2, 43) {
+    if git.supports(Feature::MergeTreeOptions) {
         let expected = preview(&git, &side, &ours).await.unwrap();
         assert_eq!(expected.conflicts.len(), 4);
     }

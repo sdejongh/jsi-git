@@ -6,6 +6,7 @@ use std::{collections::BTreeMap, fs, path::Path};
 
 use git_core::{
     GitErrorKind, RepoPath, Result,
+    runner::Feature,
     testkit::{Sandbox, TestRepo},
     undo::{self, AtRisk, SnapshotRequest, UncoveredReason, UndoConflict, UndoId, UndoOutcome},
     validate::Revision,
@@ -42,8 +43,10 @@ fn observe(repo: &TestRepo) -> Observed {
         "rebase-merge",
         "rebase-apply",
         "sequencer",
+        "BISECT_FIRST_PARENT",
         "BISECT_LOG",
         "BISECT_START",
+        "MERGE_LABELS",
     ] {
         read_tree(&git_dir.join(name), name, &mut operation);
     }
@@ -54,11 +57,15 @@ fn observe(repo: &TestRepo) -> Observed {
             + &repo
                 .try_run(&["rev-parse", "-q", "--verify", "HEAD"])
                 .stdout,
-        refs: repo.run(&[
-            "for-each-ref",
-            "--exclude=refs/jsi-git",
-            "--format=%(refname) %(objectname) %(symref)",
-        ]),
+        refs: repo
+            .run(&[
+                "for-each-ref",
+                "--format=%(refname) %(objectname) %(symref)",
+            ])
+            .lines()
+            .filter(|line| !line.starts_with("refs/jsi-git/"))
+            .map(|line| format!("{line}\n"))
+            .collect(),
         stashes: repo.run(&["stash", "list", "--format=%H %gs"]),
         config: {
             let output =
@@ -622,6 +629,48 @@ async fn during_a_rebase() {
 }
 
 #[tokio::test]
+async fn during_a_bisection() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("work");
+    for number in 1..=6 {
+        repo.commit_file("a.txt", number.to_string(), "next");
+    }
+    repo.run(&["bisect", "start", "--first-parent", "HEAD", "HEAD~5"]);
+    let request = SnapshotRequest::worktree("bisectReset").with_refs(["refs/bisect/"]);
+    round_trip(&repo, request, || {
+        repo.run(&["bisect", "reset"]);
+    })
+    .await;
+    assert!(repo.run(&["bisect", "bad"]).contains("Bisecting"));
+}
+
+/// Git only warns about it. It must not be missed because of a new wording.
+#[cfg(unix)]
+#[tokio::test]
+async fn unreadable_directories_are_noticed() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("work");
+    repo.commit_file("a.txt", "a\n", "first");
+    repo.write("closed/b.txt", "b\n");
+    let closed = repo.path().join("closed");
+    let set_mode = |mode| fs::set_permissions(&closed, fs::Permissions::from_mode(mode)).unwrap();
+    set_mode(0o300);
+    if fs::read_dir(&closed).is_ok() {
+        set_mode(0o700);
+        eprintln!("skipped: nothing is unreadable for root");
+        return;
+    }
+    let git = repo.git().await;
+    let request = SnapshotRequest::worktree("clean").at_risk(AtRisk::Everything);
+    let error = undo::snapshot(&git, request).await.unwrap_err();
+    set_mode(0o700);
+    assert_eq!(error.kind, GitErrorKind::Unsupported);
+    assert!(error.message.contains("closed"), "{error}");
+}
+
+#[tokio::test]
 async fn an_operation_in_several_steps_is_undone_as_a_whole() {
     let sandbox = Sandbox::new();
     let repo = sandbox.repo("work");
@@ -829,7 +878,11 @@ async fn split_and_sparse_indexes() {
 async fn other_formats() {
     let sandbox = Sandbox::new();
     let mut options = vec![vec!["--object-format=sha256"]];
-    if sandbox.git(sandbox.path()).await.version().at_least(2, 45) {
+    if sandbox
+        .git(sandbox.path())
+        .await
+        .supports(Feature::Reftable)
+    {
         options.push(vec!["--ref-format=reftable"]);
     }
     for (number, options) in options.iter().enumerate() {

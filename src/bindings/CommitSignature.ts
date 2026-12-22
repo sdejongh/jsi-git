@@ -3,7 +3,7 @@ import type { CommitSignatureStatus } from "./CommitSignatureStatus";
 
 export type CommitSignature = { oid: string, status: CommitSignatureStatus, signer: string | null, key: string | null, fingerprint: string | null, 
 /**
- * `ultimate`, `fully`, `marginal`, `never` or `undefined`.
+ * `ultimate`, `fully`, `marginal`, `never` or `undefined`. Always `None` with git 2.40.
  */
 trust: string | null, 
 /**

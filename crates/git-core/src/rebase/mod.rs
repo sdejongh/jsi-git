@@ -29,8 +29,8 @@ use crate::{
     error::{GitError, GitErrorKind, Result},
     merge::StrategyOptions,
     message::{
-        CAPTURE_EDITOR, clean, editor_writing, read_state, removing_comments, unattended,
-        without_conflict_notes, write_state,
+        CAPTURE_EDITOR, CAPTURE_TITLE, clean, editor_writing, read_state, removing_comments,
+        unattended, without_conflict_notes, write_state,
     },
     outcome::{
         ContinueOptions, Finished, OperationResult, StopReason, check_can_start, check_no_conflict,
@@ -39,7 +39,7 @@ use crate::{
     path::RepoPath,
     pick::EmptyCommits,
     repo::{self, OperationKind},
-    runner::{Cmd, Git},
+    runner::{Cmd, Feature, Git},
     validate::{BranchName, CommitId, Revision, no_nul},
 };
 use todo::Start;
@@ -224,8 +224,7 @@ async fn autosquash_setting(git: &Git) -> Result<bool> {
         .ok_codes(&[0, 1])
         .run()
         .await?;
-    // Git ignores it without `--interactive` before this version.
-    Ok(output.text() == "true" && git.version().at_least(2, 44))
+    Ok(output.text() == "true" && git.supports(Feature::PlainAutosquash))
 }
 
 async fn check_ready(git: &Git) -> Result<()> {
@@ -241,7 +240,7 @@ async fn check_ready(git: &Git) -> Result<()> {
 
 async fn launch(git: &Git, cmd: Cmd) -> Result<OperationResult> {
     let head_before = repo::try_resolve(git, &Revision::head()).await?;
-    let finished = Finished::run(cmd, "rebase").await?;
+    let finished = Finished::run(git, cmd, "rebase").await?;
     conclude(git, OperationKind::Rebase, head_before.as_deref(), finished).await
 }
 
@@ -314,16 +313,19 @@ async fn generate_list(
         .arg("--interactive")
         .env("GIT_SEQUENCE_EDITOR", CAPTURE_EDITOR)
         .rev(head);
-    let finished = Finished::run(cmd, "rebase").await?;
-    // The editor fails on purpose, to stop there. Any other failure is a real one.
-    let is_captured = finished
-        .output
-        .stderr
-        .contains("there was a problem with the editor");
-    if is_captured {
-        Ok(finished.output.text())
-    } else {
-        Err(finished.error)
+    let line = cmd.command_line();
+    let output = cmd.output().await?;
+    let printed = output.text();
+    // The editor fails on purpose, to stop there. If it did not run, the failure is a real one.
+    match printed.split_once(CAPTURE_TITLE) {
+        Some((_, list)) => Ok(list.trim_start().to_owned()),
+        None => Err(GitError::from_exit(
+            "rebase",
+            line,
+            output.exit_code,
+            &crate::runner::redact(&printed),
+            &output.stderr,
+        )),
     }
 }
 
@@ -644,7 +646,7 @@ pub async fn continue_rebase(git: &Git, options: &ContinueOptions) -> Result<Ope
             _ => {}
         }
     }
-    let finished = Finished::run(rebase_command(&runner).arg("--continue"), "rebase").await?;
+    let finished = Finished::run(git, rebase_command(&runner).arg("--continue"), "rebase").await?;
     conclude(git, OperationKind::Rebase, None, finished).await
 }
 
@@ -656,7 +658,7 @@ pub async fn skip_rebase(git: &Git) -> Result<OperationResult> {
     } else {
         unattended(git)
     };
-    let finished = Finished::run(rebase_command(&runner).arg("--skip"), "rebase").await?;
+    let finished = Finished::run(git, rebase_command(&runner).arg("--skip"), "rebase").await?;
     conclude(git, OperationKind::Rebase, None, finished).await
 }
 

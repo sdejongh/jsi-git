@@ -29,11 +29,13 @@ Everything needed to resume development is in this repository. Do not rely on lo
 | Frontend tests | `npm test` |
 | Regenerate TS types | `npm run bindings` |
 | End-to-end tests | `npm run e2e` |
+| git-core tests with other versions of git | `scripts/test-git-versions.sh` |
 
 ## Hard rules
 - Git is only run through `git_core::runner`. No shell strings, no libgit2.
 - User-supplied refs and paths never become options: validate refs, use `--end-of-options` where supported, and `--` before paths.
 - Every destructive operation takes a restore point first (see ARCHITECTURE, Undo).
+- Never decide what git did from its messages when the repository, an exit code or a plumbing command can tell: their wording changes between versions. Git 2.40 is the minimum: newer commands and options go through `runner::Feature`.
 - Never edit `src/bindings/` by hand; it is generated.
 - No user-visible string outside `src/locales/{en,fr}/`. Both languages in the same change.
 - Tests run real git on temporary repositories, isolated from the user's git config. Never run tests against a real repository.

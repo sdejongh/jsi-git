@@ -41,7 +41,8 @@ pub enum Feature {
     Reftable,
     /// `cherry-pick --empty`.
     CherryPickEmpty,
-    /// `git refs migrate`.
+    /// `git refs migrate`. It came with 2.46, but refused repositories with reflogs, and then lost
+    /// the stashes until 2.49.
     RefsMigrate,
     /// `git backfill`.
     Backfill,
@@ -53,6 +54,18 @@ pub enum Feature {
     History,
     /// `worktree add --orphan`.
     WorktreeOrphan,
+    /// `git var GIT_ATTR_GLOBAL`.
+    GlobalAttributesPath,
+    /// `%GT` in `log`, which crashes older versions when a signature cannot be checked.
+    SignatureTrust,
+    /// Strategy options of `merge-tree`.
+    MergeTreeOptions,
+    /// `rebase.autoSquash` without `--interactive`.
+    PlainAutosquash,
+    /// Marks of the ignored commits in `blame --porcelain`.
+    BlameMarks,
+    /// `blame` uses `.git-blame-ignore-revs` without being asked.
+    BlameDefaultIgnoreFile,
 }
 
 impl Feature {
@@ -62,12 +75,18 @@ impl Feature {
             Self::Replay => (2, 44),
             Self::Reftable => (2, 45),
             Self::CherryPickEmpty => (2, 45),
-            Self::RefsMigrate => (2, 46),
+            Self::RefsMigrate => (2, 49),
             Self::Backfill => (2, 49),
             Self::StashExport => (2, 51),
             Self::LastModified => (2, 52),
             Self::History => (2, 54),
             Self::WorktreeOrphan => (2, 42),
+            Self::GlobalAttributesPath => (2, 42),
+            Self::SignatureTrust => (2, 41),
+            Self::MergeTreeOptions => (2, 43),
+            Self::PlainAutosquash => (2, 44),
+            Self::BlameMarks => (2, 50),
+            Self::BlameDefaultIgnoreFile => (2, 98),
         }
     }
 }

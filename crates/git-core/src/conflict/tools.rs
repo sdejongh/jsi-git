@@ -54,23 +54,64 @@ pub struct MergeTools {
 
 /// The merge tools git can start.
 pub async fn merge_tools(git: &Git) -> Result<MergeTools> {
-    let mut configured = None;
+    Ok(MergeTools {
+        configured: configured_tool(git).await?,
+        tools: known_tools(git).await?,
+    })
+}
+
+async fn configured_tool(git: &Git) -> Result<Option<String>> {
     for key in ["merge.guitool", "merge.tool"] {
-        let output = git
-            .read("config")
-            .args(["--get", key])
-            .ok_codes(&[0, 1])
-            .run()
-            .await?;
-        if configured.is_none() && output.success() {
-            configured = Some(output.text());
+        if let Some(name) = setting(git, key).await? {
+            return Ok(Some(name));
         }
     }
+    Ok(None)
+}
+
+async fn setting(git: &Git, key: &str) -> Result<Option<String>> {
+    let output = git
+        .read("config")
+        .args(["--get", key])
+        .ok_codes(&[0, 1])
+        .run()
+        .await?;
+    Ok(output.success().then(|| output.text()))
+}
+
+async fn known_tools(git: &Git) -> Result<Vec<MergeTool>> {
     let output = git.read("mergetool").arg("--tool-help").run().await?;
-    Ok(MergeTools {
-        configured,
-        tools: parse_tools(&output.text()),
-    })
+    Ok(parse_tools(&output.text()))
+}
+
+/// Git leaves its temporary files in the worktree when a tool cannot start, and some versions do not
+/// say anything about it.
+async fn check_can_start(git: &Git, tool: Option<&MergeToolName>) -> Result<()> {
+    let name = match tool {
+        Some(tool) => Some(tool.to_string()),
+        None => configured_tool(git).await?,
+    };
+    if let Some(name) = &name {
+        for key in ["cmd", "path"] {
+            let key = format!("mergetool.{name}.{key}");
+            if setting(git, &key).await?.is_some() {
+                return Ok(());
+            }
+        }
+    }
+    let is_installed = known_tools(git).await?.iter().any(|tool| {
+        tool.is_installed && name.as_ref().is_none_or(|name| tool.name.as_str() == name)
+    });
+    if is_installed {
+        return Ok(());
+    }
+    Err(GitError::new(
+        GitErrorKind::Unsupported,
+        match name {
+            Some(name) => format!("the merge tool '{name}' is not installed"),
+            None => "no merge tool is installed".to_owned(),
+        },
+    ))
 }
 
 /// There is no other format than the text of the help: indented lines under titles.
@@ -78,6 +119,7 @@ fn parse_tools(help: &str) -> Vec<MergeTool> {
     let mut tools = Vec::new();
     let mut is_installed = true;
     for line in help.lines() {
+        // The title of the second list, the same in all known versions.
         if line.contains("not currently available") {
             is_installed = false;
         }
@@ -121,6 +163,7 @@ pub async fn run_merge_tool(
             format!("'{}' has no contents to merge", path.display()),
         ));
     }
+    check_can_start(git, tool).await?;
     let output = git
         .write("mergetool")
         // The original can be restored: no need to leave a copy in the worktree.
@@ -138,11 +181,8 @@ pub async fn run_merge_tool(
         Err(error) => return Err(error),
     };
     // Closing the tool without resolving is a failure for git, but not here. A tool that cannot
-    // start is one.
-    let cannot_start = ["is not available as", "Unknown merge tool", "cmd not set"]
-        .iter()
-        .any(|phrase| output.stderr.contains(phrase) || output.text().contains(phrase));
-    if !is_resolved && cannot_start {
+    // start is one. Only its path was not checked before: git has said it this way since 2.40.
+    if !is_resolved && output.stderr.contains("is not available as") {
         return Err(GitError::new(
             GitErrorKind::Unsupported,
             format!("the merge tool cannot start: {}", output.stderr.trim()),
