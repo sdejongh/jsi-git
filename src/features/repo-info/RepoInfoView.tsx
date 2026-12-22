@@ -1,22 +1,18 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, ErrorState, Explain, SkeletonRows } from "@/components";
+import { Badge, ErrorState, SkeletonRows } from "@/components";
 import type { ViewProps } from "@/extensions";
-import { useRepository } from "@/ipc/repo";
-import { useRepoDetails } from "./useRepoDetails";
+import { useRemotes } from "@/ipc/remote";
+import { useRepository, useRepositoryInfo } from "@/ipc/repo";
 
 export default function RepoInfoView({ repoId }: ViewProps) {
-  const { t, i18n } = useTranslation("repo-info");
+  const { t } = useTranslation("repo-info");
   const repo = useRepository(repoId);
-  const { data, error, isPending, refetch } = useRepoDetails(repoId);
+  const { data, error, isPending, refetch } = useRepositoryInfo(repoId);
+  const remotes = useRemotes(repoId).data ?? [];
   if (isPending) return <SkeletonRows />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!repo) return null;
-  const size = new Intl.NumberFormat(i18n.language, {
-    style: "unit",
-    unit: "megabyte",
-    maximumFractionDigits: 1,
-  });
   const none = <span className="text-subtle">{t("none")}</span>;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
@@ -26,23 +22,23 @@ export default function RepoInfoView({ repoId }: ViewProps) {
           <Row label={t("path")}>
             <code className="select-text break-all">{repo.path}</code>
           </Row>
-          <Row label={t("identity")}>
-            {data.userName ? `${data.userName} <${data.userEmail ?? ""}>` : none}
-            <Explain className="mt-0.5">{t("identityHelp")}</Explain>
+          <Row label={t("gitDir")}>
+            <code className="select-text break-all">{data.gitDir}</code>
           </Row>
-          <Row label={t("defaultBranch")}>{data.defaultBranch ?? none}</Row>
-          <Row label={t("commits")}>{data.commitCount.toLocaleString(i18n.language)}</Row>
-          <Row label={t("size")}>{size.format(data.objectsSize / 1_000_000)}</Row>
+          <Row label={t("branch")}>{repo.branch ?? none}</Row>
+          <Row label={t("upstream")}>{repo.upstream ?? none}</Row>
           <Row label={t("format")}>
             <Badge>{data.objectFormat === "sha1" ? "SHA-1" : "SHA-256"}</Badge>
           </Row>
           <Row label={t("remotes")}>
-            {data.remotes.length === 0
+            {remotes.length === 0
               ? none
-              : data.remotes.map((remote) => (
+              : remotes.map((remote) => (
                   <div key={remote.name} className="flex flex-wrap items-baseline gap-x-3">
                     <span className="font-medium">{remote.name}</span>
-                    <code className="select-text break-all text-muted">{remote.fetchUrl}</code>
+                    <code className="select-text whitespace-pre-wrap break-all text-muted">
+                      {remote.urls.join("\n")}
+                    </code>
                   </div>
                 ))}
           </Row>

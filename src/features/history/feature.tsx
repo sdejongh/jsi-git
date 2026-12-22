@@ -98,7 +98,7 @@ export default defineFeature({
         group: "open",
         title: "history:menu.fileHistory",
         icon: FileClock,
-        when: (target) => target.files.length === 1 && target.files[0]?.kind !== "untracked",
+        when: (target) => target.files.length === 1 && target.files[0]?.kind !== null,
         run: ({ repoId, files, sha }) =>
           openLazily(<FileHistoryDialog repoId={repoId} path={files[0]?.path ?? ""} revision={sha} />),
       },
@@ -107,7 +107,7 @@ export default defineFeature({
         group: "open",
         title: "history:menu.lineHistory",
         icon: Rows3,
-        when: (target) => target.files.length === 1 && target.files[0]?.kind !== "untracked",
+        when: (target) => target.files.length === 1 && target.files[0]?.kind !== null,
         run: ({ repoId, files, sha }) =>
           openLazily(<LineHistoryDialog repoId={repoId} path={files[0]?.path ?? ""} revision={sha} />),
       },

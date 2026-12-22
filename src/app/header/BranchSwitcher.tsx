@@ -3,18 +3,20 @@ import { Check, ChevronDown, Cloud, GitBranch, GitCommitHorizontal, Plus } from 
 import { Popover } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatCommand } from "@/components/CommandPreview";
 import { cn } from "@/components/cn";
 import { SkeletonRows } from "@/components/Feedback";
 import { RelativeTime } from "@/components/Text";
-import { hasCommand, runCommand, runOperation } from "@/extensions/actions";
-import { switchBranch, useBranches } from "@/ipc/branch";
-import type { Branch, RepoSummary } from "@/ipc/types";
+import { hasCommand, runCommand } from "@/extensions/actions";
+import { switchToBranch } from "@/extensions/checkout";
+import { useBranches } from "@/ipc/branch";
+import type { Branch, Repository } from "@/ipc/types";
 import { matchText } from "../palette/match";
 
 /** The name of the branch, or the commit when HEAD is detached. */
-export function headLabel(repo: RepoSummary, detached: string): string {
-  return repo.branch ?? `${detached} ${repo.headSha?.slice(0, 8) ?? ""}`.trim();
+export function headLabel(repo: Repository, detached: string): string {
+  if (!repo.loaded) return "…";
+  // Git detaches HEAD during a rebase: the branch being moved says more.
+  return repo.branch ?? repo.operation?.branch ?? `${detached} ${repo.headSha?.slice(0, 8) ?? ""}`.trim();
 }
 
 /** A button that opens a searchable list of branches. `children` replaces the content of the button. */
@@ -23,7 +25,7 @@ export function BranchSwitcher({
   className,
   children,
 }: {
-  repo: RepoSummary;
+  repo: Repository;
   className?: string;
   children?: ReactNode;
 }) {
@@ -64,31 +66,28 @@ export function BranchSwitcher({
 const itemClass =
   "flex min-h-row items-center gap-2.5 rounded-row px-2.5 py-1 data-[selected=true]:bg-selected compact:gap-2";
 
-function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void }) {
+function BranchList({ repo, onDone }: { repo: Repository; onDone: () => void }) {
   const { t } = useTranslation("shell");
   const { data: branches, isPending } = useBranches(repo.id);
-  const checkout = (name: string) => {
+  const checkout = (branch: Branch) => {
     onDone();
-    void runOperation({
-      repoId: repo.id,
-      title: t("branch.switching", { name }),
-      command: formatCommand("switch", name),
-      run: () => switchBranch(repo.id, name),
-      success: t("branch.switched", { name }),
-    });
+    if (!branch.current) void switchToBranch(repo.id, branch, branches ?? []);
   };
   const local = branches?.filter((branch) => branch.remote === null) ?? [];
   // Only remote branches that have no local counterpart are worth offering here.
   const remote =
     branches?.filter(
-      (branch) => branch.remote !== null && !local.some(({ upstream }) => upstream === branch.name),
+      (branch) =>
+        branch.remote !== null &&
+        !local.some(({ name, upstream }) => upstream === branch.name || name === branch.shortName),
     ) ?? [];
+  const remotes = new Set(branches?.map((branch) => branch.remote).filter(Boolean)).size;
   const item = (branch: Branch, label = branch.name) => (
     <Command.Item
       key={branch.fullName}
       value={branch.fullName}
       keywords={[branch.name]}
-      onSelect={() => (branch.current ? onDone() : checkout(label))}
+      onSelect={() => checkout(branch)}
       className={itemClass}
     >
       {branch.current ? (
@@ -99,7 +98,7 @@ function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void })
         <GitBranch className="size-icon shrink-0 text-subtle" aria-hidden />
       )}
       <span className={cn("min-w-0 flex-1 truncate", branch.current && "font-semibold")}>{label}</span>
-      <RelativeTime value={branch.committedAt} short className="text-sm text-subtle" />
+      <RelativeTime value={branch.tip.time * 1000} short className="text-sm text-subtle" />
     </Command.Item>
   );
   return (
@@ -120,7 +119,7 @@ function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void })
         <Command.Group heading={t("refs.local")}>{local.map((branch) => item(branch))}</Command.Group>
         {remote.length > 0 && (
           <Command.Group heading={t("branch.remoteOnly")}>
-            {remote.map((branch) => item(branch, branch.name.slice((branch.remote?.length ?? 0) + 1)))}
+            {remote.map((branch) => item(branch, remotes > 1 ? branch.name : branch.shortName))}
           </Command.Group>
         )}
       </Command.List>

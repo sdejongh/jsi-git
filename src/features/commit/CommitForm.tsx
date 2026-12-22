@@ -38,7 +38,7 @@ import { OptionsDrawer } from "./OptionsDrawer";
 import { PersonInput } from "./PersonInput";
 import { ProblemPanel } from "./ProblemPanel";
 import { withoutOption } from "./plan";
-import { leaveAim, useCommitSession, usePreferences } from "./store";
+import { commitPreferences, leaveAim, useCommitSession } from "./store";
 import { type CommitFormState, useCommitForm } from "./useCommitForm";
 
 /** The forms on screen, for commands that act on them. */
@@ -66,7 +66,7 @@ function OpenForm({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
   const { t } = useTranslation("commit");
   const { draft, plan, isBusy, update } = form;
   const problem = useCommitSession((state) => state.problems[repoId] ?? null);
-  const pushesByDefault = usePreferences((state) => state.pushes);
+  const { pushes: pushesByDefault } = commitPreferences.use();
   const [isAsked, setAsked] = useState(false);
   const { aim } = draft;
   const isSilent = aim.type === "older" && aim.how === "fixup";
@@ -490,7 +490,6 @@ function SendButton({
   onSend: (pushes?: boolean) => void;
 }) {
   const { t } = useTranslation("commit");
-  const setPreferences = usePreferences((state) => state.set);
   const { plan, isBusy, counts } = form;
   const { obstacle, action, count } = plan;
   const isBlocked = obstacle !== null && obstacle !== "summary";
@@ -551,7 +550,7 @@ function SendButton({
               id: "always",
               label: t("action.alwaysPush"),
               checked: pushes,
-              onSelect: () => setPreferences({ pushes: !pushes }),
+              onSelect: () => commitPreferences.set({ pushes: !pushes }),
             },
           ]}
         />

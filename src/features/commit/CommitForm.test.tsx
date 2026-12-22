@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { runCommand } from "@/extensions";
+import { redoOperation, runCommand, undoOperation } from "@/extensions";
 import { mockRepo, overrideMock } from "@/ipc/mock";
 import { getStatus } from "@/ipc/status";
 import { useWorkspace } from "@/stores/workspace";
 import { prepare, renderApp, type TestOptions } from "@/test/app";
-import { getDraft, useCommitSession, useDrafts, usePreferences } from "./store";
+import { commitPreferences, getDraft, updateDraft, useCommitSession, useDrafts } from "./store";
 
 const restores: (() => void)[] = [];
 const override = (...args: Parameters<typeof overrideMock>) => restores.push(overrideMock(...args));
@@ -15,8 +15,7 @@ beforeAll(async () => {
   await Promise.all([prepare(), import("../changes/ChangesList"), import("./CommitForm")]);
 }, 60_000);
 beforeEach(() => {
-  useDrafts.setState({ drafts: {} });
-  usePreferences.setState({ whenNothingStaged: "wait", signoff: false, pushes: false });
+  useDrafts.setState({ drafts: {}, sent: [] });
   useCommitSession.setState({ problems: {}, busy: {}, coAuthorsOpen: {}, optionsOpen: false });
 });
 afterEach(() => {
@@ -73,7 +72,7 @@ describe("nothing staged", () => {
     await show({ tabs: ["repo-4"], mode: "compact" });
     await summary();
     expect(await button(/^Commit$/)).toBeDisabled();
-    act(() => usePreferences.setState({ whenNothingStaged: "commitAll" }));
+    act(() => commitPreferences.set({ whenNothingStaged: "commitAll" }));
     expect(await button(/^Commit everything/)).toBeEnabled();
   });
 
@@ -140,6 +139,71 @@ it("amends the last commit, and can undo it", async () => {
   await waitFor(() =>
     expect(screen.getAllByRole("button", { name: "Undo" }).some((item) => item.closest("li"))).toBe(true),
   );
+});
+
+describe("undoing a commit", () => {
+  async function commit(text: string) {
+    await write(await summary(), text);
+    await write(screen.getByRole("textbox", { name: "Description" }), "Why");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(head("repo-1")?.subject).toBe(text));
+    await waitFor(async () => expect(await summary()).toHaveValue(""));
+  }
+
+  it("gives the message and the options back, and redo takes them again", async () => {
+    await show();
+    await summary();
+    act(() => updateDraft("repo-1", { signoff: true }));
+    await commit("feat: limits");
+    expect(getDraft("repo-1").signoff).toBeNull();
+    await act(() => undoOperation("repo-1"));
+    await waitFor(async () => expect(await summary()).toHaveValue("feat: limits"));
+    expect(getDraft("repo-1")).toMatchObject({ description: "Why", signoff: true });
+    await act(() => redoOperation("repo-1"));
+    await waitFor(async () => expect(await summary()).toHaveValue(""));
+    expect(head("repo-1")?.subject).toBe("feat: limits");
+  });
+
+  it("leaves another message that was started", async () => {
+    await show();
+    await commit("feat: limits");
+    await write(await summary(), "fix: another");
+    await act(() => undoOperation("repo-1"));
+    expect(head("repo-1")?.subject).not.toBe("feat: limits");
+    expect(await summary()).toHaveValue("fix: another");
+  });
+
+  it("goes back to changing the last commit", async () => {
+    await show({ tabs: ["repo-4"] });
+    await summary();
+    await act(() => runCommand("commit.amend"));
+    await waitFor(async () => expect(await summary()).toHaveValue(head("repo-4")?.subject));
+    fireEvent.change(await summary(), { target: { value: "better words" } });
+    await userEvent.click(await button(/^Replace the message/));
+    await waitFor(() => expect(head("repo-4")?.subject).toBe("better words"));
+    await waitFor(async () => expect(await summary()).toHaveValue(""));
+    await act(() => undoOperation("repo-4"));
+    await waitFor(async () => expect(await summary()).toHaveValue("better words"));
+    expect(screen.getByText("You are changing the last commit")).toBeInTheDocument();
+  });
+
+  it("says first that the commit is on the remote, and stops offering it in the message", async () => {
+    await show({ tabs: ["repo-4"] });
+    const offers = () =>
+      screen.queryAllByRole("button", { name: "Undo" }).filter((item) => item.closest("li"));
+    await write(await summary(), "docs: status");
+    await userEvent.click(await button(/^Commit everything/));
+    await waitFor(() => expect(offers()).toHaveLength(1));
+    await act(() => runCommand("shell.push"));
+    await waitFor(() => expect(offers()).toHaveLength(0));
+    void undoOperation("repo-4");
+    const dialog = await screen.findByRole("alertdialog", { name: "Already on origin/feat/initial-app" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(head("repo-4")?.subject).toBe("docs: status");
+    void undoOperation("repo-4");
+    await userEvent.click(await button("Undo here anyway"));
+    await waitFor(() => expect(head("repo-4")?.subject).not.toBe("docs: status"));
+  });
 });
 
 it("prepares the correction of an older commit without asking for a message", async () => {

@@ -13,9 +13,9 @@ import type { RegionChoice } from "@/bindings/RegionChoice";
 import type { RepoPath } from "@/bindings/RepoPath";
 import type { RerereStatus } from "@/bindings/RerereStatus";
 import type { UndoEntry } from "@/bindings/UndoEntry";
+import type { UndoHistory } from "@/bindings/UndoHistory";
 import type { UndoOutcome } from "@/bindings/UndoOutcome";
 import { call } from "./client";
-import { GitError } from "./errors";
 import { useRepoQuery } from "./queries";
 import type { RepoId } from "./types";
 
@@ -31,8 +31,7 @@ export async function readConflictVersion(
   path: RepoPath,
   side: ConflictSide,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
-  // Tauri sends bytes as an array of numbers, or as a buffer if the command returns a raw response.
-  const bytes = await call<ArrayBuffer | number[] | null>("conflict_read_version", { repoId, path, side });
+  const bytes = await call<number[] | null>("conflict_read_version", { repoId, path, side });
   return bytes === null ? null : new Uint8Array(bytes);
 }
 
@@ -104,18 +103,32 @@ export const skipPick = (repoId: RepoId, opId: string) =>
 export const skipAm = (repoId: RepoId, opId: string) => call<AmOutcome>("am_skip", { repoId, opId });
 
 type OperationDomain = "merge" | "rebase" | "pick" | "am";
+type Finish = (repoId: RepoId, opId: string) => Promise<void>;
+// Written in full, so that the contract test finds each command.
+const aborts: Record<OperationDomain, Finish> = {
+  merge: (repoId, opId) => call<void>("merge_abort", { repoId, opId }),
+  rebase: (repoId, opId) => call<void>("rebase_abort", { repoId, opId }),
+  pick: (repoId, opId) => call<void>("pick_abort", { repoId, opId }),
+  am: (repoId, opId) => call<void>("am_abort", { repoId, opId }),
+};
+const quits: Record<OperationDomain, Finish> = {
+  merge: (repoId, opId) => call<void>("merge_quit", { repoId, opId }),
+  rebase: (repoId, opId) => call<void>("rebase_quit", { repoId, opId }),
+  pick: (repoId, opId) => call<void>("pick_quit", { repoId, opId }),
+  am: (repoId, opId) => call<void>("am_quit", { repoId, opId }),
+};
 /** Goes back to the state before the operation. */
 export const abortInProgress = (repoId: RepoId, domain: OperationDomain, opId: string) =>
-  call<void>(`${domain}_abort`, { repoId, opId });
+  aborts[domain](repoId, opId);
 /** Forgets the operation and leaves everything as it is now. */
 export const quitInProgress = (repoId: RepoId, domain: OperationDomain, opId: string) =>
-  call<void>(`${domain}_quit`, { repoId, opId });
+  quits[domain](repoId, opId);
 
 /** The part of a restore point that is used here. */
 export type RestorePoint = Pick<UndoEntry, "id" | "operation" | "reverts">;
 /** Newest first. */
 export const listRestorePoints = async (repoId: RepoId) =>
-  (await call<{ entries: RestorePoint[] }>("undo_state", { repoId })).entries;
+  (await call<UndoHistory>("undo_state", { repoId })).entries;
 export const restorePoint = (repoId: RepoId, undoId: string, opId: string) =>
   call<UndoOutcome>("undo_restore", { repoId, undoId, force: true, opId });
 
@@ -136,7 +149,4 @@ export const useRerereStatus = (repoId: RepoId) =>
 export const useMergeTools = (repoId: RepoId) =>
   useRepoQuery(repoId, "config", ["merge-tools"], () => listMergeTools(repoId));
 
-/** Whether an error has this kind, in the spelling of git-core or in the older one of the interface. */
-export function isErrorKind(error: unknown, kind: string): boolean {
-  return error instanceof GitError && error.kind.toLowerCase() === kind.toLowerCase();
-}
+export { isErrorKind } from "./errorKind";

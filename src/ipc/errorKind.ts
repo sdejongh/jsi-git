@@ -1,9 +1,6 @@
-import type { GitErrorKind } from "@/bindings/GitErrorKind";
 import { GitError } from "./errors";
+import type { ErrorKind } from "./types";
 
-/** Whether an error is of this kind, in the spelling of git-core or in the older one of the interface. */
-export function isErrorKind(error: unknown, ...kinds: GitErrorKind[]): boolean {
-  if (!(error instanceof GitError)) return false;
-  const actual = error.kind.toLowerCase();
-  return kinds.some((kind) => kind.toLowerCase() === actual);
-}
+/** Whether an error is of one of these kinds. */
+export const isErrorKind = (error: unknown, ...kinds: ErrorKind[]): boolean =>
+  error instanceof GitError && kinds.includes(error.kind);

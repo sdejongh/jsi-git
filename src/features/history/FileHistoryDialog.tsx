@@ -93,7 +93,7 @@ export function FileHistoryDialog({
                     <p className="flex min-w-0 gap-2 text-subtle text-xs">
                       <Sha value={item.commit.oid} className="select-none" />
                       <span className="truncate">{item.commit.author.name}</span>
-                      <RelativeTime value={new Date(item.commit.author.time * 1000).toISOString()} short />
+                      <RelativeTime value={item.commit.author.time * 1000} short />
                     </p>
                     {item.originalPath && (
                       <p className="truncate text-renamed text-xs" title={item.originalPath}>

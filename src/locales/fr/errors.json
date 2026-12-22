@@ -1,38 +1,214 @@
 {
-  "AuthFailed": {
-    "title": "Le serveur a refusé la connexion",
-    "help": "Le jeton, le mot de passe ou la clé SSH n’a pas été accepté. Vérifiez le compte utilisé pour ce serveur, puis réessayez."
+  "alreadyExists": {
+    "help": "Choisissez un autre nom ou un autre emplacement.",
+    "title": "Cet élément existe déjà"
   },
-  "Cancelled": {
-    "title": "Opération annulée",
-    "help": "L’opération a été arrêtée avant la fin."
+  "authFailed": {
+    "help": "Le jeton, le mot de passe ou la clé SSH n’a pas été accepté. Vérifiez le compte utilisé pour ce serveur, puis réessayez.",
+    "title": "Le serveur a refusé la connexion"
   },
-  "Conflict": {
-    "title": "Des fichiers sont en conflit",
-    "help": "Les deux côtés ont modifié les mêmes lignes. Choisissez ce qu’il faut garder dans chaque fichier, puis continuez."
+  "branchCheckedOut": {
+    "help": "Elle est extraite ici ou dans un autre worktree.",
+    "title": "Cette branche est utilisée"
   },
-  "DirtyWorktree": {
-    "title": "Vos modifications bloquent l’opération",
-    "help": "Des fichiers que vous avez modifiés seraient écrasés. Validez-les ou mettez-les d’abord de côté dans un stash."
+  "branchNotMerged": {
+    "help": "La supprimer les ferait perdre.",
+    "title": "Cette branche contient des commits qui ne sont nulle part ailleurs"
   },
-  "HookFailed": {
-    "title": "Un hook a interrompu l’opération",
-    "help": "Un script de ce dépôt a effectué une vérification qui a échoué. Son message se trouve dans le panneau d’activité."
+  "cancelled": {
+    "help": "L’opération a été arrêtée avant la fin.",
+    "title": "Opération annulée"
   },
-  "LockHeld": {
-    "title": "Un autre processus git est en cours",
-    "help": "Git verrouille le dépôt pendant qu’il travaille. Attendez que l’autre programme ait terminé, puis réessayez."
+  "confirmationRequired": {
+    "help": "La commande peut faire perdre du travail : rien n’a été fait.",
+    "title": "Votre confirmation est nécessaire"
   },
-  "NonFastForward": {
-    "title": "Le dépôt distant contient des commits que vous n’avez pas",
-    "help": "Récupérez-les avec un pull, puis poussez de nouveau. Rien n’a été envoyé."
+  "conflict": {
+    "help": "Les deux côtés ont modifié les mêmes lignes. Choisissez ce qu’il faut garder dans chaque fichier, puis continuez.",
+    "title": "Des fichiers sont en conflit"
   },
-  "NotARepository": {
-    "title": "Ce dossier n’est pas un dépôt git",
-    "help": "Il a peut-être été déplacé, renommé ou supprimé, ou son disque est débranché."
+  "corruptRepository": {
+    "help": "Des données de git manquent ou sont illisibles. Copiez le dossier avant toute réparation.",
+    "title": "Le dépôt est endommagé"
   },
-  "Unknown": {
-    "title": "Git a signalé une erreur",
-    "help": "Voici le message de git. La commande complète se trouve dans le panneau d’activité."
+  "directoryNotFound": {
+    "help": "Il a peut-être été déplacé, renommé ou supprimé, ou son disque est débranché.",
+    "title": "Le dossier n’existe pas"
+  },
+  "dirtyWorktree": {
+    "help": "Des fichiers que vous avez modifiés seraient écrasés. Validez-les ou mettez-les d’abord de côté dans un stash.",
+    "title": "Vos modifications bloquent l’opération"
+  },
+  "diskFull": {
+    "help": "Libérez de l’espace, puis réessayez.",
+    "title": "Le disque est plein"
+  },
+  "divergentBranches": {
+    "help": "Choisissez comment les réunir : par une fusion ou un rebase.",
+    "title": "Il y a de nouveaux commits des deux côtés"
+  },
+  "duplicateOperation": {
+    "help": "Attendez qu’elle se termine.",
+    "title": "Cette opération est déjà en cours"
+  },
+  "gitNotFound": {
+    "help": "Installez git, ou indiquez son emplacement dans les paramètres.",
+    "title": "Git est introuvable"
+  },
+  "gitTooOld": {
+    "help": "Mettez git à jour pour utiliser cette fonction.",
+    "title": "Cette version de git est trop ancienne"
+  },
+  "hookFailed": {
+    "help": "Un script de ce dépôt a effectué une vérification qui a échoué. Son message se trouve dans le panneau d’activité.",
+    "title": "Un hook a interrompu l’opération"
+  },
+  "hostKeyVerification": {
+    "help": "Sa clé SSH n’est pas approuvée, ou elle a changé. Si elle a changé sans annonce, ne vous connectez pas.",
+    "title": "Le serveur n’a pas pu être vérifié"
+  },
+  "identityMissing": {
+    "help": "Les commits portent un nom et une adresse e-mail. Renseignez-les, puis réessayez.",
+    "title": "Git ne sait pas qui vous êtes"
+  },
+  "invalidInput": {
+    "help": "Corrigez-la en suivant l’explication ci-dessous, puis réessayez.",
+    "title": "Cette valeur n’est pas acceptée"
+  },
+  "invalidSettings": {
+    "help": "La valeur précédente a été conservée.",
+    "title": "Ce paramètre n’est pas valide"
+  },
+  "io": {
+    "help": "Le message du système figure ci-dessous.",
+    "title": "Un fichier n’a pas pu être lu ou écrit"
+  },
+  "keyringUnavailable": {
+    "help": "Aucun trousseau de clés n’est disponible. Ils sont conservés jusqu’à la fermeture de l’application.",
+    "title": "Ce système ne permet pas d’enregistrer les mots de passe"
+  },
+  "leaseRejected": {
+    "help": "Sur le serveur, la branche n’est plus celle que vous aviez vue. Faites un fetch, regardez les nouveaux commits, puis décidez.",
+    "title": "Quelqu’un d’autre a poussé entre-temps"
+  },
+  "lockHeld": {
+    "help": "Git verrouille le dépôt pendant qu’il travaille. Attendez que l’autre programme ait terminé, puis réessayez.",
+    "title": "Un autre processus git est en cours"
+  },
+  "mainlineRequired": {
+    "help": "Indiquez à quel parent le comparer.",
+    "title": "Ce commit est une fusion"
+  },
+  "network": {
+    "help": "Vérifiez votre connexion, ainsi que le VPN ou le proxy éventuel.",
+    "title": "Le serveur est injoignable"
+  },
+  "noOperationInProgress": {
+    "help": "Elle a sans doute été terminée dans un autre programme.",
+    "title": "Aucune opération n’est en cours"
+  },
+  "noUpstream": {
+    "help": "Publiez-la d’abord, ou choisissez la branche qu’elle suit.",
+    "title": "Cette branche ne suit aucune branche distante"
+  },
+  "nonFastForward": {
+    "help": "Récupérez-les avec un pull, puis poussez de nouveau. Rien n’a été envoyé.",
+    "title": "Le dépôt distant contient des commits que vous n’avez pas"
+  },
+  "notARepository": {
+    "help": "Choisissez le dossier qui contient .git, ou cherchez des dépôts dans ses sous-dossiers.",
+    "title": "Ce dossier n’est pas un dépôt git"
+  },
+  "notRegistered": {
+    "help": "Ajoutez-le de nouveau pour y travailler.",
+    "title": "Ce dépôt n’est plus dans la liste"
+  },
+  "nothingToCommit": {
+    "help": "Indexez d’abord une modification.",
+    "title": "Il n’y a rien à valider"
+  },
+  "nothingToUndo": {
+    "help": "Tout a déjà été annulé.",
+    "title": "Il n’y a rien à annuler"
+  },
+  "operationInProgress": {
+    "help": "Continuez ou abandonnez d’abord la fusion, le rebase ou l’autre opération en cours.",
+    "title": "Une autre opération n’est pas terminée"
+  },
+  "parse": {
+    "help": "C’est un défaut de JSI Git. Merci de le signaler avec le message ci-dessous.",
+    "title": "La réponse de git n’a pas été comprise"
+  },
+  "patchFailed": {
+    "help": "Les fichiers ont changé depuis sa création.",
+    "title": "Le patch ne s’applique pas"
+  },
+  "pathNotFound": {
+    "help": "Il a peut-être été renommé ou supprimé dans cette version.",
+    "title": "Ce fichier n’existe pas ici"
+  },
+  "permissionDenied": {
+    "help": "Vous n’avez pas les droits nécessaires pour lire ou écrire l’un des fichiers.",
+    "title": "Accès refusé"
+  },
+  "promptClosed": {
+    "help": "L’opération qui attendait la réponse est terminée.",
+    "title": "Cette question n’est plus d’actualité"
+  },
+  "remoteNotFound": {
+    "help": "Vérifiez son adresse, et que votre compte y a accès.",
+    "title": "Le dépôt distant est introuvable"
+  },
+  "remoteRejected": {
+    "help": "Une règle du serveur l’interdit, comme une branche protégée. Son message figure ci-dessous.",
+    "title": "Le serveur a refusé le push"
+  },
+  "revisionNotFound": {
+    "help": "Il a peut-être été supprimé, ou un fetch est nécessaire.",
+    "title": "Ce commit ou cette branche n’existe pas"
+  },
+  "shuttingDown": {
+    "help": "Plus rien ne peut démarrer.",
+    "title": "L’application se ferme"
+  },
+  "signingFailed": {
+    "help": "Vérifiez la clé de signature et le programme qui l’utilise.",
+    "title": "La signature a échoué"
+  },
+  "staleDiff": {
+    "help": "Ce qui était affiché n’est plus à jour. Vérifiez le contenu, puis réessayez.",
+    "title": "Le fichier a changé entre-temps"
+  },
+  "storage": {
+    "help": "La modification sera perdue à la fermeture de l’application.",
+    "title": "Les paramètres n’ont pas pu être enregistrés"
+  },
+  "toolFailed": {
+    "help": "Vérifiez sa commande dans les paramètres.",
+    "title": "Le programme n’a pas démarré"
+  },
+  "toolNotFound": {
+    "help": "Installez-le, ou choisissez-en un autre dans les paramètres.",
+    "title": "Ce programme est introuvable"
+  },
+  "unknown": {
+    "help": "Voici le message de git. La commande complète se trouve dans le panneau d’activité.",
+    "title": "Git a signalé une erreur"
+  },
+  "unmergedFiles": {
+    "help": "Résolvez-les avant de poursuivre.",
+    "title": "Des fichiers sont encore en conflit"
+  },
+  "unrelatedHistories": {
+    "help": "Les deux côtés ne partagent aucun commit. Vérifiez qu’il s’agit du bon dépôt.",
+    "title": "Ces historiques n’ont rien en commun"
+  },
+  "unsafeRepository": {
+    "help": "Git refuse d’y travailler, par sécurité. Le message ci-dessous donne la commande qui déclare ce dossier sûr.",
+    "title": "Ce dépôt appartient à un autre utilisateur"
+  },
+  "unsupported": {
+    "help": "Votre version de git ou ce dépôt ne le permet pas.",
+    "title": "Cette opération n’est pas prise en charge"
   }
 }

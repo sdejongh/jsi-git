@@ -18,8 +18,9 @@ import { RelativeTime } from "@/components/Text";
 import { Tooltip } from "@/components/Tooltip";
 import type { IconType } from "@/components/types";
 import { availableCommands, executeCommand } from "@/extensions/actions";
-import type { RepoSummary } from "@/ipc/types";
-import { useRunningOperation } from "@/stores/operations";
+import type { Repository } from "@/ipc/types";
+import { useBackgroundFetch, useRunningOperation } from "@/stores/operations";
+import { phaseLabel } from "../activity/phase";
 import { BranchSwitcher, headLabel } from "./BranchSwitcher";
 import { ActivityButton, HeaderProgress, PaletteButton, RepoMenuButton, UndoButtons } from "./HeaderParts";
 import { SyncTrack } from "./SyncTrack";
@@ -34,7 +35,7 @@ const stepIcons: Record<NextStep, LucideIcon> = {
 };
 
 /** Guided: one recommended action, spelled out, with the others one click away. */
-export function GuidedHeader({ repo }: { repo: RepoSummary }) {
+export function GuidedHeader({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
   const next = useNextStep(repo);
   const running = useRunningOperation(repo.id);
@@ -66,7 +67,7 @@ export function GuidedHeader({ repo }: { repo: RepoSummary }) {
           onClick={() => void next.run()}
           className="rounded-r-none"
         >
-          {running ? (running.phase ?? running.title) : next.label}
+          {running ? (phaseLabel(running) ?? running.title) : next.label}
         </Button>
         <Menu
           align="end"
@@ -118,12 +119,18 @@ export function GuidedHeader({ repo }: { repo: RepoSummary }) {
   );
 }
 
-function LastFetch({ repo, className }: { repo: RepoSummary; className?: string }) {
+function LastFetch({ repo, className }: { repo: Repository; className?: string }) {
   const { t } = useTranslation("shell");
+  const inBackground = useBackgroundFetch(repo.id);
+  if (!repo.loaded) return null;
   return (
     <span className={cn("min-w-0 truncate text-muted text-sm", className)}>
-      {repo.upstream === null ? (
+      {inBackground ? (
+        t("sync.inBackground")
+      ) : repo.upstream === null && repo.branch !== null ? (
         t("sync.noUpstream")
+      ) : repo.upstreamGone ? (
+        t("sync.upstreamGone")
       ) : repo.lastFetch === null ? (
         t("sync.neverFetched")
       ) : (
@@ -136,7 +143,7 @@ function LastFetch({ repo, className }: { repo: RepoSummary; className?: string 
 }
 
 /** Compact: one line, counts next to arrows, everything else through the keyboard. */
-export function CompactHeader({ repo }: { repo: RepoSummary }) {
+export function CompactHeader({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
   return (
     <header className="relative flex h-header shrink-0 items-center gap-1 border-line border-b bg-canvas px-1.5">
@@ -203,7 +210,7 @@ function SyncCount({
 }
 
 /** Visual: a toolbar of labelled icons on the dark chrome, which features can extend. */
-export function VisualHeader({ repo }: { repo: RepoSummary }) {
+export function VisualHeader({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
   const running = useRunningOperation(repo.id);
   const extra = availableCommands()

@@ -48,5 +48,33 @@
     "label": "Conseils",
     "help": "Affiche de nouveau les conseils que vous avez fermés. Ils apparaissent en mode guidé.",
     "reset": "Réafficher les conseils"
+  },
+  "git": {
+    "label": "Git",
+    "program": "Programme git",
+    "path": "Emplacement",
+    "used": "Utilisé actuellement : git {{version}}, {{path}}",
+    "automatic": "Trouvé automatiquement",
+    "apply": "Appliquer"
+  },
+  "fetch": {
+    "label": "Fetch automatique",
+    "help": "Cherche les nouveaux commits sur les dépôts distants. Vos fichiers et vos branches ne changent pas.",
+    "automatic": "Actualiser régulièrement les dépôts ouverts",
+    "interval": "Toutes les",
+    "minutes_one": "{{count}} minute",
+    "minutes_many": "{{count}} minutes",
+    "minutes_other": "{{count}} minutes",
+    "prune": "Oublier les branches distantes supprimées",
+    "pruneHelp": "Vos branches locales sont conservées."
+  },
+  "credentials": {
+    "label": "Connexions enregistrées",
+    "help": "Conservées dans le trousseau de votre système. Seuls les noms sont affichés ici.",
+    "none": "Rien n’est enregistré.",
+    "forget": "Oublier",
+    "username": "Nom d’utilisateur",
+    "password": "Mot de passe",
+    "passphrase": "Clé SSH"
   }
 }

@@ -1,25 +1,25 @@
 import i18n from "i18next";
-import type { GitErrorPayload } from "./types";
+import type { AppError, ErrorKind } from "./types";
 
 /** The only error type thrown by the IPC layer. */
-export class GitError extends Error implements GitErrorPayload {
+export class GitError extends Error implements AppError {
   override readonly name = "GitError";
-  readonly kind: GitErrorPayload["kind"];
+  readonly kind: ErrorKind;
   readonly command: string | null;
   readonly exitCode: number | null;
-  readonly stderr: string | null;
+  readonly stderr: string;
 
-  constructor(payload: Partial<GitErrorPayload> & { message: string }) {
+  constructor(payload: Partial<AppError> & { message: string }) {
     super(payload.message);
-    this.kind = payload.kind ?? "Unknown";
+    this.kind = payload.kind ?? "unknown";
     this.command = payload.command ?? null;
     this.exitCode = payload.exitCode ?? null;
-    this.stderr = payload.stderr ?? null;
+    this.stderr = payload.stderr ?? "";
   }
 
   /** The technical text worth showing: what git printed, or the message. */
   get detail(): string {
-    return (this.stderr?.trim() || this.message).trim();
+    return (this.stderr.trim() || this.message).trim();
   }
 }
 
@@ -31,13 +31,12 @@ export function normalizeError(error: unknown): GitError {
   if (typeof error === "object" && error !== null) {
     const raw = error as Record<string, unknown>;
     const text = (value: unknown) => (typeof value === "string" ? value : null);
-    const exitCode = raw.exitCode ?? raw.exit_code;
     return new GitError({
-      kind: text(raw.kind) ?? "Unknown",
+      kind: (text(raw.kind) ?? "unknown") as ErrorKind,
       message: text(raw.message) ?? JSON.stringify(error),
       command: text(raw.command),
-      exitCode: typeof exitCode === "number" ? exitCode : null,
-      stderr: text(raw.stderr),
+      exitCode: typeof raw.exitCode === "number" ? raw.exitCode : null,
+      stderr: text(raw.stderr) ?? "",
     });
   }
   return new GitError({ message: String(error) });
@@ -45,6 +44,6 @@ export function normalizeError(error: unknown): GitError {
 
 /** Plain-language title and help for an error, in the current language. */
 export function describeError(error: GitError): { title: string; help: string } {
-  const kind = i18n.exists(`errors:${error.kind}.title`) ? error.kind : "Unknown";
+  const kind = i18n.exists(`errors:${error.kind}.title`) ? error.kind : "unknown";
   return { title: i18n.t(`errors:${kind}.title`), help: i18n.t(`errors:${kind}.help`) };
 }

@@ -1,180 +1,83 @@
 /**
- * Provisional IPC types. They describe what the shell needs until ts-rs generates src/bindings/ from Rust.
- * When a generated type exists, re-export it here under the same name, then replace the imports.
+ * The types of the backend, under one roof, and the two shapes the interface derives from them. Types
+ * that only one domain uses are imported from @/bindings directly.
  */
+import type { BranchTip } from "@/bindings/BranchTip";
+import type { Operation } from "@/bindings/Operation";
+import type { RegisteredRepo } from "@/bindings/RegisteredRepo";
+import type { GitError } from "./errors";
 
-export type RepoId = string;
+export type { AppError } from "@/bindings/AppError";
+export type { AppInfo } from "@/bindings/AppInfo";
+export type { BranchList } from "@/bindings/BranchList";
+export type { ChangeKind } from "@/bindings/ChangeKind";
+export type { ErrorKind } from "@/bindings/ErrorKind";
+export type { FileStatus } from "@/bindings/FileStatus";
+export type { LoggedCommand } from "@/bindings/LoggedCommand";
+export type { Operation } from "@/bindings/Operation";
+export type { OperationKind } from "@/bindings/OperationKind";
+export type { OpInfo } from "@/bindings/OpInfo";
+export type { OpProgress } from "@/bindings/OpProgress";
+export type { RegisteredRepo } from "@/bindings/RegisteredRepo";
+export type { Registry } from "@/bindings/Registry";
+export type { Remote } from "@/bindings/Remote";
+export type { RepoGroup } from "@/bindings/RepoGroup";
+export type { RepoId } from "@/bindings/RepoId";
+export type { RepoInfo } from "@/bindings/RepoInfo";
+export type { RepoSummary } from "@/bindings/RepoSummary";
+export type { Scope } from "@/bindings/Scope";
+export type { StashEntry } from "@/bindings/StashEntry";
+export type { Status } from "@/bindings/Status";
+export type { Tag } from "@/bindings/Tag";
+export type { UndoEntry } from "@/bindings/UndoEntry";
+export type { UndoHistory } from "@/bindings/UndoHistory";
 
-/** Parts of a repository that the watcher reports as changed. */
-export type Scope = "status" | "refs" | "config" | "stash" | "operation";
-
-export type OperationKind = "merge" | "rebase" | "cherryPick" | "revert" | "bisect" | "am";
-
-/** An operation git has started and not finished. */
-export interface OperationState {
-  kind: OperationKind;
-  /** The branch or commit being merged, picked, or rebased onto. */
-  source: string | null;
-  /** The branch that receives the result. */
-  target: string | null;
-  /** Position in a rebase or a sequence, when there is one. */
-  step: number | null;
-  total: number | null;
-  /** Files still in conflict. */
-  conflicts: number;
-}
-
-/** What the sidebar and the header show about a repository. */
-export interface RepoSummary {
-  id: RepoId;
-  name: string;
-  path: string;
-  groupId: string | null;
+/** A repository of the list with its live state: `RegisteredRepo` and `RepoSummary` in one object. */
+export interface Repository extends RegisteredRepo {
+  bare: boolean;
+  /** Whether the state below was read. Until then it says nothing. */
+  loaded: boolean;
+  /** Why the state cannot be read. */
+  error: GitError | null;
   /** Null when HEAD is detached. */
   branch: string | null;
+  /** Null when there is no commit yet. */
   headSha: string | null;
+  /** Such as "origin/main". */
   upstream: string | null;
+  /** An upstream is configured, but it was deleted. */
+  upstreamGone: boolean;
   ahead: number;
   behind: number;
-  /** Changed files, untracked included. */
+  /** Changed files, untracked and conflicted included. */
   changes: number;
   conflicts: number;
-  operation: OperationState | null;
-  lastFetch: string | null;
-  /** The folder is gone or no longer a repository. */
-  missing: boolean;
-  bare: boolean;
+  stashCount: number;
+  /** The operation git has started and not finished. */
+  operation: Operation | null;
+  /** Milliseconds since the Unix epoch. */
+  lastFetch: number | null;
 }
 
-export interface RepoGroup {
-  id: string;
-  name: string;
-}
-
-/** Groups and repositories in the order chosen by the user. */
-export interface Registry {
-  groups: RepoGroup[];
-  repos: RepoSummary[];
-}
-
-export interface RemoteInfo {
-  name: string;
-  fetchUrl: string;
-  pushUrl: string;
-}
-
-export interface RepoDetails {
-  remotes: RemoteInfo[];
-  defaultBranch: string | null;
-  commitCount: number;
-  objectsSize: number;
-  objectFormat: "sha1" | "sha256";
-  shallow: boolean;
-  userName: string | null;
-  userEmail: string | null;
-}
-
-export type ChangeKind =
-  "added" | "modified" | "deleted" | "renamed" | "copied" | "typeChanged" | "untracked";
-
-export interface StatusEntry {
-  path: string;
-  origPath: string | null;
-  /** Change between HEAD and the index. */
-  index: ChangeKind | null;
-  /** Change between the index and the working tree. */
-  worktree: ChangeKind | null;
-  conflicted: boolean;
-  additions: number | null;
-  deletions: number | null;
-}
-
+/** A local or remote branch, for the places that list both: `LocalBranch` and `RemoteBranch` in one. */
 export interface Branch {
-  /** Short name: "main", or "origin/main". */
+  /** "main", or "origin/main". */
   name: string;
+  /** Without the remote: "main" for both. */
+  shortName: string;
   fullName: string;
   /** Null for a local branch. */
   remote: string | null;
+  /** The default branch of its remote. */
+  isDefault: boolean;
+  current: boolean;
+  /** Such as "origin/main". */
   upstream: string | null;
   upstreamGone: boolean;
   ahead: number;
   behind: number;
-  current: boolean;
+  /** The folder of the worktree where it is checked out. */
+  worktree: string | null;
   sha: string;
-  subject: string;
-  committedAt: string;
-}
-
-export interface StashEntry {
-  index: number;
-  sha: string;
-  message: string;
-  createdAt: string;
-}
-
-export interface TagInfo {
-  name: string;
-  sha: string;
-  annotated: boolean;
-  createdAt: string;
-}
-
-export interface UndoEntry {
-  id: string;
-  /** What would be undone, such as "Reset main to a81f0c2". */
-  label: string;
-  createdAt: string;
-}
-
-export interface UndoState {
-  undo: UndoEntry | null;
-  redo: UndoEntry | null;
-}
-
-export interface AppInfo {
-  version: string;
-  gitVersion: string;
-  platform: "linux" | "windows" | "macos";
-}
-
-export type GitErrorKind =
-  | "Conflict"
-  | "AuthFailed"
-  | "NonFastForward"
-  | "DirtyWorktree"
-  | "LockHeld"
-  | "HookFailed"
-  | "NotARepository"
-  | "Cancelled"
-  | "Unknown";
-
-/** The serialised form of git-core's GitError. */
-export interface GitErrorPayload {
-  kind: GitErrorKind | (string & {});
-  message: string;
-  command: string | null;
-  exitCode: number | null;
-  stderr: string | null;
-}
-
-/** Payload of `op:progress`. */
-export interface OpProgress {
-  opId: string;
-  repoId: RepoId | null;
-  /** Git's own phase name, such as "Receiving objects". */
-  phase: string | null;
-  /** 0 to 100, or null when the total is unknown. */
-  percent: number | null;
-}
-
-/** Payload of `git:command`. */
-export interface GitCommandEvent {
-  id: string;
-  repoId: RepoId | null;
-  /** Arguments after "git", with credentials redacted. */
-  args: string[];
-  startedAt: string;
-  durationMs: number;
-  exitCode: number | null;
-  stderr: string | null;
+  tip: BranchTip;
 }

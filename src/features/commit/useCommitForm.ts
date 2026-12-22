@@ -7,13 +7,13 @@ import { useSettings } from "@/stores/settings";
 import { isSameMessage, noMessage, splitMessage, splitTemplate } from "./message";
 import { activeOptions, makePlan, type Situation } from "./plan";
 import {
+  commitPreferences,
   type Draft,
   isWritten,
   leaveAim,
   updateDraft,
   useCommitSession,
   useDraft,
-  usePreferences,
 } from "./store";
 import { submit } from "./submit";
 
@@ -22,7 +22,7 @@ export function useCommitForm(repoId: RepoId) {
   const repo = useRepository(repoId);
   const mode = useSettings((state) => state.mode);
   const draft = useDraft(repoId);
-  const preferences = usePreferences();
+  const preferences = commitPreferences.use();
   const isBusy = useCommitSession((state) => state.busy[repoId] ?? false);
   const { files } = useChangedFiles(repoId);
   const { data: identity } = useIdentity(repoId);

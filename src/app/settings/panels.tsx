@@ -103,7 +103,7 @@ export function AboutPanel() {
   const { data } = useAppInfo();
   const rows: [string, string | undefined][] = [
     [t("about.version"), data?.version],
-    [t("about.git"), data?.gitVersion],
+    [t("about.git"), data?.git.type === "found" ? data.git.version : undefined],
     [t("about.license"), "MIT"],
   ];
   return (

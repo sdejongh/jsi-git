@@ -12,14 +12,14 @@ import type { MessageTemplate } from "@/bindings/MessageTemplate";
 import type { SigningConfig } from "@/bindings/SigningConfig";
 import { changed, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
 import { bodyOf, createOid, createRandom, filesOf, hunksOf, recordCommit } from "@/ipc/mock/history";
-import { restorePoint, setCommits, sync, takeStaged, treeOf } from "@/ipc/mock/worktree";
+import { restorePoint, setCommits, sync, takeStaged } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 
 /**
  * Each repository shows another situation: harbor-api signs with SSH, jsi-git has a template, dotfiles has no
  * identity, and the thesis a signing key that is gone. A summary that starts with "wip" is refused by a hook.
  */
-const nameOf = (repoId: RepoId) => mockRepo(repoId).summary.name;
+const nameOf = (repoId: RepoId) => mockRepo(repoId).repo.name;
 
 /* ---------------------------------------------------------------- identity */
 
@@ -33,10 +33,10 @@ function identityOf(repoId: RepoId): Identity {
   const repo = mockRepo(repoId);
   let own = identities.get(repo);
   if (!own) {
-    const isUnknown = repo.summary.name === "dotfiles";
+    const isUnknown = repo.repo.name === "dotfiles";
     own = {
       global: isUnknown ? {} : { name: "Robin Mercier", email: "robin@example.org" },
-      local: repo.summary.name === "harbor-api" ? { signingKey: "~/.ssh/id_ed25519.pub" } : {},
+      local: repo.repo.name === "harbor-api" ? { signingKey: "~/.ssh/id_ed25519.pub" } : {},
     };
     identities.set(repo, own);
   }
@@ -114,11 +114,9 @@ let count = 0;
 async function commit(repoId: RepoId, options: CommitOptions): Promise<CommitResult> {
   const repo = mockRepo(repoId);
   const { summary } = repo;
-  // Its restore points are used below.
-  treeOf(repo);
   await pause(options.noVerify ? 250 : 700);
   const flags = [options.amend && "--amend", options.noVerify && "--no-verify", "--file=-"].filter(Boolean);
-  logCommand(repoId, ["commit", ...(flags as string[])], 240);
+  logCommand(repoId, ["commit", ...(flags as string[])], { durationMs: 240 });
   const who = identity(repoId);
   if (!who.name || !who.email) {
     throw mockError("identityMissing", "Author identity unknown\n\n*** Please tell me who you are.");
@@ -127,7 +125,7 @@ async function commit(repoId: RepoId, options: CommitOptions): Promise<CommitRes
     throw mockError("unmergedFiles", "error: Committing is not possible because you have unmerged files.");
   }
   const head = headOf(repo);
-  const operation = summary.operation;
+  const [operation] = summary.operations;
   const message = finalMessage(repoId, options, options.amend ? messageOf(head) : "Merge");
   if (message === "") throw mockError("invalidInput", "the message is empty");
   if (!options.noVerify && /^wip\b/i.test(message)) throw mockError("hookFailed", hookOutput);
@@ -139,11 +137,11 @@ async function commit(repoId: RepoId, options: CommitOptions): Promise<CommitRes
     );
   }
   const takesFiles = options.content?.type !== "nothing";
-  const hasStaged = repo.status.some((entry) => entry.index !== null && entry.index !== "untracked");
+  const hasStaged = repo.files.some((file) => file.staged !== null);
   if (!(takesFiles && hasStaged) && !options.amend && !options.allowEmpty) {
     throw mockError("nothingToCommit", "nothing to commit, working tree clean");
   }
-  if (options.amend) restorePoint(repoId, `Amend ${head.oid.slice(0, 8)}`);
+  restorePoint(repoId, options.amend ? "amend" : "commit");
 
   const taken = takesFiles ? takeStaged(repoId) : { files: [], hunks: new Map<string, DiffHunk[]>() };
   const oid = createOid(createRandom(Date.now() + ++count));
@@ -162,8 +160,7 @@ async function commit(repoId: RepoId, options: CommitOptions): Promise<CommitRes
     refs: label,
   };
   if (operation?.kind === "merge" && !options.amend) {
-    const other = repo.branches.find((branch) => branch.name === operation.source);
-    made.parents = [head.oid, ...(other && other.sha !== head.oid ? [other.sha] : [])];
+    made.parents = [head.oid, ...operation.commits.filter((other) => other !== head.oid)];
   }
   // Amending keeps what the commit already had.
   let files: FileChange[] = taken.files;
@@ -182,19 +179,18 @@ async function commit(repoId: RepoId, options: CommitOptions): Promise<CommitRes
     return options.amend ? [] : [{ ...item, refs: item.refs.filter((ref) => !ref.isHead) }];
   });
   setCommits(repo, [made, ...others]);
-  summary.headSha = oid;
-  if (summary.upstream !== null) {
-    if (!options.amend) summary.ahead++;
+  const { branch } = summary;
+  branch.oid = oid;
+  if (branch.upstream !== null) {
+    if (!options.amend) branch.ahead++;
     // The commit that was replaced is still on the remote.
-    else if (summary.ahead === 0) [summary.ahead, summary.behind] = [1, summary.behind + 1];
+    else if (branch.ahead === 0) [branch.ahead, branch.behind] = [1, branch.behind + 1];
   }
-  const branch = repo.branches.find((item) => item.current);
-  if (branch) {
-    Object.assign(branch, { sha: oid, subject, ahead: summary.ahead, behind: summary.behind });
-  }
+  const current = repo.branches.local.find((item) => item.isHead);
+  if (current) Object.assign(current.tip, { oid, subject, authorName: made.author.name, time });
   const isSeries = (operation?.total ?? 1) > 1;
   if (operation && operation.kind !== "rebase" && operation.kind !== "bisect" && !isSeries)
-    summary.operation = null;
+    summary.operations = [];
   sync(repoId, "refs", "operation");
   return { oid, output: "" };
 }
@@ -258,7 +254,7 @@ export const mockHandlers: MockHandlers = {
     const own = identityOf(repoId)[target.type === "global" ? "global" : "local"];
     if (key === "user.name") own.name = value;
     if (key === "user.email") own.email = value;
-    logCommand(repoId, ["config", `--${target.type}`, key, value], 8);
+    logCommand(repoId, ["config", `--${target.type}`, key, value], { durationMs: 8 });
     changed(repoId, "config");
   },
   config_set_identity: ({
@@ -272,7 +268,9 @@ export const mockHandlers: MockHandlers = {
   }) => {
     const own = identityOf(repoId);
     own[target.type === "global" ? "global" : "local"] = profile;
-    logCommand(repoId, ["config", "set", `--${target.type}`, "user.name", profile.name ?? ""], 8);
+    logCommand(repoId, ["config", "set", `--${target.type}`, "user.name", profile.name ?? ""], {
+      durationMs: 8,
+    });
     changed(repoId, "config");
   },
 };

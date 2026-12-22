@@ -2,7 +2,7 @@
  * The working tree of the fake repositories. The files that differ have a content in the last commit, in the
  * index and on disk, so that staging a few lines, discarding and committing do what they say.
  *
- * `repo.status` stays the list that other mocks read and change; this module keeps it in line with the
+ * `repo.files` stays the list that other mocks read and change; this module keeps it in line with the
  * contents.
  */
 import type { Commit } from "@/bindings/Commit";
@@ -13,9 +13,9 @@ import type { FileStatus } from "@/bindings/FileStatus";
 import type { IgnoreExplanation } from "@/bindings/IgnoreExplanation";
 import type { IndexFlags } from "@/bindings/IndexFlags";
 import type { PartialChange } from "@/bindings/PartialChange";
-import type { RepoId, StatusEntry } from "../types";
-import { changed, mockError } from "./core";
-import type { MockRepo } from "./data";
+import type { RepoId, Scope } from "../types";
+import { mockError } from "./core";
+import { type MockRepo, noChange, type Restore, undoEntry, untracked } from "./data";
 import {
   createDiff,
   createFileDiff,
@@ -26,7 +26,7 @@ import {
   rustPatch,
   svg,
 } from "./diffs";
-import { mockRepo } from "./handlers";
+import { mockRepo, updateSummary } from "./handlers";
 
 type Text = string | null;
 interface Contents {
@@ -47,8 +47,6 @@ interface Tree {
   flags: IndexFlags[];
   rules: IgnoreLine[];
   ignored: string[];
-  /** Puts the repository back, by id of a restore point. */
-  restores: Map<string, () => void>;
 }
 
 const trees = new WeakMap<MockRepo, Tree>();
@@ -56,27 +54,18 @@ const trees = new WeakMap<MockRepo, Tree>();
 /** Set `localStorage["mock.files"]` to a number to try a repository with that many changed files. */
 function addManyFiles(repo: MockRepo): void {
   const count = Number(globalThis.localStorage?.getItem("mock.files") ?? 0);
-  if (!count || repo.summary.name !== "harbor-api") return;
+  if (!count || repo.repo.name !== "harbor-api") return;
   for (let i = 0; i < count; i++) {
     const path = `packages/module-${String(i % 400).padStart(3, "0")}/src/part-${i % 7}/file-${i}.ts`;
-    const worktree = i % 3 ? "modified" : "untracked";
-    repo.status.push({
-      path,
-      origPath: null,
-      index: null,
-      worktree,
-      conflicted: false,
-      additions: 1,
-      deletions: 0,
-    });
+    repo.files.push(i % 3 ? { ...noChange, path, unstaged: "modified" } : untracked(path));
   }
-  repo.summary.changes = repo.status.length;
+  repo.summary.changes = repo.files.length;
 }
 
 export function treeOf(repo: MockRepo): Tree {
   let tree = trees.get(repo);
   if (!tree) {
-    const isApi = repo.summary.name === "harbor-api";
+    const isApi = repo.repo.name === "harbor-api";
     tree = {
       contents: new Map(),
       flags: isApi ? [{ path: "config/local.toml", assumeUnchanged: false, skipWorktree: true }] : [],
@@ -86,7 +75,6 @@ export function treeOf(repo: MockRepo): Tree {
         { source: ".git/info/exclude", line: 7, pattern: "/.env" },
       ],
       ignored: ["target/", "debug.log", ".env"],
-      restores: new Map(),
     };
     trees.set(repo, tree);
     addManyFiles(repo);
@@ -132,28 +120,25 @@ function sidesOf(patch: string): { old: string; new: string } {
   return { old: `${old.join("\n")}\n`, new: next.join("\n") + (ended ? "\n" : "") };
 }
 
-function createContents(entry: StatusEntry): Contents | null {
-  const { path, index, worktree } = entry;
-  if (entry.conflicted || opaque.has(path)) return null;
+function createContents(file: FileStatus): Contents | null {
+  const { path, staged, unstaged } = file;
+  if (file.kind === "conflicted" || opaque.has(path)) return null;
   const sides = path.endsWith(".svg") ? { old: "", new: `${svg("#0b6e7f", 40)}\n` } : sidesOf(patchFor(path));
-  const head = index === "added" || (index === null && worktree === "untracked") ? null : sides.old;
-  if (index !== null && worktree !== null) {
-    // The first block is staged, the others are not.
-    const [first] = diffTexts(head ?? "", sides.new);
-    const part = first ? pick(head ?? "", [first], [{ hunk: 0 }], false) : sides.new;
-    return { head, index: part, worktree: worktree === "deleted" ? null : sides.new };
-  }
-  const staged = index === "deleted" ? null : sides.new;
-  if (index !== null) return { head, index: staged, worktree: staged };
-  return { head, index: head, worktree: worktree === "deleted" ? null : sides.new };
+  const head = staged === "added" || file.kind === "untracked" ? null : sides.old;
+  const worktree = (unstaged ?? staged) === "deleted" ? null : sides.new;
+  if (staged === null) return { head, index: head, worktree };
+  if (unstaged === null) return { head, index: worktree, worktree };
+  // The first block is staged, the others are not.
+  const [first] = diffTexts(head ?? "", sides.new);
+  return { head, index: first ? pick(head ?? "", [first], [{ hunk: 0 }], false) : sides.new, worktree };
 }
 
-function contentsOf(repo: MockRepo, entry: StatusEntry): Contents | null {
+function contentsOf(repo: MockRepo, file: FileStatus): Contents | null {
   const { contents } = treeOf(repo);
-  let own = contents.get(entry.path);
+  let own = contents.get(file.path);
   if (own === undefined) {
-    own = createContents(entry);
-    contents.set(entry.path, own);
+    own = createContents(file);
+    contents.set(file.path, own);
   }
   return own;
 }
@@ -272,24 +257,34 @@ const hash = (text: string) => {
   return value.toString(16).padStart(8, "0");
 };
 
-const findEntry = (repo: MockRepo, path: string) => repo.status.find((entry) => entry.path === path);
+/** A file taken out of the index and kept on disk is there twice: deleted, then untracked. */
+const findFile = (repo: MockRepo, path: string) => repo.files.find((file) => file.path === path);
+const replaceFile = (repo: MockRepo, path: string, ...next: FileStatus[]) => {
+  const index = repo.files.findIndex((file) => file.path === path);
+  const others = repo.files.filter((file) => file.path !== path);
+  others.splice(index === -1 ? others.length : index, 0, ...next);
+  repo.files = others;
+};
 
 export function worktreeDiff(repoId: RepoId, request: DiffRequest): FileDiff | null {
   const repo = mockRepo(repoId);
   const { path, target, options } = request;
-  const entry = findEntry(repo, path);
-  if (!entry) return null;
   const isStaged = target.type === "staged";
-  const kind = isStaged ? entry.index : entry.worktree;
-  if (kind === null && !entry.conflicted) return null;
-  const own = contentsOf(repo, entry);
+  const file = repo.files.find(
+    (item) =>
+      item.path === path &&
+      (item.kind === "conflicted" ||
+        (isStaged ? item.staged !== null : item.unstaged !== null || item.kind === "untracked")),
+  );
+  if (!file) return null;
+  const own = contentsOf(repo, file);
   if (!own) return createDiff(request);
   const [before, after] = isStaged ? [own.head, own.index] : [own.index, own.worktree];
   if (before === after) return null;
-  const isRenamed = isStaged && entry.origPath !== null;
+  const isRenamed = isStaged && file.originalPath !== null;
   const hunks = diffTexts(before ?? "", after ?? "");
   return createFileDiff(path, {
-    originalPath: isRenamed ? entry.origPath : null,
+    originalPath: isRenamed ? file.originalPath : null,
     change: isRenamed ? "renamed" : before === null ? "added" : after === null ? "deleted" : "modified",
     oldMode: before === null ? null : "100644",
     newMode: after === null ? null : "100644",
@@ -304,20 +299,20 @@ export function worktreeDiff(repoId: RepoId, request: DiffRequest): FileDiff | n
 export function worktreeChanges(repoId: RepoId, target: "staged" | "unstaged"): FileChange[] {
   const repo = mockRepo(repoId);
   treeOf(repo);
-  return repo.status.flatMap((entry) => {
-    const kind = target === "staged" ? entry.index : entry.worktree;
-    if (kind === null || kind === "untracked" || entry.conflicted) return [];
-    const isLarge = repo.status.length > 1000;
+  const isLarge = repo.files.length > 1000;
+  return repo.files.flatMap((file) => {
+    const change = file[target];
+    if (change === null) return [];
     const diff = isLarge
       ? null
-      : worktreeDiff(repoId, { target: { type: target }, path: entry.path, options: {} });
+      : worktreeDiff(repoId, { target: { type: target }, path: file.path, options: {} });
     const lines = diff?.content.type === "text" ? diff.content.hunks.flatMap((hunk) => hunk.lines) : null;
     const count = (kindOfLine: string) => lines?.filter((line) => line.kind === kindOfLine).length ?? null;
     return [
       {
-        path: entry.path,
-        originalPath: entry.origPath,
-        change: kind,
+        path: file.path,
+        originalPath: file.originalPath,
+        change,
         oldMode: diff?.oldMode ?? null,
         newMode: diff?.newMode ?? null,
         oldOid: null,
@@ -335,92 +330,71 @@ export function worktreeChanges(repoId: RepoId, target: "staged" | "unstaged"): 
 export function statusFiles(repoId: RepoId, withIgnored = false): FileStatus[] {
   const repo = mockRepo(repoId);
   const { ignored, flags } = treeOf(repo);
-  const empty = { originalPath: null, staged: null, unstaged: null, conflict: null, submodule: null };
   const hidden = new Set(flags.map((item) => item.path));
-  const files = repo.status.flatMap((entry): FileStatus[] => {
-    const { path, index, worktree } = entry;
-    if (hidden.has(path)) return [];
-    if (entry.conflicted) return [{ ...empty, path, kind: "conflicted", conflict: "bothModified" }];
-    const untracked: FileStatus[] = worktree === "untracked" ? [{ ...empty, path, kind: "untracked" }] : [];
-    if (index === null && worktree === "untracked") return untracked;
-    const isSubmodule = path === "vendor/charts";
-    return [
-      {
-        path,
-        originalPath: entry.origPath,
-        kind: "tracked",
-        staged: index === "untracked" ? null : index,
-        unstaged: worktree === "untracked" ? null : worktree,
-        conflict: null,
-        submodule: isSubmodule
-          ? { commitChanged: true, hasModifiedFiles: true, hasUntrackedFiles: false }
-          : null,
-      },
-      ...untracked,
-    ];
-  });
   const rank = { tracked: 0, conflicted: 1, untracked: 2, ignored: 3 };
-  files.sort((a, b) => rank[a.kind] - rank[b.kind] || (a.path < b.path ? -1 : 1));
-  if (withIgnored) files.push(...ignored.map((path) => ({ ...empty, path, kind: "ignored" as const })));
+  const files = repo.files
+    .filter((file) => !hidden.has(file.path))
+    .sort((a, b) => rank[a.kind] - rank[b.kind] || (a.path < b.path ? -1 : 1));
+  if (withIgnored) files.push(...ignored.map((path) => ({ ...noChange, path, kind: "ignored" as const })));
   return files;
 }
 
 /** Tells the interface, after bringing the counters in line. */
-export function sync(repoId: RepoId, ...scopes: Parameters<typeof changed>[1][]): void {
-  const repo = mockRepo(repoId);
-  repo.summary.changes = statusFiles(repoId).length;
-  changed(repoId, "status", ...scopes);
+export function sync(repoId: RepoId, ...scopes: Scope[]): void {
+  const files = statusFiles(repoId);
+  const conflicts = files.filter((file) => file.kind === "conflicted").length;
+  updateSummary(repoId, { changes: files.length, conflicts }, "status", ...scopes);
 }
 
 /** The kinds of change, from the contents. */
-function refresh(repo: MockRepo, entry: StatusEntry, own: Contents): void {
+function refresh(repo: MockRepo, path: string, own: Contents, origin: string | null = null): void {
   const { head, index, worktree } = own;
-  const isRenamed = entry.origPath !== null && index !== null;
-  if (!isRenamed) entry.origPath = null;
-  entry.index =
-    head === index && !isRenamed
-      ? null
-      : isRenamed
-        ? "renamed"
+  const originalPath = index === null ? null : origin;
+  const staged =
+    originalPath !== null
+      ? "renamed"
+      : head === index
+        ? null
         : head === null
           ? "added"
           : index === null
             ? "deleted"
             : "modified";
-  entry.worktree =
-    index === worktree ? null : index === null ? "untracked" : worktree === null ? "deleted" : "modified";
-  if (entry.index === null && entry.worktree === null) {
-    repo.status.splice(repo.status.indexOf(entry), 1);
-    treeOf(repo).contents.delete(entry.path);
-  }
+  const unstaged = index === null || index === worktree ? null : worktree === null ? "deleted" : "modified";
+  const files: FileStatus[] = [];
+  if (staged !== null || unstaged !== null) files.push({ ...noChange, path, originalPath, staged, unstaged });
+  if (index === null && worktree !== null) files.push(untracked(path));
+  replaceFile(repo, path, ...files);
+  if (files.length === 0) treeOf(repo).contents.delete(path);
 }
 
 /** Remembers how things are, so that the undo of this session puts them back. */
-export function restorePoint(repoId: RepoId, label: string): void {
+export function restorePoint(repoId: RepoId, operation: string, detail: string | null = null): void {
   const repo = mockRepo(repoId);
-  const tree = treeOf(repo);
-  const id = `w-${Date.now()}-${tree.restores.size}`;
-  tree.restores.set(id, capture(repo));
-  repo.undo.unshift({ id, label, createdAt: new Date().toISOString() });
+  const moves = operation === "commit" || operation === "amend";
+  const changedRefs = moves ? [`refs/heads/${repo.summary.branch.name}`] : [];
+  const entry = { ...undoEntry(operation, detail), changedRefs };
+  repo.restores.set(entry.id, capture(repo));
+  repo.undo.unshift(entry);
 }
 
-export function capture(repo: MockRepo): () => void {
+function capture(repo: MockRepo): Restore {
   const tree = treeOf(repo);
   const saved = structuredClone({
-    status: repo.status,
+    files: repo.files,
     summary: repo.summary,
-    contents: tree.contents,
-    flags: tree.flags,
-    ignored: tree.ignored,
-    rules: tree.rules,
+    branches: repo.branches,
+    tree,
   });
   const { commits } = repo;
   return () => {
-    const { status, summary, ...rest } = structuredClone(saved);
-    repo.status = status;
-    Object.assign(repo.summary, summary);
-    Object.assign(tree, rest);
+    const back = capture(repo);
+    repo.files = saved.files;
+    Object.assign(repo.summary, saved.summary);
+    Object.assign(repo.branches, saved.branches);
+    Object.assign(tree, saved.tree);
     setCommits(repo, commits);
+    return back;
   };
 }
 
@@ -432,61 +406,59 @@ type MoveKind = "stage" | "unstage" | "discard" | "discardStaged";
 export function movePaths(repoId: RepoId, kind: MoveKind, paths: readonly string[] | "all"): void {
   const repo = mockRepo(repoId);
   const wanted = paths === "all" ? null : new Set(paths);
-  const entries = repo.status.filter((entry) => wanted === null || wanted.has(entry.path));
-  const known = new Set(entries.flatMap((entry) => [entry.path, entry.origPath]));
+  const files = repo.files.filter((file) => wanted === null || wanted.has(file.path));
+  const known = new Set(files.flatMap((file) => [file.path, file.originalPath]));
   const missing = wanted && [...wanted].find((path) => !known.has(path));
   if (missing) {
-    throw mockError("Unknown", `fatal: pathspec ':(literal)${missing}' did not match any files`);
+    throw mockError("unknown", `fatal: pathspec ':(literal)${missing}' did not match any files`);
   }
-  for (const entry of entries) {
-    if (entry.conflicted) {
-      if (kind !== "stage") continue;
-      Object.assign(entry, { conflicted: false, index: "modified", worktree: null });
-      repo.summary.conflicts--;
-      if (repo.summary.operation) repo.summary.operation.conflicts--;
+  for (const file of new Map(files.map((item) => [item.path, item])).values()) {
+    if (file.kind === "conflicted") {
+      if (kind === "stage")
+        replaceFile(repo, file.path, { ...noChange, path: file.path, staged: "modified" });
       continue;
     }
-    const own = contentsOf(repo, entry);
-    if (!own) moveOpaque(repo, entry, kind);
+    const own = contentsOf(repo, file);
+    if (!own) moveOpaque(repo, file, kind);
     else {
+      let origin = file.originalPath;
       if (kind === "stage") own.index = own.worktree;
-      if (kind === "unstage") unstage(repo, entry, own);
       if (kind === "discard") own.worktree = own.index;
+      if (kind === "unstage") {
+        if (origin !== null) separateRename(repo, origin, own);
+        origin = null;
+        own.index = own.head;
+      }
       if (kind === "discardStaged") {
-        entry.origPath = null;
+        origin = null;
         own.index = own.head;
         own.worktree = own.head;
       }
-      refresh(repo, entry, own);
+      refresh(repo, file.path, own, origin);
     }
   }
   sync(repoId);
 }
 
-function unstage(repo: MockRepo, entry: StatusEntry, own: Contents): void {
-  if (entry.origPath !== null) {
-    // The two halves of a rename come apart.
-    const path = entry.origPath;
-    repo.status.push({ ...entry, path, origPath: null, index: null, worktree: "deleted" });
-    treeOf(repo).contents.set(path, { head: own.head, index: own.head, worktree: null });
-    entry.origPath = null;
-    own.head = null;
-  }
-  own.index = own.head;
+/** The two halves of a rename come apart. */
+function separateRename(repo: MockRepo, origin: string, own: Contents): void {
+  const contents = { head: own.head, index: own.head, worktree: null };
+  treeOf(repo).contents.set(origin, contents);
+  refresh(repo, origin, contents);
+  own.head = null;
 }
 
-function moveOpaque(repo: MockRepo, entry: StatusEntry, kind: MoveKind): void {
-  const remove = () => repo.status.splice(repo.status.indexOf(entry), 1);
+function moveOpaque(repo: MockRepo, file: FileStatus, kind: MoveKind): void {
+  const { path, staged, unstaged } = file;
+  const isNew = file.kind === "untracked";
+  const replace = (...next: FileStatus[]) => replaceFile(repo, path, ...next);
   if (kind === "stage") {
-    if (entry.worktree === null) return;
-    entry.index = entry.worktree === "untracked" ? "added" : entry.worktree;
-    entry.worktree = null;
+    replace({ ...file, kind: "tracked", staged: isNew ? "added" : (unstaged ?? staged), unstaged: null });
   } else if (kind === "unstage") {
-    if (entry.index === null) return;
-    entry.worktree = entry.index === "added" ? "untracked" : entry.index;
-    entry.index = null;
-  } else if (kind === "discardStaged" || entry.index === null) remove();
-  else entry.worktree = null;
+    if (staged === null) return;
+    replace(staged === "added" ? untracked(path) : { ...file, staged: null, unstaged: unstaged ?? staged });
+  } else if (kind === "discardStaged" || staged === null) replace();
+  else replace({ ...file, unstaged: null });
 }
 
 /** Moves lines, after checking that the difference shown is still the right one. */
@@ -501,8 +473,8 @@ export function moveLines(
   if (!diff || diff.fingerprint !== change.fingerprint) {
     throw mockError("staleDiff", "The file changed since its differences were displayed.");
   }
-  const entry = findEntry(repo, change.path) as StatusEntry;
-  const own = contentsOf(repo, entry);
+  const file = findFile(repo, change.path) as FileStatus;
+  const own = contentsOf(repo, file);
   if (!own || diff.content.type !== "text") {
     throw mockError("unsupported", "Git cannot separate the lines of this change.");
   }
@@ -515,18 +487,18 @@ export function moveLines(
   } else {
     own.worktree = everything ? own.index : pick(own.worktree ?? "", hunks, change.hunks, true);
   }
-  refresh(repo, entry, own);
+  refresh(repo, file.path, own, file.originalPath);
   sync(repoId);
 }
 
 /** For tests and demos: somebody edits the file in another program. */
 export function editFile(repoId: RepoId, path: string, edit: (text: string) => string): void {
   const repo = mockRepo(repoId);
-  const entry = findEntry(repo, path);
-  const own = entry && contentsOf(repo, entry);
+  const file = findFile(repo, path);
+  const own = file && contentsOf(repo, file);
   if (!own) return;
   own.worktree = edit(own.worktree ?? "");
-  refresh(repo, entry, own);
+  refresh(repo, path, own, file.originalPath);
   sync(repoId);
 }
 
@@ -545,16 +517,13 @@ export function takeStaged(repoId: RepoId): { files: FileChange[]; hunks: Map<st
   for (const { path } of files) {
     const diff = worktreeDiff(repoId, { target: { type: "staged" }, path, options: {} });
     if (diff?.content.type === "text") hunks.set(path, diff.content.hunks);
-    const entry = findEntry(repo, path) as StatusEntry;
-    const own = contentsOf(repo, entry);
-    entry.origPath = null;
+    const file = findFile(repo, path) as FileStatus;
+    const own = contentsOf(repo, file);
     if (own) {
       own.head = own.index;
-      refresh(repo, entry, own);
-    } else {
-      entry.index = null;
-      if (entry.worktree === null) repo.status.splice(repo.status.indexOf(entry), 1);
-    }
+      refresh(repo, path, own);
+    } else if (file.unstaged === null) replaceFile(repo, path);
+    else replaceFile(repo, path, { ...file, staged: null, originalPath: null });
   }
   return { files, hunks };
 }
@@ -571,8 +540,7 @@ function matches({ pattern }: IgnoreLine, path: string): boolean {
 export function explain(repoId: RepoId, path: string): IgnoreExplanation {
   const repo = mockRepo(repoId);
   const { rules } = treeOf(repo);
-  const entry = findEntry(repo, path);
-  const isTracked = entry !== undefined && !(entry.index === null && entry.worktree === "untracked");
+  const isTracked = (findFile(repo, path)?.kind ?? "untracked") !== "untracked";
   const rule = rules.findLast((item) => matches(item, path)) ?? null;
   return { path, ignored: rule !== null && !isTracked, rule };
 }
@@ -583,20 +551,11 @@ export function addRule(repoId: RepoId, source: string, pattern: string): boolea
   if (tree.rules.some((rule) => rule.source === source && rule.pattern === pattern)) return false;
   const rule = { source, line: tree.rules.length + 2, pattern };
   tree.rules.push(rule);
-  const isHidden = (entry: StatusEntry) =>
-    entry.index === null && entry.worktree === "untracked" && matches(rule, entry.path);
-  tree.ignored.push(...repo.status.filter(isHidden).map((entry) => entry.path));
-  repo.status = repo.status.filter((entry) => !isHidden(entry));
-  if (source.endsWith(".gitignore") && !findEntry(repo, source)) {
-    repo.status.push({
-      path: source,
-      origPath: null,
-      index: null,
-      worktree: "modified",
-      conflicted: false,
-      additions: 1,
-      deletions: 0,
-    });
+  const isHidden = (file: FileStatus) => file.kind === "untracked" && matches(rule, file.path);
+  tree.ignored.push(...repo.files.filter(isHidden).map((file) => file.path));
+  repo.files = repo.files.filter((file) => !isHidden(file));
+  if (source.endsWith(".gitignore") && !findFile(repo, source)) {
+    repo.files.push({ ...noChange, path: source, unstaged: "modified" });
     const before = "/target/\n*.log\n";
     tree.contents.set(source, { head: before, index: before, worktree: `${before}${pattern}\n` });
   }
@@ -609,32 +568,33 @@ export function addRule(repoId: RepoId, source: string, pattern: string): boolea
 export function renameEntry(repoId: RepoId, from: string, to: string): void {
   const repo = mockRepo(repoId);
   const { contents } = treeOf(repo);
-  const entry = findEntry(repo, from);
-  if (findEntry(repo, to)) throw mockError("alreadyExists", `fatal: destination exists, source=${from}`);
-  if (!entry || (entry.index === null && entry.worktree === "untracked")) {
+  const file = findFile(repo, from);
+  if (findFile(repo, to)) throw mockError("alreadyExists", `fatal: destination exists, source=${from}`);
+  if (!file || file.kind === "untracked") {
     throw mockError("pathNotFound", `fatal: not under version control, source=${from}, destination=${to}`);
   }
-  const own = contentsOf(repo, entry);
+  const own = contentsOf(repo, file);
   contents.delete(from);
   contents.set(to, own);
-  entry.path = to;
-  if (entry.index !== "added") {
-    entry.origPath ??= from;
-    entry.index = "renamed";
-  }
+  const isNew = file.staged === "added";
+  replaceFile(repo, from, {
+    ...file,
+    path: to,
+    ...(!isNew && { staged: "renamed", originalPath: file.originalPath ?? from }),
+  });
   sync(repoId);
 }
 
 export function removeEntry(repoId: RepoId, path: string, keepFiles: boolean): void {
   const repo = mockRepo(repoId);
-  const entry = findEntry(repo, path);
-  if (!entry) throw mockError("pathNotFound", `fatal: pathspec '${path}' did not match any files`);
-  const own = contentsOf(repo, entry);
-  if (!own) entry.index = "deleted";
+  const file = findFile(repo, path);
+  if (!file) throw mockError("pathNotFound", `fatal: pathspec '${path}' did not match any files`);
+  const own = contentsOf(repo, file);
+  if (!own) replaceFile(repo, path, { ...file, staged: "deleted", unstaged: null });
   else {
     own.index = null;
     if (!keepFiles) own.worktree = null;
-    refresh(repo, entry, own);
+    refresh(repo, path, own);
   }
   sync(repoId);
 }

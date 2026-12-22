@@ -13,7 +13,6 @@ import type { DiffOptions } from "@/bindings/DiffOptions";
 import type { DiffSides } from "@/bindings/DiffSides";
 import type { FileDiff } from "@/bindings/FileDiff";
 import type { HunkSelection } from "@/bindings/HunkSelection";
-import { useSettings } from "@/stores/settings";
 import { Button } from "../Button";
 import { Explain } from "../Explain";
 import { SkeletonRows } from "../Feedback";
@@ -304,7 +303,7 @@ function WholeFileOnly({
   isPartial: boolean;
 }) {
   const { t } = useTranslation("diff");
-  const setDiff = useSettings((state) => state.setDiff);
+  const [, setPreferences] = useDiffPreferences();
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-line border-b bg-canvas px-pad py-1.5 text-sm">
       <Info className="size-icon shrink-0 text-muted" aria-hidden />
@@ -314,7 +313,7 @@ function WholeFileOnly({
       </p>
       <span className="flex flex-wrap items-center gap-1.5">
         {reason === "whitespace" && (
-          <Button size="sm" onClick={() => setDiff({ whitespace: "show" })}>
+          <Button size="sm" onClick={() => setPreferences({ whitespace: "show" })}>
             {t("blocked.showWhitespace")}
           </Button>
         )}

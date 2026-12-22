@@ -184,7 +184,7 @@ export function CorrectCommitDialog({
                     <span className="min-w-0 flex-1 truncate">{item.subject}</span>
                     <Sha value={item.oid} />
                     <RelativeTime
-                      value={new Date(item.committer.time * 1000).toISOString()}
+                      value={item.committer.time * 1000}
                       className="w-24 shrink-0 text-right text-sm text-subtle"
                     />
                   </>

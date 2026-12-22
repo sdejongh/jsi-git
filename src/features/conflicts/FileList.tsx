@@ -17,7 +17,6 @@ import {
 import { targetMenuEntries } from "@/extensions";
 import type { RepoId } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
-import { useWorkspace } from "@/stores/workspace";
 import { restore, selectFile, takeSide } from "./actions";
 import { ConflictIcon, useConflictText } from "./ConflictIcon";
 import { displayPath, fileName } from "./model/paths";
@@ -45,8 +44,8 @@ export interface FileListProps {
 export function FileList({ repoId, files, resolved, selected, info, names }: FileListProps) {
   const { t } = useTranslation("conflicts");
   const mode = useSettings((state) => state.mode);
-  const collapsed = useWorkspace((state) => state.collapsedSections);
-  const toggleSection = useWorkspace((state) => state.toggleSection);
+  const collapsed = useSettings((state) => state.collapsedSections);
+  const toggleSection = useSettings((state) => state.toggleSection);
   const total = files.length + resolved.length;
   const progress = t("progress", { done: resolved.length, count: total });
 
@@ -155,7 +154,7 @@ export function FileList({ repoId, files, resolved, selected, info, names }: Fil
           const added = targetMenuEntries("file", {
             repoId,
             area: "conflicted",
-            files: [{ path, origPath: null, kind: null }],
+            files: [{ path, originalPath: null, kind: "unmerged" }],
           });
           return added.length === 0 ? own : [...own, { type: "separator", id: "features" }, ...added];
         }}

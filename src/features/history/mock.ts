@@ -8,11 +8,12 @@ import type { FileChange } from "@/bindings/FileChange";
 import type { FileDiff } from "@/bindings/FileDiff";
 import type { FileHistoryOptions } from "@/bindings/FileHistoryOptions";
 import type { FileHistoryPage } from "@/bindings/FileHistoryPage";
+import type { HistoryPage } from "@/bindings/HistoryPage";
 import type { LineRange } from "@/bindings/LineRange";
 import type { LineRevision } from "@/bindings/LineRevision";
 import type { LogCursor } from "@/bindings/LogCursor";
 import type { LogFilter } from "@/bindings/LogFilter";
-import type { LogPage } from "@/bindings/LogPage";
+
 import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import { logCommand, type MockHandlers, mockError, mockRepo } from "@/ipc/mock";
@@ -53,15 +54,18 @@ function resolve(repoId: RepoId, revision: string): Commit {
     base === "HEAD" || base === "@"
       ? repo.commits.find((item) => item.refs.some((ref) => ref.isHead))
       : repo.commits.find((item) => item.refs.some((ref) => ref.name === base || ref.fullName === base));
-  const branch = repo.branches.find((item) => item.name === base || item.fullName === base);
-  if (!commit && branch) commit = index.get(branch.sha);
+  const { local, remote } = repo.branches;
+  const branch =
+    local.find((item) => item.name === base || item.fullName === base) ??
+    remote.find((item) => `${item.remote}/${item.name}` === base || item.fullName === base);
+  if (!commit && branch) commit = index.get(branch.tip.oid);
   if (!commit && /^[0-9a-f]{4,}$/i.test(base)) {
     commit = repo.commits.find((item) => item.oid.startsWith(base.toLowerCase()));
   }
   for (let i = Number(steps ?? (caret ? 1 : 0)); commit && i > 0; i--)
     commit = index.get(commit.parents[0] ?? "");
   if (!commit) {
-    throw mockError("Unknown", `fatal: ambiguous argument '${revision}': unknown revision`);
+    throw mockError("revisionNotFound", `fatal: ambiguous argument '${revision}': unknown revision`);
   }
   return commit;
 }
@@ -154,16 +158,18 @@ function logPage({
 }: {
   repoId: RepoId;
   query: LogQuery;
-  cursor: LogCursor | null;
+  cursor: string | null;
   limit: number;
-}): LogPage {
+}): HistoryPage {
   const list = select(repoId, query);
-  const next: LogCursor = cursor ?? { include: [], exclude: [], skip: 0, graph: { lanes: [], nextColor: 0 } };
+  const next: LogCursor = cursor
+    ? JSON.parse(cursor)
+    : { include: [], exclude: [], skip: 0, graph: { lanes: [], nextColor: 0 } };
   const commits = list.slice(next.skip, next.skip + limit);
   logCommand(
     repoId,
     ["log", "--topo-order", "-z", `--max-count=${limit + 1}`, `--skip=${next.skip}`, "--stdin"],
-    38,
+    { durationMs: 38, isInternal: true },
   );
   const graph = keepsGraph(query.filter ?? {});
   const rows = commits.map((commit) => ({
@@ -177,7 +183,7 @@ function logPage({
       : null,
   }));
   next.skip += commits.length;
-  return { rows, next: next.skip < list.length ? next : null };
+  return { rows, next: next.skip < list.length ? JSON.stringify(next) : null };
 }
 
 function detail(repoId: RepoId, revision: string): CommitDetail {
@@ -200,7 +206,10 @@ function targetFiles(repoId: RepoId, target: DiffTarget): FileChange[] {
 function fileDiff({ repoId, ...request }: { repoId: RepoId } & DiffRequest): FileDiff | null {
   const { target, path } = request;
   if (target.type !== "commit" && target.type !== "revisions") {
-    logCommand(repoId, ["diff", ...(target.type === "staged" ? ["--cached"] : []), "--", path], 11);
+    logCommand(repoId, ["diff", ...(target.type === "staged" ? ["--cached"] : []), "--", path], {
+      durationMs: 11,
+      isInternal: true,
+    });
     return worktreeDiff(repoId, request);
   }
   const file = targetFiles(repoId, target).find((item) => item.path === path);
@@ -239,7 +248,10 @@ function fileHistory({
   const found = touching(repoId, path, options.revision);
   const skip = options.skip ?? 0;
   const limit = options.limit ?? 200;
-  logCommand(repoId, ["log", "--follow", "--name-status", "-z", "--", path], 61);
+  logCommand(repoId, ["log", "--follow", "--name-status", "-z", "--", path], {
+    durationMs: 61,
+    isInternal: true,
+  });
   // The file is said to have had another name before its fifth change from the top.
   const renamedAt = 4;
   const previous = path.replace(/([^/]+)$/, "old_$1");
@@ -272,7 +284,7 @@ function lineHistory({
   revision: string | null;
 }): LineRevision[] {
   if (range.type === "lines" && (range.start === 0 || range.end < range.start)) {
-    throw mockError("Unknown", "invalid range of lines");
+    throw mockError("invalidInput", "invalid range of lines");
   }
   const start = range.type === "lines" ? range.start : 12;
   return touching(repoId, path, revision ?? undefined)
@@ -317,7 +329,10 @@ function shortlog({ repoId, options }: { repoId: RepoId; options: ShortlogOption
     entry.commits++;
     counts.set(person.email, entry);
   }
-  logCommand(repoId, ["shortlog", "--summary", "--numbered", "--email", "--branches"], 54);
+  logCommand(repoId, ["shortlog", "--summary", "--numbered", "--email", "--branches"], {
+    durationMs: 54,
+    isInternal: true,
+  });
   return [...counts.values()].sort((a, b) => b.commits - a.commits);
 }
 
@@ -348,8 +363,8 @@ function compare({ repoId, left, right }: { repoId: RepoId; left: string; right:
 }
 
 export const mockHandlers: MockHandlers = {
-  log_page: logPage,
-  log_commit: ({ repoId, revision }) => detail(repoId, revision),
+  history_page: logPage,
+  history_commit: ({ repoId, revision }) => detail(repoId, revision),
   history_signatures: ({ repoId, revisions }) =>
     (revisions as string[]).map((revision) => signature(repoId, revision)),
   diff_files: ({ repoId, target }) => targetFiles(repoId, target),
@@ -358,5 +373,4 @@ export const mockHandlers: MockHandlers = {
   history_lines: lineHistory,
   history_shortlog: shortlog,
   branch_compare: compare,
-  stash_list: ({ repoId }) => mockRepo(repoId).stashes,
 };

@@ -26,7 +26,7 @@ import {
 } from "@/components";
 import { Slot, type ViewProps } from "@/extensions";
 import { useSettings } from "@/stores/settings";
-import { useViewSelection, useWorkspace } from "@/stores/workspace";
+import { useViewSelection } from "@/stores/workspace";
 import { discardAll, moveRows, selectFile, showChanges, shownRows } from "./actions";
 import { CleanState } from "./CleanState";
 import {
@@ -44,7 +44,7 @@ import {
 } from "./entries";
 import { activate, menuFor, resolveConflict } from "./menu";
 import { AreaRow, DragPreview, FileRow, FolderRow } from "./Row";
-import { useChangesStore } from "./store";
+import { changesPreferences, useChangesStore } from "./store";
 import { useChangeRows, useDetails } from "./useChanges";
 import { WhyIgnoredDialog } from "./WhyIgnoredDialog";
 
@@ -64,9 +64,9 @@ export default function ChangesList({ repoId, viewId }: ViewProps) {
   const details = useDetails(repoId, count);
   const mode = useSettings((state) => state.mode);
   const [selected, setSelected] = useViewSelection(repoId, viewId);
-  const collapsed = useWorkspace((state) => state.collapsedSections);
-  const toggleSection = useWorkspace((state) => state.toggleSection);
-  const layout = useChangesStore((state) => state.layout);
+  const collapsed = useSettings((state) => state.collapsedSections);
+  const toggleSection = useSettings((state) => state.toggleSection);
+  const { layout } = changesPreferences.use();
   const filter = useChangesStore((state) => state.filters[repoId] ?? null);
   const closedFolders = useChangesStore((state) => state.closedFolders[repoId] ?? none);
   const { setFilter, setClosedFolders } = useChangesStore.getState();
@@ -289,7 +289,8 @@ export const filterId = "changes-filter";
 
 function ViewMenu({ repoId, canDiscard }: { repoId: string; canDiscard: boolean }) {
   const { t } = useTranslation("changes");
-  const { layout, showIgnored, setLayout, setShowIgnored } = useChangesStore();
+  const { layout, showIgnored } = changesPreferences.use();
+  const { set } = changesPreferences;
   return (
     <Menu
       align="end"
@@ -300,21 +301,21 @@ function ViewMenu({ repoId, canDiscard }: { repoId: string; canDiscard: boolean 
           label: t("view.list"),
           icon: List,
           checked: layout === "list",
-          onSelect: () => setLayout("list"),
+          onSelect: () => set({ layout: "list" }),
         },
         {
           id: "tree",
           label: t("view.tree"),
           icon: ListTree,
           checked: layout === "tree",
-          onSelect: () => setLayout("tree"),
+          onSelect: () => set({ layout: "tree" }),
         },
         { type: "separator", id: "ignored-separator" },
         {
           id: "ignored",
           label: t("view.ignored"),
           checked: showIgnored,
-          onSelect: () => setShowIgnored(!showIgnored),
+          onSelect: () => set({ showIgnored: !showIgnored }),
         },
         {
           id: "why",

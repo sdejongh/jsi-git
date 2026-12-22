@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import type { ChangeKind } from "@/bindings/ChangeKind";
 import type { FileStatus } from "@/bindings/FileStatus";
 import type { Status } from "@/bindings/Status";
 import { displayPath, formatCommand, openDialog, toast } from "@/components";
@@ -198,8 +199,9 @@ export function toTarget(repoId: RepoId, rows: readonly ChangeRow[]): FileTarget
       .filter((row) => row.area !== "hidden" && row.area !== "ignored")
       .map((row) => ({
         path: row.path,
-        origPath: row.originalPath,
-        kind: row.kind === "conflicted" ? "modified" : (row.kind as FileTargets["files"][number]["kind"]),
+        originalPath: row.originalPath,
+        kind:
+          row.kind === "conflicted" ? "unmerged" : row.kind === "untracked" ? null : (row.kind as ChangeKind),
       })),
   };
 }
@@ -207,14 +209,14 @@ export function toTarget(repoId: RepoId, rows: readonly ChangeRow[]): FileTarget
 export function fromTarget({ repoId, area, files }: FileTargets): ChangeRow[] {
   if (area === "revision") return [];
   const shown = new Map(shownRows.get(repoId)?.map((row) => [row.key, row]));
-  return files.map(({ path, origPath, kind }) => {
-    const own = kind === "untracked" ? "untracked" : area;
+  return files.map(({ path, originalPath, kind }) => {
+    const own = area === "unstaged" && kind === null ? "untracked" : area;
     return (
       shown.get(rowKey(own, path)) ?? {
         key: rowKey(own, path),
         area: own,
         path,
-        originalPath: origPath,
+        originalPath,
         kind: own === "conflicted" ? "conflicted" : ((kind ?? "modified") as RowKind),
         isPartial: false,
         submodule: null,

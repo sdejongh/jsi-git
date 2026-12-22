@@ -5,7 +5,7 @@ import { runCommand } from "@/extensions";
 import { overrideMock } from "@/ipc/mock";
 import { editFile } from "@/ipc/mock/worktree";
 import { prepare, renderApp, type TestOptions } from "@/test/app";
-import { useChangesStore } from "./store";
+import { changesPreferences, useChangesStore } from "./store";
 
 const restores: (() => void)[] = [];
 const override = (...args: Parameters<typeof overrideMock>) => restores.push(overrideMock(...args));
@@ -14,7 +14,7 @@ const override = (...args: Parameters<typeof overrideMock>) => restores.push(ove
 beforeAll(async () => {
   await Promise.all([prepare(), import("./ChangesList"), import("./FileDiff")]);
 }, 60_000);
-beforeEach(() => useChangesStore.setState({ layout: "list", showIgnored: false, filters: {} }));
+beforeEach(() => useChangesStore.setState({ filters: {} }));
 afterEach(() => {
   for (const restore of restores.splice(0)) restore();
   // Toasts outlive the page that showed them.
@@ -115,7 +115,7 @@ describe("the list", () => {
   it("filters, and shows folders", async () => {
     await show();
     await tree();
-    act(() => useChangesStore.setState({ layout: "tree" }));
+    act(() => changesPreferences.set({ layout: "tree" }));
     expect(await row(/middleware/)).toHaveAttribute("aria-expanded", "true");
     await act(() => runCommand("changes.filter"));
     const filter = await screen.findByRole("searchbox", { name: "Filter the files" });

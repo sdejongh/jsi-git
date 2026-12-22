@@ -2,18 +2,18 @@ import { Archive, Check, ChevronRight, Cloud, GitBranch, type LucideIcon, Tag } 
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { laneIndexOf } from "@/components/Avatar";
-import { formatCommand } from "@/components/CommandPreview";
 import { cn } from "@/components/cn";
-import { navigate, runOperation } from "@/extensions/actions";
+import { navigate } from "@/extensions/actions";
+import { switchToBranch } from "@/extensions/checkout";
 import { useDragSource, useDropTarget } from "@/extensions/dnd";
 import { TargetMenu } from "@/extensions/targets";
-import { switchBranch, useBranches, useStashes, useTags } from "@/ipc/branch";
-import type { Branch, RepoId, RepoSummary } from "@/ipc/types";
-import { useWorkspace } from "@/stores/workspace";
+import { useBranches, useStashes, useTags } from "@/ipc/branch";
+import type { Branch, RepoId, Repository } from "@/ipc/types";
+import { useSettings } from "@/stores/settings";
 import { laneText } from "../lanes";
 
 /** Visual mode: branches, remotes, stashes and tags stay visible beside the graph. */
-export function RefTree({ repo }: { repo: RepoSummary }) {
+export function RefTree({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
   const branches = useBranches(repo.id).data ?? [];
   const tags = useTags(repo.id).data ?? [];
@@ -34,8 +34,8 @@ export function RefTree({ repo }: { repo: RepoSummary }) {
       </Section>
       <Section id="stashes" icon={Archive} title={t("refs.stashes")} count={stashes.length} viewId="stashes">
         {stashes.map((stash) => (
-          <TargetMenu key={stash.sha} type="stash" target={{ repoId: repo.id, stash }}>
-            <Row onClick={() => navigate("stashes", { sha: stash.sha })}>
+          <TargetMenu key={stash.oid} type="stash" target={{ repoId: repo.id, stash }}>
+            <Row onClick={() => navigate("stashes", { sha: stash.oid })}>
               <span className="truncate">{stash.message}</span>
             </Row>
           </TargetMenu>
@@ -66,8 +66,8 @@ interface SectionProps {
 function Section({ id, icon: Icon, title, count, viewId, children }: SectionProps) {
   const { t } = useTranslation("shell");
   const key = `refs.${id}`;
-  const collapsed = useWorkspace((state) => state.collapsedSections.includes(key));
-  const toggleSection = useWorkspace((state) => state.toggleSection);
+  const collapsed = useSettings((state) => state.collapsedSections.includes(key));
+  const toggleSection = useSettings((state) => state.toggleSection);
   return (
     <section className="mb-1.5">
       <h3 className="group flex h-7 items-center text-chrome-muted text-sm">
@@ -112,7 +112,7 @@ function Row({ children, onClick, ...rest }: { children: ReactNode; onClick: () 
 function BranchRow({ repoId, branch }: { repoId: RepoId; branch: Branch }) {
   const { t } = useTranslation("shell");
   const target = { repoId, branch };
-  const color = laneText[laneIndexOf(branch.name.replace(/^origin\//, ""))];
+  const color = laneText[laneIndexOf(branch.shortName)];
   const preview = (
     <>
       <GitBranch className={cn("size-icon", color)} aria-hidden />
@@ -121,14 +121,7 @@ function BranchRow({ repoId, branch }: { repoId: RepoId; branch: Branch }) {
   );
   const drag = useDragSource("branch", target, { id: branch.fullName, preview });
   const drop = useDropTarget("branch", target, { id: branch.fullName });
-  const checkout = () =>
-    runOperation({
-      repoId,
-      title: t("branch.switching", { name: branch.name }),
-      command: formatCommand("switch", branch.name),
-      run: () => switchBranch(repoId, branch.name),
-      success: t("branch.switched", { name: branch.name }),
-    });
+  const checkout = () => switchToBranch(repoId, branch, [branch]);
   return (
     <TargetMenu type="branch" target={target}>
       <button

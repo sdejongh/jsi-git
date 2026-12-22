@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/components/cn";
 import { Tooltip } from "@/components/Tooltip";
 import { navigate } from "@/extensions/actions";
-import type { RepoSummary } from "@/ipc/types";
+import type { Repository } from "@/ipc/types";
 import { type NavView, useNavigation } from "./views";
 
 function NavBadge({ view, repoId }: { view: NavView; repoId: string }) {
@@ -19,7 +19,7 @@ function NavBadge({ view, repoId }: { view: NavView; repoId: string }) {
 }
 
 /** Guided: labelled tabs, with the advanced tools described in one menu. */
-export function NavTabs({ repo }: { repo: RepoSummary }) {
+export function NavTabs({ repo }: { repo: Repository }) {
   const { t } = useTranslation();
   const { main, tools, current } = useNavigation(repo);
   const strip = useRef<HTMLDivElement>(null);
@@ -118,7 +118,7 @@ function ToolsMenu({ tools, current }: { tools: NavView[]; current: NavView | un
 }
 
 /** Compact: every view as an icon, with its name and shortcut in the tooltip. */
-export function NavRail({ repo }: { repo: RepoSummary }) {
+export function NavRail({ repo }: { repo: Repository }) {
   const { t } = useTranslation();
   const { main, tools, current } = useNavigation(repo);
   const item = (view: NavView) => (
@@ -147,7 +147,7 @@ export function NavRail({ repo }: { repo: RepoSummary }) {
 }
 
 /** Visual: a labelled column on the dark chrome. Tools fold under one heading. */
-export function NavList({ repo }: { repo: RepoSummary }) {
+export function NavList({ repo }: { repo: Repository }) {
   const { t } = useTranslation();
   const { main, tools, current } = useNavigation(repo);
   const [open, setOpen] = useState(false);
