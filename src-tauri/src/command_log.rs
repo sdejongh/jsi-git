@@ -19,6 +19,8 @@ const MAX_STDERR: usize = 16 * 1024;
 pub struct LoggedCommand {
     pub repo_id: Option<RepoId>,
     pub op_id: Option<OpId>,
+    /// Whether it only serves to make the operation undoable. To hide by default.
+    pub is_internal: bool,
     /// Credentials are already removed. The result is `None` while it runs.
     pub record: CommandRecord,
 }
@@ -81,6 +83,7 @@ mod tests {
         LoggedCommand {
             repo_id: Some(RepoId(repo.to_owned())),
             op_id: None,
+            is_internal: false,
             record: CommandRecord {
                 id,
                 cwd: "/".to_owned(),

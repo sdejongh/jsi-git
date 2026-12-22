@@ -376,3 +376,19 @@ async fn passphrase_of_an_ssh_key() {
     assert_eq!(request.kind, PromptKind::Passphrase);
     assert_eq!(repo.read("public"), repo.read("key.pub"));
 }
+
+/// Nobody is there to answer an operation that runs by itself.
+#[tokio::test(flavor = "multi_thread")]
+async fn background_operations_do_not_ask() {
+    let app = App::new().await;
+    let (repo, id) = app.repo("r").await;
+    let server = Server::start();
+    repo.run(&["remote", "add", "origin", &server.url]);
+    app.state.fetch_in_background(&id, false).await;
+    let asked = |event: &AppEvent| matches!(event, AppEvent::PromptRequest(_));
+    assert!(!app.seen.lock().unwrap().iter().any(asked));
+    // The socket disappears with the app.
+    app.state.shut_down().await;
+    let error = list_remote(&app, &id, &server).await.unwrap_err();
+    assert!(error.is(AppErrorKind::ShuttingDown));
+}

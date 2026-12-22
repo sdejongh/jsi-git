@@ -566,6 +566,7 @@ mod tests {
         let repo = sandbox.repo("été 1");
         repo.commit_file("sub/file.txt", "a\n", "first");
         let id = add(&state, &sandbox, repo.path()).await;
+        #[cfg_attr(windows, allow(unused_mut))]
         let mut paths = vec![
             repo.path().join("sub"),
             repo.path().join("sub/file.txt"),

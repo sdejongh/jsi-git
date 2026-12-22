@@ -30,6 +30,7 @@ use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite},
     sync::oneshot,
 };
+use tokio_util::{sync::CancellationToken, task::TaskTracker};
 use ts_rs::TS;
 
 use crate::{
@@ -255,7 +256,11 @@ struct Session {
 }
 
 #[derive(Clone)]
-pub struct Prompts(Arc<Inner>);
+pub struct Prompts {
+    inner: Arc<Inner>,
+    stop: CancellationToken,
+    listening: TaskTracker,
+}
 
 impl Prompts {
     /// Starts to listen. Must be called in a tokio runtime.
@@ -266,7 +271,7 @@ impl Prompts {
         limits: Limits,
     ) -> io::Result<Self> {
         let mut listener = Listener::bind()?;
-        let prompts = Self(Arc::new(Inner {
+        let inner = Arc::new(Inner {
             sink,
             vault,
             program,
@@ -274,21 +279,23 @@ impl Prompts {
             limits,
             sessions: Mutex::default(),
             waiting: Mutex::default(),
-        }));
-        // Stops, and removes the socket, once nobody can use it.
-        let inner = Arc::downgrade(&prompts.0);
-        tokio::spawn(async move {
+        });
+        let prompts = Self {
+            inner: inner.clone(),
+            stop: CancellationToken::new(),
+            listening: TaskTracker::new(),
+        };
+        let stop = prompts.stop.clone();
+        prompts.listening.spawn(async move {
             loop {
                 let accepted = tokio::select! {
                     accepted = listener.accept() => accepted,
-                    () = tokio::time::sleep(Duration::from_secs(1)) => {
-                        if inner.strong_count() == 0 { return; }
-                        continue;
-                    }
+                    // Drops the listener, which removes the socket.
+                    () = stop.cancelled() => return,
                 };
-                let Some(inner) = inner.upgrade() else { return };
                 match accepted {
                     Ok(stream) => {
+                        let inner = inner.clone();
                         tokio::spawn(async move { inner.serve(stream).await });
                     }
                     // Such as too many open files.
@@ -297,6 +304,13 @@ impl Prompts {
             }
         });
         Ok(prompts)
+    }
+
+    /// Stops to listen.
+    pub async fn stop(&self) {
+        self.stop.cancel();
+        self.listening.close();
+        self.listening.wait().await;
     }
 
     /// Prepares the answers for one operation. Without a plan, git accepts the texts it proposes.
@@ -318,9 +332,9 @@ impl Prompts {
             to_store: Mutex::default(),
             is_cancelled: AtomicBool::new(false),
         });
-        crate::lock(&self.0.sessions).insert(token.clone(), session.clone());
+        crate::lock(&self.inner.sessions).insert(token.clone(), session.clone());
         PromptSession {
-            prompts: self.0.clone(),
+            prompts: self.inner.clone(),
             token,
             session,
         }
@@ -328,7 +342,7 @@ impl Prompts {
 
     pub fn open(&self) -> OpenPrompts {
         let mut open = OpenPrompts::default();
-        for waiting in crate::lock(&self.0.waiting).values() {
+        for waiting in crate::lock(&self.inner.waiting).values() {
             match &waiting.request {
                 AppEvent::PromptRequest(request) => open.prompts.push(request.clone()),
                 AppEvent::EditorRequest(request) => open.editors.push(request.clone()),
@@ -339,7 +353,7 @@ impl Prompts {
     }
 
     pub fn reply(&self, id: &PromptId, answer: PromptAnswer) -> AppResult<()> {
-        self.0.reply(id, Reply::Prompt(answer))
+        self.inner.reply(id, Reply::Prompt(answer))
     }
 
     /// `None` refuses to edit the file, which usually stops the command.
@@ -347,7 +361,7 @@ impl Prompts {
         if let Some(content) = &content {
             text::unescape(content)?;
         }
-        self.0.reply(id, Reply::Editor(content))
+        self.inner.reply(id, Reply::Editor(content))
     }
 }
 
@@ -403,12 +417,18 @@ impl PromptSession {
         }
         if failure.is_none_or(proves_authentication) {
             let accepted = std::mem::take(&mut *crate::lock(&self.session.to_store));
+            let mut problem = None;
             for (credential, secret, remember) in accepted {
-                if let Err(error) = vault.remember(&credential, secret, remember).await {
-                    // The operation itself went well.
-                    let problem = AppProblem { error };
-                    self.prompts.sink.emit(AppEvent::AppProblem(problem));
+                let stored = vault.remember(&credential, secret.clone(), remember).await;
+                if let Err(error) = stored {
+                    // The next best thing. The operation itself went well.
+                    let _ = vault.remember(&credential, secret, Remember::Session).await;
+                    problem = Some(error);
                 }
+            }
+            if let Some(error) = problem {
+                let problem = AppProblem { error };
+                self.prompts.sink.emit(AppEvent::AppProblem(problem));
             }
         }
         result.map_err(|mut error| {

@@ -5,6 +5,10 @@ import type { RepoId } from "./RepoId";
 
 export type LoggedCommand = { repoId: RepoId | null, opId: OpId | null, 
 /**
+ * Whether it only serves to make the operation undoable. To hide by default.
+ */
+isInternal: boolean, 
+/**
  * Credentials are already removed. The result is `None` while it runs.
  */
 record: CommandRecord, };

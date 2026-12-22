@@ -17,7 +17,7 @@ use super::State;
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
-    state::fetch_with_restore_point,
+    state::{before_fetch, loses_refs},
 };
 
 #[tauri::command]
@@ -158,7 +158,11 @@ pub async fn remote_fetch(
     state
         .write(&repo_id, "remote_fetch")
         .op(op_id)
-        .run(|git| async move { fetch_with_restore_point(&git, &options).await })
+        .undoable(before_fetch())
+        .run_undoable_if(
+            |fetched: &Vec<_>| loses_refs(fetched),
+            |git| async move { Ok(sync::fetch(&git, &options).await?) },
+        )
         .await
 }
 

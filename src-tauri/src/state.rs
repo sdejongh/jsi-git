@@ -269,18 +269,23 @@ impl AppState {
         let _ = job
             .op(Some(OpId::new()))
             .in_background()
-            .run(|git| async move {
-                if refs::remotes(&git).await?.is_empty() {
-                    return Ok(());
-                }
-                fetch_with_restore_point(&git, &options).await.map(|_| ())
-            })
+            .undoable(before_fetch())
+            .run_undoable_if(
+                |fetched: &Vec<_>| loses_refs(fetched),
+                |git| async move {
+                    if refs::remotes(&git).await?.is_empty() {
+                        return Ok(Vec::new());
+                    }
+                    Ok(sync::fetch(&git, &options).await?)
+                },
+            )
             .await;
     }
 
     /// Stops all operations and watchers. Nothing can start afterwards.
     pub async fn shut_down(&self) {
         self.operations.shut_down().await;
+        self.prompts.stop().await;
         for repo in self.registry.view().repositories {
             self.watcher.close(&repo.id);
         }
@@ -319,28 +324,18 @@ impl AppState {
     }
 }
 
-/// Fetches, and keeps a restore point only if refs were lost: otherwise, each fetch would hide the
-/// operation that the user may want to undo.
-pub async fn fetch_with_restore_point(
-    git: &Git,
-    options: &FetchOptions,
-) -> git_core::Result<Vec<FetchedRef>> {
-    let refs = ["refs/remotes/", "refs/heads/", "refs/tags/"];
-    let id = undo::snapshot(git, SnapshotRequest::refs("fetch", refs)).await?;
-    let result = sync::fetch(git, options).await;
-    let git = git.with_cancel(CancellationToken::new());
-    let is_harmless = result.as_ref().is_ok_and(|fetched| {
-        let only_adds = |fetched: &FetchedRef| {
-            fetched.old_oid.is_none()
-                || (fetched.new_oid.is_some() && fetched.name.starts_with("refs/remotes/"))
-        };
-        fetched.iter().all(only_adds)
-    });
-    let _ = match is_harmless {
-        true => undo::discard(&git, &id).await,
-        false => undo::finish(&git, &id).await.map(|_| ()),
-    };
-    result
+/// What a fetch can lose.
+pub fn before_fetch() -> SnapshotRequest {
+    SnapshotRequest::refs("fetch", ["refs/remotes/", "refs/heads/", "refs/tags/"])
+}
+
+/// Whether a fetch deserves its restore point. Otherwise, each fetch would hide the operation that
+/// the user may want to undo.
+pub fn loses_refs(fetched: &[FetchedRef]) -> bool {
+    fetched.iter().any(|fetched| {
+        let is_tracking = fetched.name.starts_with("refs/remotes/");
+        fetched.old_oid.is_some() && (fetched.new_oid.is_none() || !is_tracking)
+    })
 }
 
 /// Reports that the repositories that are not open may have changed, from time to time.
@@ -467,6 +462,20 @@ impl<'a> Job<'a> {
         T: Send,
         F: Future<Output = AppResult<T>> + Send,
     {
+        self.run_undoable_if(|_| true, operation).await
+    }
+
+    /// Like [`try_run`](Self::try_run), but forgets the restore point if the result shows that
+    /// nothing was lost. A failure always keeps it.
+    pub async fn run_undoable_if<T, F>(
+        self,
+        is_needed: impl FnOnce(&T) -> bool + Send,
+        operation: impl FnOnce(Git) -> F + Send,
+    ) -> AppResult<T>
+    where
+        T: Send,
+        F: Future<Output = AppResult<T>> + Send,
+    {
         let Self {
             state,
             repo_id,
@@ -506,17 +515,20 @@ impl<'a> Job<'a> {
                     state
                         .prompts
                         .session(repo_id.cloned(), op_id.clone(), editor, audience);
+                let observer =
+                    |is_internal| state.observer(repo_id.cloned(), op_id.clone(), is_internal);
                 let git = git
                     .with_cancel(context.cancel.clone())
-                    .with_observer(state.observer(repo_id.cloned(), op_id));
+                    .with_observer(observer(false));
                 let git = match context.progress_sink() {
                     Some(sink) => git.with_progress(sink),
                     None => git,
                 };
                 let variables = session.env().into_iter();
                 let git = variables.fold(git, |git, (key, value)| git.with_env(key, value));
+                let internal = git.with_observer(observer(true));
                 let restore_point = match undoable {
-                    Some(request) => match undo::snapshot(&git, request).await {
+                    Some(request) => match undo::snapshot(&internal, request).await {
                         Ok(id) => Some(id),
                         Err(error) => return Err(error.into()),
                     },
@@ -526,8 +538,11 @@ impl<'a> Job<'a> {
                 if let Some(id) = restore_point {
                     // Also after a failure or a cancellation, which can leave changes. If this
                     // fails, the restore point stays, marked as unfinished.
-                    let git = git.with_cancel(CancellationToken::new());
-                    let _ = undo::finish(&git, &id).await;
+                    let internal = internal.with_cancel(CancellationToken::new());
+                    let _ = match result.as_ref().is_ok_and(|value| !is_needed(value)) {
+                        true => undo::discard(&internal, &id).await,
+                        false => undo::finish(&internal, &id).await.map(|_| ()),
+                    };
                 }
                 session.finish(result).await
             })
@@ -543,13 +558,19 @@ impl<'a> Job<'a> {
 }
 
 impl AppState {
-    fn observer(&self, repo_id: Option<RepoId>, op_id: Option<OpId>) -> git_core::runner::Observer {
+    fn observer(
+        &self,
+        repo_id: Option<RepoId>,
+        op_id: Option<OpId>,
+        is_internal: bool,
+    ) -> git_core::runner::Observer {
         let log = self.commands.clone();
         let sink = self.sink.clone();
         Arc::new(move |record: &CommandRecord| {
             let command = log.record(LoggedCommand {
                 repo_id: repo_id.clone(),
                 op_id: op_id.clone(),
+                is_internal,
                 record: record.clone(),
             });
             sink.emit(AppEvent::GitCommand(command));

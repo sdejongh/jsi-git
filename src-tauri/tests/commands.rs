@@ -458,6 +458,14 @@ async fn remotes() {
         Value::Null
     );
     page.undone(&repo, "remote_pull", json!({ "repoId": id }), "pull");
+    let log = page.call("command_log_list", json!({ "repoId": id }));
+    let visible: Vec<&Value> = log
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|command| command["opId"] == "fetch" && command["isInternal"] == false)
+        .collect();
+    assert!((1..=4).contains(&visible.len()), "{visible:#?}");
 
     origin.run(&["branch", "--quiet", "-D", "gone"]);
     let args = json!({ "repoId": id, "name": "origin", "dryRun": true });
