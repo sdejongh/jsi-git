@@ -14,10 +14,13 @@ pub mod repo;
 pub mod runner;
 pub mod stage;
 pub mod status;
+pub mod submodule;
+pub mod subtree;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod text;
 pub mod validate;
+pub mod worktree;
 
 pub use error::{GitError, GitErrorKind, Result};
 pub use path::RepoPath;
