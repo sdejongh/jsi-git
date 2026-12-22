@@ -1,0 +1,71 @@
+/* Classes of the code shown in differences. Colours come from tokens.css, where their contrast is tested. */
+@layer components {
+  .tok-keyword {
+    color: var(--syn-keyword);
+  }
+  .tok-string {
+    color: var(--syn-string);
+  }
+  .tok-number {
+    color: var(--syn-number);
+  }
+  .tok-function {
+    color: var(--syn-function);
+  }
+  .tok-type {
+    color: var(--syn-type);
+  }
+  .tok-property {
+    color: var(--syn-property);
+  }
+  .tok-meta {
+    color: var(--syn-meta);
+  }
+  .tok-comment {
+    color: var(--syn-comment);
+  }
+  .tok-heading {
+    font-weight: 700;
+  }
+
+  /* The marks are painted over the real characters, so that copying gives the original text. */
+  .ws-space,
+  .ws-tab {
+    position: relative;
+  }
+  .ws-space::before,
+  .ws-tab::before {
+    position: absolute;
+    left: 0;
+    color: var(--fg-subtle);
+    opacity: 0.75;
+    pointer-events: none;
+  }
+  .ws-space::before {
+    content: attr(data-marks);
+  }
+  .ws-tab::before {
+    content: "→";
+  }
+
+  /* The empty half of a side-by-side row. */
+  .diff-filler {
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 5px,
+      color-mix(in oklch, var(--line) 70%, transparent) 5px 6px
+    );
+  }
+
+  /* Selecting text on one side of a side-by-side diff leaves the other out. */
+  [data-text-side="old"] [data-side="new"],
+  [data-text-side="new"] [data-side="old"] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Shows where an image is transparent. */
+  .checkerboard {
+    background: repeating-conic-gradient(var(--sunken) 0 25%, var(--raised) 0 50%) 0 0 / 16px 16px;
+  }
+}

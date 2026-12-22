@@ -1,11 +1,38 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { WhitespaceMode } from "@/bindings/WhitespaceMode";
 
 export const modes = ["guided", "compact", "visual"] as const;
 export type Mode = (typeof modes)[number];
 export type Theme = "light" | "dark" | "system";
 export type LanguageSetting = "system" | "en" | "fr";
+
+export type ImageComparison = "sideBySide" | "swipe" | "onion" | "difference";
+
+/** How differences are shown, everywhere in the application. */
+export interface DiffPreferences {
+  view: "unified" | "split";
+  /** Long lines continue on the next one, instead of scrolling sideways. */
+  wrap: boolean;
+  /** Marks spaces, tabs and line endings. */
+  showWhitespace: boolean;
+  syntaxColours: boolean;
+  tabSize: 2 | 4 | 8;
+  /** Which changes of spaces git leaves out. Lines can only be staged one by one with "show". */
+  whitespace: WhitespaceMode;
+  imageComparison: ImageComparison;
+}
+
+export const defaultDiffPreferences: DiffPreferences = {
+  view: "unified",
+  wrap: true,
+  showWhitespace: false,
+  syntaxColours: true,
+  tabSize: 4,
+  whitespace: "show",
+  imageComparison: "sideBySide",
+};
 
 interface SettingsState {
   mode: Mode;
@@ -17,7 +44,9 @@ interface SettingsState {
   dismissedTips: string[];
   /** The first-run screen has been completed or skipped. */
   onboarded: boolean;
-  set: (values: Partial<Omit<SettingsState, "set" | "dismissTip" | "toggleSidebar">>) => void;
+  diff: DiffPreferences;
+  set: (values: Partial<Omit<SettingsState, "set" | "setDiff" | "dismissTip" | "toggleSidebar">>) => void;
+  setDiff: (values: Partial<DiffPreferences>) => void;
   dismissTip: (id: string) => void;
   toggleSidebar: () => void;
 }
@@ -33,14 +62,24 @@ export const useSettings = create<SettingsState>()(
       sidebarCollapsed: { guided: false, compact: false, visual: true },
       dismissedTips: [],
       onboarded: false,
+      diff: defaultDiffPreferences,
       set,
+      setDiff: (values) => set((state) => ({ diff: { ...state.diff, ...values } })),
       dismissTip: (id) => set((state) => ({ dismissedTips: [...new Set([...state.dismissedTips, id])] })),
       toggleSidebar: () =>
         set(({ mode, sidebarCollapsed }) => ({
           sidebarCollapsed: { ...sidebarCollapsed, [mode]: !sidebarCollapsed[mode] },
         })),
     }),
-    { name: "settings", version: 1 },
+    {
+      name: "settings",
+      version: 1,
+      // A preference added since the last run is missing from what was stored: keep its default.
+      merge: (stored, current) => {
+        const saved = (stored ?? {}) as Partial<SettingsState>;
+        return { ...current, ...saved, diff: { ...current.diff, ...saved.diff } };
+      },
+    },
   ),
 );
 
