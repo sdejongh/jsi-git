@@ -14,6 +14,7 @@ import {
 } from "@/components";
 import { CommitGraph } from "@/components/graph";
 import type { ViewProps } from "@/extensions";
+import { type HistorySearch, useIncomingParams } from "@/extensions/links";
 import { useBranches } from "@/ipc/branch";
 import { useLog, useLogStashes } from "@/ipc/history";
 import { useViewSelection } from "@/stores/workspace";
@@ -21,7 +22,7 @@ import { FilterButton, FilterChips, SearchRow } from "./FilterBar";
 import { GoToDialog } from "./GoToDialog";
 import { activeFilters, type Filters, toQuery } from "./query";
 import { StatisticsDialog } from "./StatisticsDialog";
-import { useFilters, useHistory } from "./store";
+import { showCommit, useFilters, useHistory } from "./store";
 
 /** Typing should not start a `git log` at every letter. */
 function useSettled(filters: Filters, delay = 250): Filters {
@@ -38,7 +39,7 @@ function useSettled(filters: Filters, delay = 250): Filters {
   return settled;
 }
 
-export default function HistoryList({ repoId, viewId }: ViewProps) {
+export default function HistoryList({ repoId, viewId, params }: ViewProps) {
   const { t, i18n } = useTranslation("history");
   const filters = useFilters(repoId);
   const settled = useSettled(filters);
@@ -58,6 +59,15 @@ export default function HistoryList({ repoId, viewId }: ViewProps) {
   const loadMore = useCallback(() => {
     if (hasMore && !isFetchingNextPage) void fetchNextPage();
   }, [hasMore, isFetchingNextPage, fetchNextPage]);
+
+  // Another view asks to show a commit, or to search: see @/extensions/links.
+  useIncomingParams(repoId, viewId, params, ({ commit, search }) => {
+    if (search) {
+      clearFilters(repoId);
+      useHistory.getState().setFilters(repoId, search as HistorySearch);
+    }
+    if (typeof commit === "string") showCommit(repoId, commit);
+  });
 
   const handle = useRef<ListHandle>(null);
   const target = useHistory((state) => state.reveal[repoId]);

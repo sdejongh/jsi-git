@@ -1,0 +1,15 @@
+{
+  "unsupported": {
+    "title": "This is not possible here",
+    "help": "Your version of git, or this repository, does not allow it."
+  },
+  "revision": {
+    "worktree": "Working tree",
+    "head": "Current commit (HEAD)",
+    "current": "chosen",
+    "search": "Branch, tag or commit",
+    "branches": "Branches",
+    "tags": "Tags",
+    "use": "Use “{{text}}”"
+  }
+}
