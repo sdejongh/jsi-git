@@ -279,6 +279,16 @@ async fn worktree_of_merge(git: &Git) -> Result<std::path::PathBuf> {
     Ok(repo::git_dir(git).await?.join("NOTES_MERGE_WORKTREE"))
 }
 
+/// The namespace that the merge in progress changes.
+pub async fn merge_target(git: &Git) -> Result<String> {
+    Ok(git
+        .read("symbolic-ref")
+        .arg("NOTES_MERGE_REF")
+        .run()
+        .await?
+        .text())
+}
+
 /// The notes still to resolve. Empty when no merge is in progress.
 pub async fn merge_conflicts(git: &Git) -> Result<Vec<NotesConflict>> {
     let directory = worktree_of_merge(git).await?;

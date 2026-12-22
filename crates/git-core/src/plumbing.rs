@@ -199,6 +199,28 @@ pub async fn object(git: &Git, revision: &Revision) -> Result<ObjectDetail> {
     })
 }
 
+/// An object as `cat-file <type>` prints it, to edit it with [`crate::replace::edit`]. Fails for a
+/// tree, and for what is not text or is too long: editing it would damage it.
+pub async fn object_text(git: &Git, revision: &Revision) -> Result<String> {
+    let (oid, kind, _) = resolve_object(git, revision).await?;
+    if kind == ObjectKind::Tree {
+        return Err(GitError::invalid("a tree cannot be edited as text"));
+    }
+    let output = git
+        .read("cat-file")
+        .arg(kind.as_str())
+        .rev(&oid)
+        .max_stdout(BLOB_LIMIT)
+        .run()
+        .await?;
+    match String::from_utf8(output.stdout) {
+        Ok(text) if !output.truncated && !text.contains('\0') => Ok(text),
+        _ => Err(GitError::invalid(
+            "this object is too long, or is not UTF-8 text",
+        )),
+    }
+}
+
 async fn tree_entries(git: &Git, oid: &str) -> Result<Vec<ObjectTreeEntry>> {
     let output = git
         .read("ls-tree")

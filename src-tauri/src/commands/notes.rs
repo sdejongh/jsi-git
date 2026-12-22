@@ -188,10 +188,16 @@ pub async fn notes_resolve_conflict(
         .await
 }
 
+/// Can be undone, as a merge without conflict.
 #[tauri::command]
 pub async fn notes_commit_merge(state: State<'_>, repo_id: RepoId) -> AppResult<()> {
+    let namespace = state
+        .read(&repo_id, "notes_merge_conflicts")
+        .run(|git| async move { notes::merge_target(&git).await })
+        .await?;
     state
         .write(&repo_id, "notes_commit_merge")
+        .undoable(SnapshotRequest::refs("notesMerge", [namespace]))
         .run(|git| async move { notes::commit_merge(&git).await })
         .await
 }

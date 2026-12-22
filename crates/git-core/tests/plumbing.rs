@@ -4,8 +4,8 @@ use git_core::{
     GitErrorKind, RepoPath,
     plumbing::{
         ExpectedRef, ObjectContent, ObjectKind, RefPattern, SymbolicRefName, delete_ref,
-        delete_symbolic_ref, evaluate, index_entries, migrate_ref_format, object, ref_format, refs,
-        set_symbolic_ref, symbolic_ref, update_ref,
+        delete_symbolic_ref, evaluate, index_entries, migrate_ref_format, object, object_text,
+        ref_format, refs, set_symbolic_ref, symbolic_ref, update_ref,
     },
     repo::RefFormat,
     testkit::Sandbox,
@@ -240,4 +240,21 @@ async fn migrate_to_reftable_and_back() {
         .await
         .unwrap();
     assert_eq!(repo.rev("main"), commit);
+}
+
+#[tokio::test]
+async fn text_of_objects() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let git = repo.git().await;
+    repo.commit_file("a", "un é\r\n", "one");
+    repo.write("binary", [0xff, 0xfe, 0]);
+    repo.run(&["add", "."]);
+    assert_eq!(object_text(&git, &rev("HEAD:a")).await.unwrap(), "un é\r\n");
+    assert_eq!(
+        object_text(&git, &rev("HEAD")).await.unwrap(),
+        repo.run(&["cat-file", "commit", "HEAD"])
+    );
+    assert!(object_text(&git, &rev("HEAD^{tree}")).await.is_err());
+    assert!(object_text(&git, &rev(":binary")).await.is_err());
 }

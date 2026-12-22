@@ -449,6 +449,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         commands::maint::maint_diagnose,
         commands::maint::maint_bugreport,
         commands::plumbing::plumbing_object,
+        commands::plumbing::plumbing_object_text,
         commands::plumbing::plumbing_evaluate,
         commands::plumbing::plumbing_refs,
         commands::plumbing::plumbing_index_entries,
