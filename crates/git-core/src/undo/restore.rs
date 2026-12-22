@@ -133,7 +133,7 @@ struct Plan {
     /// Current value, then the one to restore.
     refs: BTreeMap<String, (Option<String>, Option<String>)>,
     /// Current value, then the one to restore.
-    branch_config: BTreeMap<String, (Vec<Variable>, Vec<Variable>)>,
+    config: BTreeMap<String, (Vec<Variable>, Vec<Variable>)>,
     stashes: Option<Vec<Stash>>,
     operation: Option<OperationState>,
     index: IndexPlan,
@@ -202,7 +202,7 @@ impl Plan {
             conflicts: Vec::new(),
             head: None,
             refs: BTreeMap::new(),
-            branch_config: BTreeMap::new(),
+            config: BTreeMap::new(),
             stashes: None,
             operation: None,
             index: IndexPlan::Keep,
@@ -223,12 +223,11 @@ impl Plan {
                 plan.refs.insert(name.clone(), (now, before.clone()));
             }
         }
-        for (branch, (before, after)) in &effects.branch_config {
-            let now = state.branch_config.get(branch).cloned().unwrap_or_default();
+        for (section, (before, after)) in &effects.config {
+            let now = state.config.get(section).cloned().unwrap_or_default();
             // Not worth a conflict: the user's latest settings win.
             if matches!(compare(before, after, &now), Step::Restore) {
-                plan.branch_config
-                    .insert(branch.clone(), (now, before.clone()));
+                plan.config.insert(section.clone(), (now, before.clone()));
             }
         }
         if let Some((before, after)) = &effects.stashes
@@ -492,8 +491,8 @@ async fn apply(
     if let Some(stashes) = &plan.stashes {
         restore_stashes(&place.git, stashes).await?;
     }
-    for (branch, (now, before)) in &plan.branch_config {
-        restore_branch_config(&place.git, branch, now, before).await?;
+    for (section, (now, before)) in &plan.config {
+        restore_section(&place.git, section, now, before).await?;
     }
     if !saved.state.scope.worktree {
         return Ok(());
@@ -571,16 +570,16 @@ async fn restore_stashes(git: &Git, stashes: &[Stash]) -> Result<()> {
     Ok(())
 }
 
-async fn restore_branch_config(
+async fn restore_section(
     git: &Git,
-    branch: &str,
+    section: &str,
     now: &[Variable],
     before: &[Variable],
 ) -> Result<()> {
     if !now.is_empty() {
         git.write("config")
             .args(["--local", "--remove-section"])
-            .rev(format!("branch.{branch}"))
+            .rev(section)
             .run()
             .await?;
     }

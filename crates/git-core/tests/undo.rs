@@ -8,6 +8,7 @@ use git_core::{
     GitErrorKind, RepoPath, Result,
     testkit::{Sandbox, TestRepo},
     undo::{self, AtRisk, SnapshotRequest, UncoveredReason, UndoConflict, UndoId, UndoOutcome},
+    validate::Revision,
 };
 
 /// Everything a restore must bring back.
@@ -16,7 +17,8 @@ struct Observed {
     head: String,
     refs: String,
     stashes: String,
-    branch_config: String,
+    /// Of the branches and remotes, sorted.
+    config: Vec<String>,
     index: String,
     status: String,
     operation: BTreeMap<String, Vec<u8>>,
@@ -58,9 +60,13 @@ fn observe(repo: &TestRepo) -> Observed {
             "--format=%(refname) %(objectname) %(symref)",
         ]),
         stashes: repo.run(&["stash", "list", "--format=%H %gs"]),
-        branch_config: repo
-            .try_run(&["config", "--local", "--get-regexp", r"^branch\."])
-            .stdout,
+        config: {
+            let output =
+                repo.try_run(&["config", "--local", "--get-regexp", r"^(branch|remote)\."]);
+            let mut lines: Vec<String> = output.stdout.lines().map(str::to_owned).collect();
+            lines.sort();
+            lines
+        },
         index: repo.run(&["ls-files", "--stage", "-v", "-z"]),
         status: repo.run(&["status", "--porcelain=v2", "-z", "--untracked-files=all"]),
         operation,
@@ -471,6 +477,42 @@ async fn deleted_branch() {
 }
 
 #[tokio::test]
+async fn removed_remote() {
+    let sandbox = Sandbox::new();
+    let origin = sandbox.bare("origin.git");
+    let repo = sandbox.repo("work");
+    repo.commit_file("a.txt", "a\n", "first");
+    for name in ["origin", "other"] {
+        repo.run(&["remote", "add", name, origin.path().to_str().unwrap()]);
+        repo.run(&["push", "--quiet", "--set-upstream", name, "main"]);
+    }
+    repo.run(&[
+        "config",
+        "--add",
+        "remote.other.fetch",
+        "+refs/pull/*:refs/pull/*",
+    ]);
+    let request = SnapshotRequest::refs("remoteRemove", ["refs/remotes/other/", "refs/heads/"]);
+    round_trip(&repo, request, || {
+        repo.run(&["remote", "remove", "other"]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn discarded_restore_point() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("work");
+    repo.commit_file("a.txt", "a\n", "first");
+    let git = repo.git().await;
+    let request = SnapshotRequest::worktree("fetch");
+    let id = undo::snapshot(&git, request).await.unwrap();
+    undo::discard(&git, &id).await.unwrap();
+    assert!(undo::history(&git).await.unwrap().entries.is_empty());
+    assert_eq!(repo.run(&["for-each-ref", "refs/jsi-git"]), "");
+}
+
+#[tokio::test]
 async fn moved_refs_stop_the_undo() {
     let sandbox = Sandbox::new();
     let repo = sandbox.repo("work");
@@ -665,6 +707,24 @@ async fn what_cannot_be_saved_stops_the_operation() {
     };
     let everything = SnapshotRequest::worktree("clean").at_risk(AtRisk::Everything);
     assert!(refused(everything).await.contains("nested/"));
+    // Checking out a revision only matters if it needs this place.
+    let checkout = AtRisk::Checkout(Revision::head());
+    let id = undo::snapshot(&git, SnapshotRequest::worktree("reset").at_risk(checkout))
+        .await
+        .unwrap();
+    undo::discard(&git, &id).await.unwrap();
+    let tree = |entry: String| {
+        let tree = repo.run_with_stdin(&["mktree"], entry.as_bytes());
+        tree.trim().to_owned()
+    };
+    let blob = repo.rev("HEAD:a.txt");
+    let with_file = tree(format!("100644 blob {blob}\tnested\n"));
+    let with_directory = tree(format!("040000 tree {with_file}\tnested\n"));
+    for tree in [with_file, with_directory] {
+        let checkout = AtRisk::Checkout(Revision::new(tree).unwrap());
+        let request = SnapshotRequest::worktree("reset").at_risk(checkout);
+        assert!(refused(request).await.contains("nested/"));
+    }
     let paths = AtRisk::Paths(vec![path("nested/b.txt")]);
     refused(SnapshotRequest::worktree("discard").at_risk(paths)).await;
     let mut limited = SnapshotRequest::worktree("reset");

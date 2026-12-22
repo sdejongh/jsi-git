@@ -49,6 +49,7 @@ use crate::{
     error::{GitError, GitErrorKind, Result},
     path::RepoPath,
     runner::Git,
+    validate::Revision,
 };
 use capture::Place;
 use effects::Effects;
@@ -99,6 +100,9 @@ pub enum AtRisk {
     /// Tracked files, as with `reset --hard`.
     #[default]
     Tracked,
+    /// Tracked files, and the untracked ones that exist in this revision, as when checking it out
+    /// by force.
+    Checkout(Revision),
     /// Untracked files too, as with `clean`.
     Everything,
     /// Only these files.
@@ -114,7 +118,7 @@ pub struct SnapshotRequest {
     pub detail: Option<String>,
     /// Refs that may change: full names, or prefixes ending with `/`. The current branch is always
     /// included. `refs/stash` stands for the whole list of stashes, and branches come with their
-    /// configuration.
+    /// configuration, as does a remote with `refs/remotes/<name>/`.
     pub refs: Vec<String>,
     /// Whether the index, the files and the operation in progress may change.
     pub worktree: bool,
@@ -311,16 +315,21 @@ pub async fn snapshot(git: &Git, request: SnapshotRequest) -> Result<UndoId> {
     let scope = capture::Scope::new(&place, &request).await?;
     let captured = capture::capture(&place, &scope, true).await?;
 
-    let refused: Vec<&Uncovered> = captured
-        .state
-        .uncovered
-        .iter()
-        .filter(|item| match &request.at_risk {
-            AtRisk::Tracked => item.is_tracked && item.reason != UncoveredReason::Submodule,
+    let mut refused = Vec::new();
+    for item in &captured.state.uncovered {
+        let is_tracked = item.is_tracked && item.reason != UncoveredReason::Submodule;
+        let is_at_risk = match &request.at_risk {
+            AtRisk::Tracked => is_tracked,
+            AtRisk::Checkout(revision) => {
+                is_tracked || (!item.is_tracked && is_in_the_way(git, revision, &item.path).await?)
+            }
             AtRisk::Everything => true,
             AtRisk::Paths(paths) => paths.iter().any(|path| overlap(path, &item.path)),
-        })
-        .collect();
+        };
+        if is_at_risk {
+            refused.push(item);
+        }
+    }
     if let Some(first) = refused.first() {
         return Err(GitError::new(
             GitErrorKind::Unsupported,
@@ -340,6 +349,32 @@ pub async fn snapshot(git: &Git, request: SnapshotRequest) -> Result<UndoId> {
     // Expired entries are only a waste of space: never a reason to refuse the operation.
     let _ = store::prune_at(&place, entry.created_at).await;
     Ok(entry.id)
+}
+
+/// Whether checking out a revision needs the place of this path: something has the same path there,
+/// or a file has that of one of its parents.
+async fn is_in_the_way(git: &Git, revision: &Revision, path: &RepoPath) -> Result<bool> {
+    let bytes = path
+        .as_bytes()
+        .strip_suffix(b"/")
+        .unwrap_or(path.as_bytes());
+    let ends = (0..bytes.len()).filter(|index| bytes[*index] == b'/');
+    let mut paths: Vec<RepoPath> = ends.map(|end| RepoPath::from_git(&bytes[..end])).collect();
+    let itself = RepoPath::from_git(bytes);
+    paths.push(itself.clone());
+    let output = git
+        .read("ls-tree")
+        .args(["-z", "--full-tree", "--format=%(objecttype) %(path)"])
+        .rev(revision)
+        .paths(&paths)
+        .run()
+        .await?;
+    // `ls-tree` enters the parents that it is given, but lists those that are not directories.
+    let is_obstacle = |entry: &[u8]| match entry.strip_prefix(b"tree ") {
+        Some(path) => path == itself.as_bytes(),
+        None => true,
+    };
+    Ok(output.nul_fields().any(is_obstacle))
 }
 
 /// Records what the operation changed. Returns `None` if that is nothing: the restore point is
@@ -364,6 +399,11 @@ pub async fn finish(git: &Git, id: &UndoId) -> Result<Option<UndoId>> {
     saved.entry.changed_files = effects.changed_files();
     store::update(&place, &saved, &effects).await?;
     Ok(Some(id.clone()))
+}
+
+/// Deletes a restore point, for an operation that turned out to lose nothing.
+pub async fn discard(git: &Git, id: &UndoId) -> Result<()> {
+    store::delete(&Place::find(git).await?, id).await
 }
 
 /// The restore points of this worktree, and those the next undo and redo will use.

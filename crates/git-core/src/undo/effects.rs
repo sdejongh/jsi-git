@@ -17,7 +17,7 @@ pub type Change<T> = (T, T);
 pub struct Effects {
     pub head: Option<Change<HeadState>>,
     pub refs: BTreeMap<String, Change<Option<String>>>,
-    pub branch_config: BTreeMap<String, Change<Vec<Variable>>>,
+    pub config: BTreeMap<String, Change<Vec<Variable>>>,
     pub stashes: Option<Change<Vec<Stash>>>,
     pub operation: Option<Change<OperationState>>,
     pub index: BTreeMap<RepoPath, Change<Vec<IndexEntry>>>,
@@ -51,7 +51,7 @@ impl Effects {
         Self {
             head: changed(&before.head, &state.head),
             refs: options(&before.refs, &state.refs),
-            branch_config: changes(&before.branch_config, &state.branch_config),
+            config: changes(&before.config, &state.config),
             stashes: match (&before.stashes, &state.stashes) {
                 (Some(before), Some(after)) => changed(before, after),
                 _ => None,
@@ -69,7 +69,7 @@ impl Effects {
     pub fn is_empty(&self) -> bool {
         self.head.is_none()
             && self.refs.is_empty()
-            && self.branch_config.is_empty()
+            && self.config.is_empty()
             && self.stashes.is_none()
             && self.operation.is_none()
             && self.index.is_empty()

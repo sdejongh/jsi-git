@@ -188,6 +188,13 @@ impl Scope {
         self.contains("refs/stash")
     }
 
+    /// Whether all the refs of a remote are recorded, so that it can be restored as a whole.
+    fn has_remote(&self, name: &str) -> bool {
+        let refs = format!("refs/remotes/{name}/");
+        let covers = |prefix: &String| prefix.ends_with('/') && refs.starts_with(prefix.as_str());
+        self.refs.iter().any(covers)
+    }
+
     fn has_branches(&self) -> bool {
         self.refs.iter().any(|name| name.starts_with("refs/heads/"))
     }
@@ -291,8 +298,8 @@ pub struct State {
     pub head: HeadState,
     /// Without the symbolic ones.
     pub refs: BTreeMap<String, String>,
-    /// Variables of each branch, such as its upstream.
-    pub branch_config: BTreeMap<String, Vec<Variable>>,
+    /// Variables of each branch and remote, by section, such as `branch.main`.
+    pub config: BTreeMap<String, Vec<Variable>>,
     /// The latest first. `None` if they are not part of the scope.
     pub stashes: Option<Vec<Stash>>,
     pub operation: OperationState,
@@ -401,10 +408,7 @@ async fn try_capture(
             scope: scope.clone(),
             head,
             refs,
-            branch_config: match scope.has_branches() {
-                true => read_branch_config(git).await?,
-                false => BTreeMap::new(),
-            },
+            config: read_config(git, scope).await?,
             stashes,
             operation: OperationState::default(),
             index: None,
@@ -641,11 +645,11 @@ pub async fn read_stashes(git: &Git) -> Result<Vec<Stash>> {
         .collect()
 }
 
-/// The local configuration of each branch.
-pub async fn read_branch_config(git: &Git) -> Result<BTreeMap<String, Vec<Variable>>> {
+/// The local configuration of the branches and remotes whose refs are recorded.
+async fn read_config(git: &Git, scope: &Scope) -> Result<BTreeMap<String, Vec<Variable>>> {
     let output = git
         .read("config")
-        .args(["--local", "--null", "--get-regexp", r"^branch\."])
+        .args(["--local", "--null", "--get-regexp", r"^(branch|remote)\."])
         .ok_codes(&[0, 1])
         .run()
         .await?;
@@ -660,11 +664,16 @@ pub async fn read_branch_config(git: &Git) -> Result<BTreeMap<String, Vec<Variab
             None => (record, None),
         };
         // `branch.<name>.<variable>`, unlike `branch.sort`
-        let name = key
-            .strip_prefix("branch.")
-            .and_then(|rest| rest.rsplit_once('.'));
-        if let Some((name, _)) = name {
-            let variables = config.entry(name.to_owned()).or_default();
+        let Some((section, _)) = key.rsplit_once('.') else {
+            continue;
+        };
+        let is_covered = match section.split_once('.') {
+            Some(("branch", _)) => scope.has_branches(),
+            Some(("remote", name)) => scope.has_remote(name),
+            _ => false,
+        };
+        if is_covered {
+            let variables = config.entry(section.to_owned()).or_default();
             variables.push((key.to_owned(), value));
         }
     }
