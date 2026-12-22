@@ -16,6 +16,7 @@ pub mod refs;
 pub mod remote;
 pub mod repo;
 pub mod reset;
+pub mod rewrite;
 pub mod runner;
 pub mod stage;
 pub mod stash;

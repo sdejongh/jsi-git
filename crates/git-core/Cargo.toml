@@ -10,12 +10,15 @@ publish.workspace = true
 
 [features]
 # Temporary, isolated repositories for tests. Enable it from `[dev-dependencies]` only.
-testkit = ["dep:tempfile"]
+testkit = []
 
 [dependencies]
+flate2.workspace = true
 serde.workspace = true
+sha1.workspace = true
+sha2.workspace = true
 similar.workspace = true
-tempfile = { workspace = true, optional = true }
+tempfile.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true

@@ -123,6 +123,24 @@ impl Git {
         }
     }
 
+    /// Reports the progress of work done outside of git, if someone listens.
+    pub(crate) fn report(&self, progress: Progress) {
+        if let Some(sink) = &self.progress {
+            sink(progress);
+        }
+    }
+
+    /// Fails if the operation was cancelled. For long work between two commands.
+    pub(crate) fn check_cancelled(&self) -> crate::Result<()> {
+        if self.cancel.is_cancelled() {
+            return Err(crate::GitError::new(
+                crate::GitErrorKind::Cancelled,
+                "the operation was cancelled",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn with_observer(&self, observer: Observer) -> Self {
         Self {
             observer: Some(observer),
