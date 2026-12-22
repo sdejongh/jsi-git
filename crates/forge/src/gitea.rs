@@ -147,7 +147,13 @@ impl Gitea {
             .collect()
     }
 
-    async fn state(&self, repo: &RepoRef, kind: &str, number: u64, state: IssueState) -> Result<()> {
+    async fn state(
+        &self,
+        repo: &RepoRef,
+        kind: &str,
+        number: u64,
+        state: IssueState,
+    ) -> Result<()> {
         let url = self.repo_url(repo, &[kind, &number.to_string()])?;
         let body = json!({ "state": state_word(state) });
         self.http.execute(Method::PATCH, url, Some(&body)).await

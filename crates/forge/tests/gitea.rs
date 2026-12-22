@@ -33,7 +33,10 @@ async fn validates_the_token() {
 #[tokio::test]
 async fn follows_pages_with_the_limit_parameter() {
     let server = MockServer::start().await;
-    let next = format!("<{}/repos/search?limit=1&page=2&q=x>; rel=\"next\"", server.uri());
+    let next = format!(
+        "<{}/repos/search?limit=1&page=2&q=x>; rel=\"next\"",
+        server.uri()
+    );
     Mock::given(method("GET"))
         .and(path("/repos/search"))
         .and(query_param("limit", "1"))
@@ -71,7 +74,8 @@ async fn keeps_the_token_on_the_api_origin() {
 #[tokio::test]
 async fn reports_required_scopes() {
     let server = MockServer::start().await;
-    let body = json!({ "message": "token does not have at least one of required scope(s): [read:user]" });
+    let body =
+        json!({ "message": "token does not have at least one of required scope(s): [read:user]" });
     on(&server, "GET", "/user", status(403, body)).await;
     let error = client(&server, PlatformKind::Forgejo)
         .current_user()
@@ -85,7 +89,13 @@ async fn reports_required_scopes() {
 #[tokio::test]
 async fn creates_a_draft_with_labels_by_id() {
     let server = MockServer::start().await;
-    on(&server, "GET", "/repos/octo/demo/labels", ok(json!([{ "id": 7, "name": "bug" }]))).await;
+    on(
+        &server,
+        "GET",
+        "/repos/octo/demo/labels",
+        ok(json!([{ "id": 7, "name": "bug" }])),
+    )
+    .await;
     on(&server, "GET", "/orgs/octo/labels", status(404, json!({}))).await;
     on(
         &server,
@@ -124,7 +134,13 @@ async fn creates_a_draft_with_labels_by_id() {
 async fn sends_merge_options_in_each_dialect() {
     for (kind, key) in [(PlatformKind::Gitea, "do"), (PlatformKind::Forgejo, "Do")] {
         let server = MockServer::start().await;
-        on(&server, "POST", "/repos/octo/demo/pulls/2/merge", ok(json!(null))).await;
+        on(
+            &server,
+            "POST",
+            "/repos/octo/demo/pulls/2/merge",
+            ok(json!(null)),
+        )
+        .await;
         let options = MergeOptions {
             method: MergeMethod::RebaseMerge,
             delete_branch: true,
@@ -143,7 +159,13 @@ async fn sends_merge_options_in_each_dialect() {
 #[tokio::test]
 async fn builds_threads_from_reviews_and_replies_in_place() {
     let server = MockServer::start().await;
-    on(&server, "GET", "/repos/octo/demo/issues/2/comments", ok(json!([]))).await;
+    on(
+        &server,
+        "GET",
+        "/repos/octo/demo/issues/2/comments",
+        ok(json!([])),
+    )
+    .await;
     on(
         &server,
         "GET",
@@ -163,12 +185,21 @@ async fn builds_threads_from_reviews_and_replies_in_place() {
         ok(json!([comment(20), comment(21)])),
     )
     .await;
-    on(&server, "POST", "/repos/octo/demo/pulls/2/reviews", ok(json!({}))).await;
+    on(
+        &server,
+        "POST",
+        "/repos/octo/demo/pulls/2/reviews",
+        ok(json!({})),
+    )
+    .await;
     let forge = client(&server, PlatformKind::Forgejo);
     let threads = forge.pull_request_threads(&repo(), 2).await.unwrap();
     assert_eq!(threads.len(), 1);
     assert_eq!(threads[0].comments.len(), 2);
-    assert_eq!(forge.pull_request_reviews(&repo(), 2).await.unwrap().len(), 1);
+    assert_eq!(
+        forge.pull_request_reviews(&repo(), 2).await.unwrap().len(),
+        1
+    );
     forge.reply_to_thread(&repo(), 2, "20", "ok").await.unwrap();
     let body = &bodies(&server, "POST", "/repos/octo/demo/pulls/2/reviews").await[0];
     assert_eq!(body["comments"][0]["new_position"], 3);
@@ -213,8 +244,10 @@ async fn reads_both_shapes_of_runs_and_jobs() {
         &server,
         "GET",
         "/repos/octo/demo/actions/runs/3/jobs",
-        ok(json!({ "jobs": [{ "id": 8, "run_id": 3, "name": "t", "status": "completed",
-                              "conclusion": "skipped" }] })),
+        ok(
+            json!({ "jobs": [{ "id": 8, "run_id": 3, "name": "t", "status": "completed",
+                              "conclusion": "skipped" }] }),
+        ),
     )
     .await;
     let jobs = client(&server, PlatformKind::Gitea)

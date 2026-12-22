@@ -46,13 +46,18 @@ pub async fn bodies(server: &MockServer, verb: &str, route: &str) -> Vec<Value> 
 }
 
 pub fn assert_no_token(error: &ForgeError) {
-    let text = format!("{error} {error:?} {}", serde_json::to_string(error).unwrap());
+    let text = format!(
+        "{error} {error:?} {}",
+        serde_json::to_string(error).unwrap()
+    );
     assert!(!text.contains(TOKEN), "token leaked: {text}");
 }
 
+type Expected = fn(&ForgeError) -> bool;
+
 /// Status codes common to every platform, checked on `current_user`.
 pub async fn check_error_mapping(kind: PlatformKind) {
-    let cases: [(u16, fn(&ForgeError) -> bool); 8] = [
+    let cases: [(u16, Expected); 8] = [
         (401, |e| matches!(e, ForgeError::Unauthorized { .. })),
         (403, |e| matches!(e, ForgeError::Forbidden { .. })),
         (404, |e| matches!(e, ForgeError::NotFound { .. })),

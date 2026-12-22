@@ -105,10 +105,9 @@ impl GitHub {
         per_page: Option<u32>,
         convert: fn(RawIssue) -> T,
     ) -> Result<Page<T>> {
-        let url = self.http.url_with(
-            &["search", "issues"],
-            &[("q", &query), ("sort", "updated")],
-        );
+        let url = self
+            .http
+            .url_with(&["search", "issues"], &[("q", &query), ("sort", "updated")]);
         let (found, next): (Search<RawIssue>, _) =
             self.http.get_page(url, cursor, per_page).await?;
         Ok(Page {
@@ -117,7 +116,13 @@ impl GitHub {
         })
     }
 
-    async fn state(&self, repo: &RepoRef, kind: &str, number: u64, state: IssueState) -> Result<()> {
+    async fn state(
+        &self,
+        repo: &RepoRef,
+        kind: &str,
+        number: u64,
+        state: IssueState,
+    ) -> Result<()> {
         let url = self.repo_url(repo, &[kind, &number.to_string()])?;
         let state = match state {
             IssueState::Open => "open",
@@ -216,7 +221,9 @@ impl Forge for GitHub {
                 });
             }
             let q = format!("{search} fork:true");
-            let url = self.http.url_with(&["search", "repositories"], &[("q", &q)]);
+            let url = self
+                .http
+                .url_with(&["search", "repositories"], &[("q", &q)]);
             let (found, next): (Search<RawRepo>, _) =
                 self.http.get_page(url, cursor, query.per_page).await?;
             return Ok(Page {
@@ -336,7 +343,12 @@ impl Forge for GitHub {
                 q.push_str(search);
             }
             return self
-                .search_issues(q, filter.cursor.as_deref(), filter.per_page, pull_from_issue)
+                .search_issues(
+                    q,
+                    filter.cursor.as_deref(),
+                    filter.per_page,
+                    pull_from_issue,
+                )
                 .await;
         }
         let mut url = self.repo_url(repo, &["pulls"])?;

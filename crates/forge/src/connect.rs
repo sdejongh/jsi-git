@@ -10,6 +10,7 @@ use crate::error::{ForgeError, Result};
 use crate::forge::Forge;
 use crate::gitea::Gitea;
 use crate::github::GitHub;
+use crate::gitlab::GitLab;
 use crate::http::{build_client, parse_base_url, transport_error};
 use crate::model::PlatformKind;
 
@@ -49,7 +50,9 @@ impl ForgeConfig {
         let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
         let segments: &[&str] = match self.kind {
             PlatformKind::GitHub
-                if host == "github.com" || host == "www.github.com" || host.ends_with(".ghe.com") =>
+                if host == "github.com"
+                    || host == "www.github.com"
+                    || host.ends_with(".ghe.com") =>
             {
                 let host = host.trim_start_matches("www.");
                 url.set_host(Some(&format!("api.{host}")))
@@ -74,7 +77,7 @@ pub fn connect(config: &ForgeConfig, credential: Credential) -> Result<Box<dyn F
         PlatformKind::GitHub => Box::new(GitHub::new(base, credential)?),
         PlatformKind::Gitea => Box::new(Gitea::new(base, false, credential)?),
         PlatformKind::Forgejo => Box::new(Gitea::new(base, true, credential)?),
-        _ => return Err(ForgeError::unsupported("this platform")),
+        PlatformKind::GitLab => Box::new(GitLab::new(base, credential)?),
     })
 }
 

@@ -8,6 +8,7 @@ mod error;
 mod forge;
 mod gitea;
 mod github;
+mod gitlab;
 mod http;
 pub mod model;
 mod remote;

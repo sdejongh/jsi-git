@@ -149,12 +149,21 @@ async fn rejects_path_traversal() {
 #[tokio::test]
 async fn creates_a_pull_request_and_keeps_it_when_a_follow_up_fails() {
     let server = MockServer::start().await;
-    on(&server, "POST", "/repos/octo/demo/pulls", status(201, pull(5))).await;
+    on(
+        &server,
+        "POST",
+        "/repos/octo/demo/pulls",
+        status(201, pull(5)),
+    )
+    .await;
     on(
         &server,
         "POST",
         "/repos/octo/demo/pulls/5/requested_reviewers",
-        status(422, json!({ "message": "Reviews may only be requested from collaborators" })),
+        status(
+            422,
+            json!({ "message": "Reviews may only be requested from collaborators" }),
+        ),
     )
     .await;
     on(
@@ -181,7 +190,10 @@ async fn creates_a_pull_request_and_keeps_it_when_a_follow_up_fails() {
     assert_eq!(created.warnings.len(), 1);
     assert!(created.pull_request.from_fork);
     assert_eq!(created.pull_request.head_ref, "refs/pull/5/head");
-    assert_eq!(created.pull_request.labels[0].color.as_deref(), Some("#ff0000"));
+    assert_eq!(
+        created.pull_request.labels[0].color.as_deref(),
+        Some("#ff0000")
+    );
     let body = &bodies(&server, "POST", "/repos/octo/demo/pulls").await[0];
     assert_eq!(body["head"], "someone:topic");
     assert_eq!(body["draft"], true);
@@ -236,7 +248,13 @@ async fn groups_threads_and_submits_reviews() {
         ])),
     )
     .await;
-    on(&server, "POST", "/repos/octo/demo/pulls/5/reviews", ok(json!({}))).await;
+    on(
+        &server,
+        "POST",
+        "/repos/octo/demo/pulls/5/reviews",
+        ok(json!({})),
+    )
+    .await;
     let forge = client(&server, KIND);
     let threads = forge.pull_request_threads(&repo(), 5).await.unwrap();
     assert_eq!(threads.len(), 2);

@@ -274,9 +274,9 @@ impl Http {
                     || retry_after.is_some()
                     || message.to_ascii_lowercase().contains("rate limit")));
         if rate_limited {
-            let reset_at = retry_after.map(|seconds| now + seconds).or_else(|| {
-                number("x-ratelimit-reset").or_else(|| number("ratelimit-reset"))
-            });
+            let reset_at = retry_after
+                .map(|seconds| now + seconds)
+                .or_else(|| number("x-ratelimit-reset").or_else(|| number("ratelimit-reset")));
             return ForgeError::RateLimited { message, reset_at };
         }
 
@@ -437,10 +437,9 @@ fn required_scopes(headers: &HeaderMap, json: &Value, details: &[String]) -> Vec
     };
     let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
     // GitHub: only classic tokens report their scopes.
-    if let (Some(accepted), Some(granted)) = (
-        header("x-accepted-oauth-scopes"),
-        header("x-oauth-scopes"),
-    ) {
+    if let (Some(accepted), Some(granted)) =
+        (header("x-accepted-oauth-scopes"), header("x-oauth-scopes"))
+    {
         let (accepted, granted) = (list(accepted), list(granted));
         if !accepted.iter().any(|scope| granted.contains(scope)) {
             return accepted;
@@ -471,7 +470,8 @@ pub(crate) fn transport_error(error: reqwest::Error) -> ForgeError {
     while let Some(cause) = source {
         let text = cause.to_string();
         let debug = format!("{cause:?}").to_ascii_lowercase();
-        tls |= debug.contains("certificate") || debug.contains("tls") || debug.contains("handshake");
+        tls |=
+            debug.contains("certificate") || debug.contains("tls") || debug.contains("handshake");
         message = format!("{message}: {text}");
         source = cause.source();
     }

@@ -26,7 +26,9 @@ macro_rules! dto_enum {
 dto_enum! {
     pub enum PlatformKind {
         #[default]
+        #[serde(rename = "github")]
         GitHub,
+        #[serde(rename = "gitlab")]
         GitLab,
         Gitea,
         /// Forgejo, including Codeberg.
