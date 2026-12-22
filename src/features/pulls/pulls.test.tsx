@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { FileDiff } from "@/bindings/FileDiff";
@@ -56,7 +56,8 @@ describe("a pull request", () => {
     expect(await screen.findByText("Could this name say what it holds?")).toBeVisible();
     // What is settled is folded.
     expect(screen.queryByText("There is a word missing here.")).toBeNull();
-    await user.type(screen.getByRole("textbox", { name: "Comment" }), "Thanks!");
+    // Without a layout, the separator of the panels would take the focus of a click.
+    fireEvent.change(screen.getByRole("textbox", { name: "Comment" }), { target: { value: "Thanks!" } });
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Thanks!")).toBeVisible();
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Comment" })).toHaveValue(""));
