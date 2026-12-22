@@ -22,7 +22,16 @@ import {
 } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
 import type { FileStatus, Operation, OperationKind, RepoId, RepoSummary } from "@/ipc/types";
-import { billing, conflictsIn, everyKind, type Fixture, shaders, shadersLater, stashed, writeRegions } from "./mockData";
+import {
+  billing,
+  conflictsIn,
+  everyKind,
+  type Fixture,
+  shaders,
+  shadersLater,
+  stashed,
+  writeRegions,
+} from "./mockData";
 import { choiceText, compose, findMarkers, type TextContent, toPieces } from "./model/regions";
 
 interface Entry extends Fixture {

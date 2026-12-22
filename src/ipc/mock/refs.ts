@@ -2,9 +2,9 @@
 import type { BranchTip } from "@/bindings/BranchTip";
 import type { Commit } from "@/bindings/Commit";
 import type { RefLabel } from "@/bindings/RefLabel";
-import type { RepoId } from "../types";
-import { mockError } from "./core";
-import type { MockRepo } from "./data";
+import type { RepoId, Scope } from "../types";
+import { changed, mockError } from "./core";
+import { countOnly, type MockRepo } from "./data";
 import { mockRepo } from "./handlers";
 import { createOid, createRandom, refLabel } from "./history";
 
@@ -79,4 +79,74 @@ export function addCommit(repo: MockRepo, parents: string[], subject: string): C
   const commit: Commit = { ...model, oid: newOid(), parents, subject, author: now, committer: now, refs: [] };
   repo.commits = [commit, ...repo.commits];
   return commit;
+}
+
+/** Counts again what each branch has to push and to pull, and tells the interface. */
+export function refsChanged(repoId: RepoId, ...scopes: Scope[]): void {
+  const repo = mockRepo(repoId);
+  const { local, remote } = repo.branches;
+  for (const branch of local) {
+    const { upstream } = branch;
+    if (!upstream) continue;
+    const tracked = remote.find((item) => item.fullName === upstream.fullName)?.tip.oid;
+    Object.assign(upstream, {
+      gone: tracked === undefined,
+      ahead: tracked === undefined ? 0 : countOnly(repo.commits, branch.tip.oid, tracked),
+      behind: tracked === undefined ? 0 : countOnly(repo.commits, tracked, branch.tip.oid),
+    });
+  }
+  const head = local.find((branch) => branch.isHead);
+  Object.assign(repo.summary.branch, {
+    name: head?.name ?? null,
+    upstream: head?.upstream?.name ?? null,
+    upstreamGone: head?.upstream?.gone ?? false,
+    ahead: head?.upstream?.ahead ?? 0,
+    behind: head?.upstream?.behind ?? 0,
+  });
+  repo.summary.changes = repo.files.length;
+  repo.summary.stashCount = repo.stashes.length;
+  changed(repoId, "refs", ...scopes);
+}
+
+/** Moves or creates a tracking branch, or removes it with null. */
+export function setTracking(repo: MockRepo, remote: string, name: string, oid: string | null): void {
+  const list = repo.branches.remote;
+  const known = list.find((branch) => branch.remote === remote && branch.name === name);
+  if (oid === null) repo.branches.remote = list.filter((branch) => branch !== known);
+  else if (known) known.tip = tipOf(findCommit(repo, oid));
+  else {
+    const fullName = `refs/remotes/${remote}/${name}`;
+    list.push({ name, fullName, remote, isDefault: false, tip: tipOf(findCommit(repo, oid)) });
+  }
+  moveLabel(repo, "remoteBranch", `${remote}/${name}`, oid);
+}
+
+type Server = Map<string, string>;
+const servers = new WeakMap<MockRepo, Map<string, Server>>();
+
+/** The refs of a server. It is a little ahead of what was fetched: a branch appeared, another is gone. */
+export function serverOf(repo: MockRepo, remote: string): Server {
+  const known: Map<string, Server> = servers.get(repo) ?? new Map();
+  servers.set(repo, known);
+  let server = known.get(remote);
+  if (!server) {
+    server = new Map();
+    for (const branch of repo.branches.remote) {
+      if (branch.remote === remote && branch.name !== "renovate/all") {
+        server.set(`refs/heads/${branch.name}`, branch.tip.oid);
+      }
+    }
+    if (server.size > 0) {
+      server.set("refs/heads/feat/status-page", (repo.commits[17] ?? (repo.commits[0] as Commit)).oid);
+      // The most recent version was not pushed yet, and "stable" has moved here since.
+      const [newest, ...others] = repo.tags;
+      for (const tag of others) server.set(tag.fullName, tag.target);
+      if (newest?.name === "stable" || others.length === 0) server.delete("refs/tags/stable");
+      if (server.has("refs/tags/stable")) {
+        server.set("refs/tags/stable", (repo.commits[60] ?? (repo.commits[0] as Commit)).oid);
+      }
+    }
+    known.set(remote, server);
+  }
+  return server;
 }

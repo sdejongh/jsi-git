@@ -261,7 +261,7 @@ const defaults: Settings = {
 const mainBranches = ["main", "develop", "release/4.2"];
 
 /** Commits of `tip` that `other` does not have. Looks at the recent history only. */
-function countOnly(commits: readonly Commit[], tip: string, other: string): number {
+export function countOnly(commits: readonly Commit[], tip: string, other: string): number {
   const own = new Set([tip]);
   const theirs = new Set([other]);
   let count = 0;
@@ -490,7 +490,7 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
       tags = list;
     },
     get stashes() {
-      if (stashes || i !== 0) return (stashes ??= []);
+      if (stashes) return stashes;
       const stash = (index: number, base: number, message: string, hours: number) => ({
         index,
         oid: createOid(createRandom(900 + index)),
@@ -500,10 +500,11 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
         time: Math.floor(hoursAgo(hours) / 1000),
         hasUntracked: index === 0,
       });
-      stashes = [
-        stash(0, 0, `On ${branch}: sliding window`, 2),
-        stash(1, 7, "On develop: local TLS setup", 190),
-      ];
+      // Only the first repository starts with stashes.
+      stashes =
+        i > 0
+          ? []
+          : [stash(0, 0, `On ${branch}: sliding window`, 2), stash(1, 7, "On develop: local TLS setup", 190)];
       return stashes;
     },
     set stashes(list) {
