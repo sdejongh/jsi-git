@@ -4,12 +4,15 @@
 
 pub mod diff;
 pub mod error;
+pub mod file_ops;
 pub mod graph;
+pub mod ignore;
 pub mod log;
 mod parse;
 pub mod path;
 pub mod refs;
 pub mod repo;
+pub mod reset;
 pub mod runner;
 pub mod stage;
 pub mod status;
