@@ -54,6 +54,8 @@ interface RepoSeed {
   behind?: number;
   status?: StatusEntry[];
   operation?: OperationState;
+  /** Without an operation in progress. */
+  conflicts?: number;
   commits?: number;
   /** Side branches open at once. */
   width?: number;
@@ -136,8 +138,12 @@ const seeds: RepoSeed[] = [
       target: "refactor/shaders",
       step: 3,
       total: 8,
-      conflicts: 0,
+      conflicts: 2,
     },
+    status: [
+      entry("src/shaders/water.wgsl", null, "modified", 6, 2, { conflicted: true }),
+      entry("src/render/pipeline.ts", null, "modified", 2, 0, { conflicted: true }),
+    ],
   },
   {
     name: "dotfiles",
@@ -170,6 +176,51 @@ const seeds: RepoSeed[] = [
     branch: "main",
     commits: 100_000,
     width: 14,
+  },
+  // One conflict of each kind, described in src/features/conflicts/mockData.ts.
+  {
+    name: "wayfinder",
+    folder: "/home/robin/projects/wayfinder",
+    group: "oss",
+    branch: "main",
+    operation: {
+      kind: "merge",
+      source: "develop",
+      target: "main",
+      step: null,
+      total: null,
+      conflicts: 14,
+    },
+    status: [
+      ...[
+        "src/map/Viewport.ts",
+        "src/map/layers.ts",
+        "docs/offline.md",
+        "src/legacy/tiles.ts",
+        "src/util/geo.ts",
+        "src/geo/distance.ts",
+        "src/lib/geography.ts",
+        "src/ui/SidePanel.tsx",
+        "assets/marker.png",
+        "assets/world.mbtiles",
+        "config/current",
+        "vendor/proj",
+        "data/cities.json",
+        // A name that is not UTF-8, as git-core escapes it.
+        "docs/r\u0000e9sum\u0000e9.txt",
+      ].map((path) => entry(path, null, "modified", null, null, { conflicted: true })),
+      entry("src/map/Tile.ts", "modified", null, 12, 4),
+    ],
+  },
+  // A stash that did not apply cleanly: conflicts, but no operation to continue.
+  {
+    name: "field-notes",
+    folder: "/home/robin/Documents/field-notes",
+    group: null,
+    branch: "main",
+    commits: 60,
+    conflicts: 1,
+    status: [entry("notes/ideas.md", null, "modified", 2, 1, { conflicted: true })],
   },
 ];
 
@@ -221,7 +272,8 @@ function createBranches(random: Random, summary: RepoSummary, commits: Commit[])
 
 export function createMockState(): MockState {
   const repos = new Map<string, MockRepo>();
-  seeds.forEach((seed, i) => {
+  // Copies, because handlers change what they find here.
+  structuredClone(seeds).forEach((seed, i) => {
     const random = createRandom(1000 + i * 7919);
     const branch = seed.branch ?? "main";
     const upstream = seed.upstream === undefined ? `origin/${branch}` : seed.upstream;
@@ -253,7 +305,7 @@ export function createMockState(): MockState {
       ahead,
       behind,
       changes: status.length,
-      conflicts: seed.operation?.conflicts ?? 0,
+      conflicts: seed.operation?.conflicts ?? seed.conflicts ?? 0,
       operation: seed.operation ?? null,
       lastFetch: upstream ? new Date(Date.now() - (4 + i * 37) * 60_000).toISOString() : null,
       missing: seed.missing ?? false,

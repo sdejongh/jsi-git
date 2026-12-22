@@ -1,0 +1,443 @@
+{
+  "title": "Conflicts",
+  "description": "Choose what to keep when two versions changed the same place.",
+  "resolve": "Resolve conflicts",
+  "resize": "Resize panels",
+  "undo": "Undo the last choice",
+  "redo": "Redo the choice",
+  "abort": "Abort",
+  "continue": "Continue",
+  "continueWith": "Continue with options…",
+  "quit": "Stop here and keep everything",
+  "skip": "Skip this commit",
+  "skipPatch": "Skip this patch",
+  "progress": "{{done}} of {{count}} resolved",
+  "draft": "{{done}} of {{count}} conflicts have a choice",
+  "group": {
+    "open": "To resolve",
+    "resolved": "Resolved"
+  },
+  "all": {
+    "menu": "Actions on all files",
+    "take_one": "Use {{name}} for the remaining file",
+    "take_other": "Use {{name}} for the {{count}} remaining files",
+    "restore": "Start over with all files"
+  },
+  "name": {
+    "quoted": "“{{text}}”",
+    "before": "before {{name}}",
+    "patch": "the patch",
+    "patchNumber": "patch {{number}}",
+    "stash": "your stash",
+    "localChanges": "your local changes",
+    "current": "the current version",
+    "other": "the other version",
+    "original": "the original version",
+    "detached": "your commits"
+  },
+  "role": {
+    "mergeOurs": "Your current branch. It receives the merge.",
+    "mergeTheirs": "The branch you are merging in.",
+    "rebaseOnto": "The new starting point of {{branch}}.",
+    "rebaseOntoReplayed": "The new starting point of {{branch}}, with the commits already replayed.",
+    "rebaseCommit": "Your commit from {{branch}}, being replayed.",
+    "pickOurs": "Your current branch. It receives the commit.",
+    "pickTheirs": "The commit you are copying here.",
+    "revertOurs": "Your current branch, as it is now.",
+    "revertTheirs": "What the code was before the commit you are undoing.",
+    "amOurs": "Your current branch. It receives the patches.",
+    "amTheirs": "The change described by the patch.",
+    "stashOurs": "Your files, as they were before you applied the stash.",
+    "stashTheirs": "The changes you had set aside.",
+    "looseOurs": "Your files, on the current branch.",
+    "looseTheirs": "The version being brought in."
+  },
+  "type": {
+    "bothModified": "Changed on both sides",
+    "bothAdded": "Added on both sides, with different contents",
+    "deletedByOurs": "Deleted in {{ours}}, changed in {{theirs}}",
+    "deletedByTheirs": "Changed in {{ours}}, deleted in {{theirs}}",
+    "addedByOurs": "Only in {{ours}}",
+    "addedByTheirs": "Only in {{theirs}}",
+    "bothDeleted": "Gone on both sides",
+    "binary": "Not text, changed on both sides",
+    "symlink": "Symbolic link, changed on both sides",
+    "submodule": "Submodule, at a different commit on each side",
+    "typeChanged": "A different kind of file on each side",
+    "modeChanged": "Permissions changed on both sides",
+    "fileAndFolder": "A file on one side, a folder on the other",
+    "renamedOldName": "Renamed differently on each side: old name",
+    "renamedByOurs": "Renamed differently on each side: name in {{ours}}",
+    "renamedByTheirs": "Renamed differently on each side: name in {{theirs}}",
+    "renamedAndDeletedByOurs": "Deleted in {{ours}}, renamed in {{theirs}}",
+    "renamedAndDeletedByTheirs": "Renamed in {{ours}}, deleted in {{theirs}}"
+  },
+  "why": {
+    "bothModified": "Git can’t combine these two versions. Choose the one to keep.",
+    "bothAdded": "The same file was created on both sides. Choose the one to keep.",
+    "deletedByOurs": "One side no longer needs this file, while the other kept working on it. Decide whether it should still exist.",
+    "deletedByTheirs": "One side no longer needs this file, while the other kept working on it. Decide whether it should still exist.",
+    "addedByOurs": "This file has no equivalent in {{theirs}}. Decide whether to keep it.",
+    "addedByTheirs": "This file has no equivalent in {{ours}}. Decide whether to keep it.",
+    "bothDeleted": "Neither side has this file any more. Confirm that it goes away.",
+    "typeChanged": "Git can’t combine two different kinds of file. Choose the one to keep.",
+    "modeChanged": "Each side set different permissions. Choose the version to keep.",
+    "fileAndFolder": "A file and a folder can’t have the same name. Decide whether to keep the file.",
+    "renamedOldName": "Both sides renamed this file, each with its own name. Choose the one to keep.",
+    "renamedByOurs": "Both sides renamed this file, each with its own name. Choose the one to keep.",
+    "renamedByTheirs": "Both sides renamed this file, each with its own name. Choose the one to keep.",
+    "renamedAndDeletedByOurs": "One side no longer needs this file, while the other gave it a new name. Decide whether it should still exist.",
+    "renamedAndDeletedByTheirs": "One side no longer needs this file, while the other gave it a new name. Decide whether it should still exist.",
+    "binary": "This file is not text, or it is stored with Git LFS, so its two versions can’t be combined. Choose the one to keep.",
+    "symlink": "A link has a single target. Choose the one to keep.",
+    "submodule": "A submodule points to one commit of another repository. Choose the one to use.",
+    "tooLarge": "This file is too large to be compared here. Choose a version, or use another program."
+  },
+  "take": {
+    "keepFile": "Keep the version from {{name}}",
+    "deleteFile": "Delete the file",
+    "keepLink": "Keep this target",
+    "keepCommit": "Use this commit",
+    "stayDeleted": "Remove the file"
+  },
+  "outcome": {
+    "keepFile": "{{file}} will be exactly as in {{name}}.",
+    "deleteFile": "{{file}} will be removed from your project, as in {{name}}. It stays in the history.",
+    "keepLink": "{{file}} will point to {{target}}.",
+    "keepCommit": "{{file}} will use commit {{commit}}.",
+    "stayDeleted": "{{file}} will no longer exist, as on both sides."
+  },
+  "rename": {
+    "take": "Name it {{file}}",
+    "outcome": "The file will be called {{file}}. The name {{other}} will not exist.",
+    "apart": "Settle each name on its own",
+    "together": "Choose one name for the file"
+  },
+  "version": {
+    "takeBase": "Go back to the original version",
+    "accept": "Use the file on disk as it is",
+    "acceptHelp": "If neither version is right, replace the file with another program, then use it as it is.",
+    "acceptSubmodule": "Use the commit checked out now",
+    "acceptSubmoduleHelp": "If neither commit is right, open the submodule, switch to another one, then use it."
+  },
+  "preview": {
+    "absent": "The file does not exist on this side.",
+    "alt": "Preview of {{file}}",
+    "broken": "This image can’t be displayed.",
+    "commit": "Commit",
+    "link": "Points to",
+    "none": "No preview for this kind of file.",
+    "tooLarge": "Too large to be displayed."
+  },
+  "file": {
+    "menu": "Actions on this file",
+    "whole": "The whole file",
+    "takeWhole": "Use the file from {{name}}",
+    "accept": "Use the file on disk as it is",
+    "restore": "Start over with this file"
+  },
+  "each": {
+    "title": "Every conflict of this file",
+    "keep": "Keep {{name}} in each conflict",
+    "both": "Keep both, {{ours}} first",
+    "reset": "Clear all choices"
+  },
+  "tool": {
+    "open": "Open in another merge tool",
+    "none": "None installed",
+    "configured": "{{tool}} (your default)",
+    "running": "Open in {{tool}}",
+    "runningHelp": "Resolve the conflicts there, save, then close it.",
+    "cancel": "Stop waiting"
+  },
+  "step": {
+    "position": "Conflict {{number}} of {{count}}",
+    "previous": "Previous conflict",
+    "next": "Next conflict",
+    "nextOpen": "Next choice to make",
+    "goToOpen": "Conflict {{number}}, no choice yet",
+    "goToDone": "Conflict {{number}}, choice made"
+  },
+  "story": {
+    "bothAdded": "Both sides added something at the same place. Keep one, or both if they go together.",
+    "bothChanged": "Both sides changed the same lines. Compare what each one did, then keep the version you want.",
+    "oursRemoved": "{{ours}} removed these lines, while {{theirs}} changed them. Are they still useful?",
+    "theirsRemoved": "{{theirs}} removed these lines, while {{ours}} changed them. Are they still useful?",
+    "unknown": "The two sides are different here. Keep the version you want."
+  },
+  "choice": {
+    "keep": "Keep {{name}}",
+    "kept": "{{name}} is kept",
+    "or": "Or",
+    "others": "Both, neither…",
+    "oursThenTheirs": "Both, {{ours}} first",
+    "theirsThenOurs": "Both, {{theirs}} first",
+    "neither": "Neither",
+    "base": "Original lines",
+    "custom": "Write it myself",
+    "short": {
+      "oursThenTheirs": "Both kept",
+      "theirsThenOurs": "Both kept",
+      "neither": "Neither kept",
+      "base": "Original kept"
+    }
+  },
+  "command": {
+    "ours": "Keep the first version (left)",
+    "theirs": "Keep the second version (right)",
+    "oursThenTheirs": "Keep both, the first one on top",
+    "theirsThenOurs": "Keep both, the second one on top",
+    "base": "Keep the original lines",
+    "neither": "Keep neither version"
+  },
+  "side": {
+    "label": "Version from {{name}}",
+    "keep": "Keep",
+    "kept": "Kept",
+    "keepLabel": "Keep {{name}} for conflict {{number}}",
+    "empty": "Nothing here in this version"
+  },
+  "base": {
+    "title": "Before both changes",
+    "show": "Show the original",
+    "hide": "Hide the original",
+    "empty": "There was nothing here.",
+    "unknown": "Git did not find the original lines."
+  },
+  "status": {
+    "unresolved": "Choice to make",
+    "ours": "{{ours}}",
+    "theirs": "{{theirs}}",
+    "oursThenTheirs": "{{ours}}, then {{theirs}}",
+    "theirsThenOurs": "{{theirs}}, then {{ours}}",
+    "base": "Original lines",
+    "neither": "Neither version",
+    "custom": "Your own text"
+  },
+  "result": {
+    "title": "Result",
+    "help": "This is the file you will get. You can also edit it here.",
+    "label": "Result for {{file}}",
+    "choose": "Choose a version above or beside",
+    "empty": "No line here"
+  },
+  "finish": {
+    "action": "Mark as resolved",
+    "left_one": "{{count}} conflict left",
+    "left_other": "{{count}} conflicts left",
+    "remaining_one": "Make a choice for the last conflict to finish this file",
+    "remaining_other": "Make a choice for the {{count}} remaining conflicts to finish this file"
+  },
+  "save": {
+    "partly": "Save the choices made so far"
+  },
+  "outdated": {
+    "title": "This file has changed on disk",
+    "help": "Another program probably edited it. Reload to see the new version: your choices are kept wherever they still apply.",
+    "reload": "Reload and keep my choices"
+  },
+  "previous": {
+    "title": "Some of your changes no longer apply",
+    "help": "The lines they were about are different now. Your previous result is still available, so you can copy what you need.",
+    "show": "Show my previous result",
+    "copy": "Copy it all",
+    "close": "Close"
+  },
+  "encoding": {
+    "notice": "This file is not in UTF-8",
+    "title": "This file can’t contain “{{character}}”",
+    "help": "Its encoding only allows a limited set of characters. Accented letters may look wrong here, but they are kept."
+  },
+  "markers": {
+    "title": "{{name}} still contains conflict markers",
+    "help": "Git adds these lines to show a conflict. They are almost never meant to stay in the file.",
+    "lines_one": "Line {{lines}}",
+    "lines_other": "Lines {{lines}}",
+    "linesAndMore_one": "Lines {{lines}}, and {{count}} more",
+    "linesAndMore_other": "Lines {{lines}}, and {{count}} more",
+    "accept": "Accept it anyway",
+    "fix": "Go back and fix it"
+  },
+  "nothingLeft": {
+    "accept": "Mark as resolved",
+    "elsewhere": {
+      "title": "No conflict left in this file",
+      "help": "It was probably resolved with another program. Check the text below, then mark the file as resolved."
+    },
+    "remembered": {
+      "title": "Resolved like last time",
+      "help": "You already resolved this conflict once, and git did the same again. Check the text below before you accept it.",
+      "forget": "Forget it and choose again"
+    },
+    "missing": {
+      "title": "This file is no longer on disk",
+      "help": "It was deleted since the conflict appeared. Confirm the deletion, or bring the conflict back.",
+      "accept": "Confirm the deletion"
+    }
+  },
+  "resolved": {
+    "title": "This file is resolved",
+    "help": "Its result is ready for the commit. You can still change your mind.",
+    "reopen": "Bring the conflict back"
+  },
+  "allResolved": {
+    "title": "All conflicts are resolved",
+    "help": "If you are unsure, look at the result in Changes first. Nothing is final until you continue.",
+    "stash": "The changes are in your files, and the stash is kept until you delete it.",
+    "loose": "The result is in your files. There is nothing else to do."
+  },
+  "none": {
+    "title": "No conflict",
+    "help": "When two versions change the same place, the files to settle appear here.",
+    "changes": "See the changes"
+  },
+  "remembered": {
+    "open": "Remembered resolutions…",
+    "title": "Remembered resolutions",
+    "help": "Git can remember how you resolve a conflict and do the same when it comes back, for example during a long rebase. Git calls it “rerere”.",
+    "enable": "Remember my resolutions",
+    "enableHelp": "For this repository only.",
+    "auto": "Mark these files as resolved right away",
+    "autoHelp": "Otherwise git applies the resolution and lets you check it.",
+    "files": "In this operation",
+    "none": "No file has a remembered resolution for now.",
+    "forget": "Forget",
+    "forgetName": "Forget the resolution of {{name}}",
+    "close": "Close"
+  },
+  "banner": {
+    "merge": "Merging {{theirs}} into {{ours}}",
+    "rebase": "Rebasing {{branch}} onto {{ours}}",
+    "cherryPick": "Copying {{theirs}} to {{ours}}",
+    "revert": "Undoing a commit on {{ours}}",
+    "am": "Applying patches to {{ours}}",
+    "stash": "The stash conflicts with your files",
+    "loose": "Some files are in conflict",
+    "open_one": "{{done}} of {{count}} file resolved.",
+    "open_other": "{{done}} of {{count}} files resolved.",
+    "step": "Step {{step}} of {{total}}",
+    "help": "What do these actions do?",
+    "more": "Other actions"
+  },
+  "ready": {
+    "merge": "Everything is resolved. Continue to create the merge commit.",
+    "rebase": "Everything is resolved. Continue to record this commit and replay the next ones.",
+    "cherryPick": "Everything is resolved. Continue to create the commit.",
+    "revert": "Everything is resolved. Continue to create the commit that undoes the other one.",
+    "am": "Everything is resolved. Continue to record this patch and apply the next ones."
+  },
+  "noContinue": {
+    "stash": "Once they are resolved, there is nothing else to do: the changes are in your files, and the stash is kept until you delete it.",
+    "loose": "Once they are resolved, there is nothing else to do: the result is in your files."
+  },
+  "reason": {
+    "emptyCommit": "This commit brings nothing new here. Skip it, or keep it empty.",
+    "edit": "Paused so that you can change this commit. Continue when you are done.",
+    "break": "Paused, as you asked. Continue when you are ready.",
+    "execFailed": "The command of this step failed. Fix the problem, then continue.",
+    "commitRefused": "The files are ready, but git could not create the commit. A hook or the signature may have refused it.",
+    "blocked": "The next step can’t start, probably because modified or new files are in its way."
+  },
+  "consequence": {
+    "continue": {
+      "merge": "Creates the merge commit with your resolutions.",
+      "rebase": "Records this commit with your resolutions, then replays the next ones. It may stop again.",
+      "cherryPick": "Creates the commit with your resolutions, then copies the next ones if there are any.",
+      "revert": "Creates the commit that undoes the other one, with your resolutions.",
+      "am": "Records this patch with your resolutions, then applies the next ones."
+    },
+    "skip": {
+      "rebase": "Leaves this commit out of the branch and goes on with the next one. Its changes will be missing.",
+      "cherryPick": "Does not copy this commit and goes on with the next one.",
+      "revert": "Does not undo this commit and goes on with the next one.",
+      "am": "Leaves this patch out and goes on with the next one."
+    },
+    "abort": {
+      "merge": "Puts the branch and files back as they were before the merge. Your resolutions are dropped.",
+      "rebase": "Puts the branch back as it was before the rebase. Nothing of the rebase remains.",
+      "cherryPick": "Puts the branch back as it was, including the commits already copied.",
+      "revert": "Puts the branch back as it was before you started.",
+      "am": "Puts the branch back as it was, including the patches already applied.",
+      "stash": "Puts your files back as they were before you applied the stash. The stash is kept."
+    },
+    "quit": "Forgets the operation without going back: the commits already made and your files stay as they are."
+  },
+  "blocked": {
+    "title_one": "{{count}} file is still in conflict",
+    "title_other": "{{count}} files are still in conflict",
+    "help": "Git needs a decision for each file before it can continue.",
+    "more_one": "And {{count}} more file",
+    "more_other": "And {{count}} more files",
+    "close": "Close"
+  },
+  "emptyCommit": {
+    "title": "This commit no longer changes anything",
+    "help": "With your resolutions, everything it does is already here. You can leave it out, or keep it empty for the record.",
+    "keep": "Keep it empty",
+    "skip": "Leave it out"
+  },
+  "message": {
+    "title": "Continue with options",
+    "help": "You can change the message of the commit that will be created.",
+    "later": "The message is decided by a later step of the rebase.",
+    "label": "Message",
+    "noVerify": "Skip the checks of this repository",
+    "noVerifyHelp": "Does not run the hooks that can refuse a commit.",
+    "cancel": "Cancel"
+  },
+  "stopped": {
+    "title": "Another stop",
+    "conflicts_one": "The next commit has {{count}} file in conflict.",
+    "conflicts_other": "The next commit has {{count}} files in conflict."
+  },
+  "autostash": {
+    "title": "Your set-aside changes could not be put back",
+    "help": "They conflict with the result. You will find them as the latest entry in Stashes."
+  },
+  "stashBack": {
+    "title": "This can’t be taken back automatically",
+    "help": "Other operations were done since the stash was applied. Use Undo to go back one step at a time."
+  },
+  "run": {
+    "accept": "Accepting files",
+    "abort": "Aborting",
+    "continue": "Continuing",
+    "defaultTool": "Waiting for the merge tool",
+    "forget": "Forgetting the resolution",
+    "quit": "Ending the operation",
+    "rerere": "Changing the settings",
+    "restore": "Bringing conflicts back",
+    "save": "Saving {{name}}",
+    "skip": "Skipping",
+    "takeSide": "Using {{name}}",
+    "tool": "Waiting for {{tool}}"
+  },
+  "done": {
+    "resolved_one": "{{name}} is resolved",
+    "resolved_other": "{{count}} files are resolved",
+    "restored_one": "{{name}} is in conflict again",
+    "restored_other": "{{count}} files are in conflict again",
+    "saved_one": "{{name}} is saved, {{count}} conflict left",
+    "saved_other": "{{name}} is saved, {{count}} conflicts left",
+    "toolClosed": "{{name}} is still in conflict",
+    "forgotten_one": "The resolution is forgotten",
+    "forgotten_other": "The resolutions are forgotten",
+    "readyToCommit": "The result is ready. You can commit it.",
+    "quit": "The operation is over, and everything stays as it is",
+    "completed": {
+      "merge": "Merge completed",
+      "rebase": "Rebase completed",
+      "cherryPick": "Commits copied",
+      "revert": "The commit is undone",
+      "am": "Patches applied"
+    },
+    "aborted": {
+      "merge": "The merge was aborted",
+      "rebase": "The rebase was aborted",
+      "cherryPick": "The copy was aborted",
+      "revert": "The operation was aborted",
+      "am": "The patches were taken back",
+      "stash": "Your files are as they were before the stash"
+    }
+  }
+}
