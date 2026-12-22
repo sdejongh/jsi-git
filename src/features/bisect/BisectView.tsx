@@ -84,7 +84,7 @@ function Start({ repoId }: { repoId: RepoId }) {
   const status = useStatus(repoId).data;
   const isDirty =
     status?.files.some((file) => file.kind === "tracked" || file.kind === "conflicted") ?? false;
-  const command = formatCommand(
+  const bisect = formatCommand(
     "bisect",
     "start",
     form.badTerm && `--term-bad=${form.badTerm}`,
@@ -96,6 +96,8 @@ function Start({ repoId }: { repoId: RepoId }) {
     form.paths.trim() !== "" && "--",
     ...(startOptions(form).paths ?? []),
   );
+  const stashes = isDirty && form.setAside && !form.noCheckout;
+  const command = stashes ? `${formatCommand("stash", "push")}\n${bisect}` : bisect;
   const start = (event: FormEvent) => {
     event.preventDefault();
     if (error) return;
