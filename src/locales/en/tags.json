@@ -135,7 +135,7 @@
     "delete": "Delete",
     "deleteRemote": "Delete on the remote…",
     "deleteEverywhere": "Delete here and on the remote…",
-    "createAt": "New tag here…"
+    "createAt": "New tag on this commit…"
   },
   "shortcut": {
     "show": "Tags: show the tagged commit",

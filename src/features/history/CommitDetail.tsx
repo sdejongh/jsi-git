@@ -19,7 +19,7 @@ import {
   type Tone,
 } from "@/components";
 import { commitTarget, RefBadges } from "@/components/graph";
-import { useDetailTabs, type ViewProps } from "@/extensions";
+import { Slot, useDetailTabs, type ViewProps } from "@/extensions";
 import { useCommit, useLog, useLogStashes, useSignature } from "@/ipc/history";
 import type { RepoId } from "@/ipc/types";
 import { useViewSelection } from "@/stores/workspace";
@@ -185,7 +185,8 @@ function Content({ repoId, detail }: { repoId: RepoId; detail: Detail }) {
   const { t } = useTranslation("history");
   const { commit, body } = detail;
   const { author, committer } = commit;
-  const extra = useDetailTabs("commit", { repoId, commits: [commitTarget({ commit, graph: null })] });
+  const target = commitTarget({ commit, graph: null });
+  const extra = useDetailTabs("commit", { repoId, commits: [target] });
   const children = useChildren(repoId, commit.oid);
   const sameHand = author.email === committer.email && author.time === committer.time;
   return (
@@ -201,6 +202,9 @@ function Content({ repoId, detail }: { repoId: RepoId; detail: Detail }) {
             <RefBadges refs={commit.refs} />
           </div>
         )}
+        <div className="mt-2.5 flex flex-wrap gap-2 empty:hidden">
+          <Slot name="history.commit" repoId={repoId} commit={target} />
+        </div>
         {body && (
           <p className="mt-2.5 max-w-[72ch] select-text whitespace-pre-wrap text-pretty text-muted">{body}</p>
         )}

@@ -93,6 +93,11 @@ export default defineFeature({
     { id: "branches.switch", binding: "enter", title: "branches:shortcut.switch" },
     { id: "branches.delete", binding: "delete", title: "branches:shortcut.delete" },
   ],
+  slots: {
+    "history.commit": [
+      { id: "branches.create", order: 10, component: lazy(() => import("./CreateAtCommit")) },
+    ],
+  },
   menus: {
     branch: [
       {

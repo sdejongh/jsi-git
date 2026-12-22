@@ -256,7 +256,7 @@
     "switch": "Passer à {{name}}",
     "compare": "Comparer avec…",
     "createFrom": "Nouvelle branche à partir d’ici…",
-    "createAt": "Nouvelle branche ici…",
+    "createAt": "Nouvelle branche à partir de ce commit…",
     "checkout": "Consulter cette version (HEAD détachée)",
     "rename": "Renommer…",
     "renameCurrent": "Renommer la branche actuelle",

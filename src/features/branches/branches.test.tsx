@@ -145,6 +145,45 @@ describe("catching up without switching", () => {
   });
 });
 
+describe("a new branch from the header", () => {
+  const openSwitcher = async () => {
+    await renderApp({ tabs: [repoId] });
+    await userEvent.click(await screen.findByRole("button", { name: /^Current branch: feat\/rate-limits/ }));
+    await screen.findByRole("option", { name: /develop/ });
+    return screen.getByRole("combobox");
+  };
+
+  it("is created at the current commit with Enter when no branch matches", async () => {
+    const calls = spyOn(mockHandlers, "branch_switch");
+    const field = await openSwitcher();
+    await userEvent.type(field, "my idea");
+    expect(await screen.findByRole("option", { name: "Create the branch “my-idea”" })).toBeInTheDocument();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(mockRepo(repoId).summary.branch.name).toBe("my-idea"));
+    expect(calls.mock.calls[0]?.[0].target).toEqual({ type: "newBranch", name: "my-idea", start: "HEAD" });
+  });
+
+  it("does not hide a branch that matches, nor accept a bad name", async () => {
+    const field = await openSwitcher();
+    await userEvent.type(field, "devel");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      expect.stringContaining("develop"),
+      "Create the branch “devel”",
+    ]);
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("develop");
+    await userEvent.clear(field);
+    await userEvent.type(field, "no..good");
+    expect(await screen.findByText("No branch matches")).toBeInTheDocument();
+  });
+
+  it("can be started from there with all its options", async () => {
+    await openSwitcher();
+    await userEvent.click(screen.getByRole("button", { name: "New branch from feat/rate-limits…" }));
+    expect(await screen.findByRole("dialog", { name: "Create a branch" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Start from")).toHaveValue("feat/rate-limits");
+  });
+});
+
 describe("the list", () => {
   const open = async () => {
     await renderApp({ tabs: [repoId], viewId: "branches" });

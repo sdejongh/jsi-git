@@ -146,7 +146,7 @@
     "delete": "Supprimer",
     "deleteRemote": "Supprimer du dépôt distant…",
     "deleteEverywhere": "Supprimer ici et du dépôt distant…",
-    "createAt": "Nouveau tag ici…"
+    "createAt": "Nouveau tag sur ce commit…"
   },
   "shortcut": {
     "show": "Tags : voir le commit désigné",

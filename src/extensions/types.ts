@@ -256,6 +256,8 @@ export interface Slots {
   "changes.footer": { repoId: RepoId };
   /** Under "Nothing to commit": other useful actions, as buttons. */
   "changes.clean": { repoId: RepoId };
+  /** Under the title of a commit in its details: what to do with it, as buttons. */
+  "history.commit": { repoId: RepoId; commit: CommitTarget };
 }
 
 export type SlotName = keyof Slots;

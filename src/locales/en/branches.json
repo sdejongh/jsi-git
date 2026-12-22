@@ -230,7 +230,7 @@
     "switch": "Switch to {{name}}",
     "compare": "Compare with…",
     "createFrom": "New branch from here…",
-    "createAt": "New branch here…",
+    "createAt": "New branch from this commit…",
     "checkout": "Look at this version (detached HEAD)",
     "rename": "Rename…",
     "renameCurrent": "Rename the current branch",
