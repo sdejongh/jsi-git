@@ -1,5 +1,6 @@
 //! The error every command returns.
 
+use forge::ForgeError;
 use git_core::{GitError, GitErrorKind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -30,6 +31,29 @@ pub enum AppErrorKind {
     /// again with `confirmed`.
     ConfirmationRequired,
     ShuttingDown,
+
+    // Hosting platforms
+    /// The account was removed, or its token is not in the keyring any more.
+    ForgeNoToken,
+    /// This token belongs to another user than the account.
+    ForgeOtherUser,
+    /// The token is wrong, expired or revoked.
+    ForgeUnauthorized,
+    /// The token is valid but may not do this.
+    ForgeForbidden,
+    ForgeNotFound,
+    ForgeRateLimited,
+    /// The platform refuses the values.
+    ForgeInvalid,
+    /// Not possible in the current state, such as a merge with conflicts.
+    ForgeConflict,
+    ForgeNetwork,
+    ForgeCertificate,
+    /// Not the answer of a known platform.
+    ForgeUnexpected,
+    ForgeUnsupported,
+    /// The address of the server cannot be used.
+    ForgeAddress,
 }
 
 /// Values do not overlap: each one tells which side it comes from.
@@ -52,6 +76,10 @@ pub struct AppError {
     pub command: Option<String>,
     pub exit_code: Option<i32>,
     pub stderr: String,
+    /// More about a refusal of a hosting platform.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub forge: Option<Box<ForgeError>>,
 }
 
 impl AppError {
@@ -62,6 +90,7 @@ impl AppError {
             command: None,
             exit_code: None,
             stderr: String::new(),
+            forge: None,
         }
     }
 
@@ -98,6 +127,30 @@ impl From<GitError> for AppError {
             command: error.command,
             exit_code: error.exit_code,
             stderr: error.stderr,
+            forge: None,
+        }
+    }
+}
+
+impl From<ForgeError> for AppError {
+    fn from(error: ForgeError) -> Self {
+        use AppErrorKind as Kind;
+        let kind = match &error {
+            ForgeError::Unauthorized { .. } => Kind::ForgeUnauthorized,
+            ForgeError::Forbidden { .. } => Kind::ForgeForbidden,
+            ForgeError::NotFound { .. } => Kind::ForgeNotFound,
+            ForgeError::RateLimited { .. } => Kind::ForgeRateLimited,
+            ForgeError::Validation { .. } => Kind::ForgeInvalid,
+            ForgeError::Conflict { .. } => Kind::ForgeConflict,
+            ForgeError::Network { .. } => Kind::ForgeNetwork,
+            ForgeError::Tls { .. } => Kind::ForgeCertificate,
+            ForgeError::UnexpectedResponse { .. } => Kind::ForgeUnexpected,
+            ForgeError::Unsupported { .. } => Kind::ForgeUnsupported,
+            ForgeError::InvalidConfig { .. } => Kind::ForgeAddress,
+        };
+        Self {
+            forge: Some(Box::new(error.clone())),
+            ..Self::new(kind, error.to_string())
         }
     }
 }

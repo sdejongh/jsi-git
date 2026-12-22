@@ -17,6 +17,7 @@ tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
 dunce = "1"
+forge.workspace = true
 getrandom = "0.4"
 git-core.workspace = true
 keyring-core = "1.1"
@@ -44,6 +45,7 @@ git-core = { workspace = true, features = ["testkit"] }
 tauri = { version = "2.13", features = ["test"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
+wiremock = "0.6"
 
 [lints]
 workspace = true

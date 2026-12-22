@@ -6,6 +6,7 @@ pub mod command_log;
 pub mod commands;
 pub mod error;
 pub mod events;
+pub mod forge;
 pub mod ids;
 pub mod locks;
 pub mod operations;
@@ -35,6 +36,10 @@ use state::{AppState, Environment};
 
 /// Another directory for the settings and the list of repositories, for tests.
 const CONFIG_DIR_VARIABLE: &str = "JSI_GIT_CONFIG_DIR";
+
+/// With the value `memory`, tokens and passwords are kept until the app closes, instead of in the
+/// keyring of the user. For tests.
+const KEYRING_VARIABLE: &str = "JSI_GIT_KEYRING";
 
 const MAIN_WINDOW: &str = "main";
 
@@ -470,6 +475,51 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         commands::interop::interop_instaweb_start,
         commands::interop::interop_instaweb_stop,
         commands::repo::repo_statistics,
+        // Hosting platforms
+        commands::forge::account::forge_accounts,
+        commands::forge::account::forge_detect,
+        commands::forge::account::forge_add_account,
+        commands::forge::account::forge_replace_token,
+        commands::forge::account::forge_check_account,
+        commands::forge::account::forge_remove_account,
+        commands::forge::account::forge_use_for_git,
+        commands::forge::account::forge_link_host,
+        commands::forge::account::forge_remotes,
+        commands::forge::repository::forge_repositories,
+        commands::forge::repository::forge_owners,
+        commands::forge::repository::forge_repository,
+        commands::forge::repository::forge_create_repository,
+        commands::forge::repository::forge_fork,
+        commands::forge::pull::forge_pulls,
+        commands::forge::pull::forge_pull,
+        commands::forge::pull::forge_pull_commits,
+        commands::forge::pull::forge_pull_threads,
+        commands::forge::pull::forge_pull_reviews,
+        commands::forge::pull::forge_fetch_pull,
+        commands::forge::pull::forge_create_pull,
+        commands::forge::pull::forge_comment_pull,
+        commands::forge::pull::forge_comment_diff,
+        commands::forge::pull::forge_reply,
+        commands::forge::pull::forge_resolve,
+        commands::forge::pull::forge_review,
+        commands::forge::pull::forge_merge_pull,
+        commands::forge::pull::forge_set_pull_state,
+        commands::forge::issue::forge_issues,
+        commands::forge::issue::forge_issue,
+        commands::forge::issue::forge_issue_comments,
+        commands::forge::issue::forge_create_issue,
+        commands::forge::issue::forge_comment_issue,
+        commands::forge::issue::forge_set_issue_state,
+        commands::forge::issue::forge_labels,
+        commands::forge::issue::forge_set_labels,
+        commands::forge::issue::forge_assignable_users,
+        commands::forge::issue::forge_set_assignees,
+        commands::forge::ci::forge_commit_status,
+        commands::forge::ci::forge_ci_runs,
+        commands::forge::ci::forge_ci_jobs,
+        commands::forge::ci::forge_rerun,
+        commands::forge::release::forge_releases,
+        commands::forge::release::forge_create_release,
     ]
 }
 
@@ -478,11 +528,15 @@ fn set_up(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         Some(directory) => PathBuf::from(directory),
         None => app.path().app_config_dir()?,
     };
+    let secrets: Arc<dyn secrets::SecretStore> = match std::env::var(KEYRING_VARIABLE) {
+        Ok(kind) if kind == "memory" => Arc::new(secrets::MemoryStore::default()),
+        _ => Arc::new(secrets::SystemStore::default()),
+    };
     let environment = Environment {
         config_dir,
         program: dunce::simplified(&std::env::current_exe()?).to_owned(),
         sink: Arc::new(WindowSink(app.handle().clone())),
-        secrets: Arc::new(secrets::SystemStore::default()),
+        secrets,
         limits: prompt::Limits::default(),
         watch: watcher::WatchOptions::default(),
         git_env: Vec::new(),

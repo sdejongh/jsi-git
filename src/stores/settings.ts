@@ -49,6 +49,7 @@ const initial: Settings = {
     dropStash: false,
   },
   tools: { gitPath: null, editor: null, terminal: null, diffTool: null, mergeTool: null },
+  forge: { accounts: [], hosts: {} },
 };
 
 const flat = ({ interface: shown, ...rest }: Settings) => ({ ...shown, ...rest });

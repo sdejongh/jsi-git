@@ -3,4 +3,4 @@
 /**
  * What a stored secret is for.
  */
-export type CredentialKind = "username" | "password" | "passphrase";
+export type CredentialKind = "username" | "password" | "passphrase" | "accessToken";

@@ -1,7 +1,11 @@
 //! Preferences of the user.
 
-use std::{collections::BTreeMap, sync::Mutex};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Mutex,
+};
 
+use forge::{ForgeConfig, PlatformKind};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -19,6 +23,7 @@ pub struct Settings {
     pub fetch: FetchSettings,
     pub confirmations: ConfirmationSettings,
     pub tools: ToolSettings,
+    pub forge: ForgeSettings,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -169,6 +174,44 @@ pub struct ToolCommand {
     pub args: Vec<String>,
 }
 
+/// Accounts on hosting platforms. Their tokens are in the keyring.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct ForgeSettings {
+    pub accounts: Vec<ForgeAccount>,
+    /// The account that serves the remotes of a host, for the hosts whose name does not tell: SSH
+    /// aliases, or a server with another name for SSH.
+    pub hosts: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ForgeAccount {
+    pub id: String,
+    pub platform: PlatformKind,
+    /// Address of the web interface, without a slash at the end. The token only goes there.
+    pub web_url: String,
+    pub login: String,
+    pub name: Option<String>,
+    /// The user accepts that the token travels without encryption.
+    #[serde(default)]
+    pub allow_insecure_http: bool,
+    /// The user accepts that git signs in with the token over HTTPS.
+    #[serde(default)]
+    pub use_for_git: bool,
+}
+
+impl ForgeAccount {
+    pub fn config(&self) -> ForgeConfig {
+        ForgeConfig {
+            allow_insecure_http: self.allow_insecure_http,
+            ..ForgeConfig::new(self.platform, &self.web_url)
+        }
+    }
+}
+
 impl Settings {
     fn check(&self) -> Result<(), String> {
         if !(1..=1440).contains(&self.fetch.interval_minutes) {
@@ -188,6 +231,13 @@ impl Settings {
         let git_path = self.tools.git_path.as_deref();
         if git_path.is_some_and(|path| !std::path::Path::new(path).is_absolute()) {
             return Err("gitPath must be an absolute path".to_owned());
+        }
+        let mut ids = BTreeSet::new();
+        for account in &self.forge.accounts {
+            account.config().api_base().map_err(|e| e.to_string())?;
+            if account.login.trim().is_empty() || !ids.insert(&account.id) {
+                return Err("an account needs a login and its own id".to_owned());
+            }
         }
         Ok(())
     }
@@ -276,6 +326,17 @@ impl SettingsState {
         self.store.save(&settings)?;
         *current = settings.clone();
         Ok(settings)
+    }
+
+    pub fn change_forge(&self, change: impl FnOnce(&mut ForgeSettings)) -> AppResult<()> {
+        let mut current = crate::lock(&self.current);
+        let mut settings = current.clone();
+        change(&mut settings.forge);
+        let invalid = |reason: String| AppError::new(AppErrorKind::InvalidSettings, reason);
+        settings.check().map_err(invalid)?;
+        self.store.save(&settings)?;
+        *current = settings;
+        Ok(())
     }
 }
 
