@@ -2,6 +2,7 @@
 //!
 //! See `docs/ARCHITECTURE.md`, "Adding a domain module", before extending it.
 
+pub mod branch;
 pub mod diff;
 pub mod error;
 pub mod file_ops;
@@ -15,6 +16,7 @@ pub mod repo;
 pub mod reset;
 pub mod runner;
 pub mod stage;
+pub mod stash;
 pub mod status;
 #[cfg(feature = "testkit")]
 pub mod testkit;
