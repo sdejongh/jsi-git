@@ -442,7 +442,8 @@ function createBranches(random: Random, summary: RepoSummary, commits: CommitRow
 
 export function createMockState(): MockState {
   const repos = new Map<string, MockRepo>();
-  seeds.forEach((seed, i) => {
+  // Copies, because handlers change what they find here.
+  structuredClone(seeds).forEach((seed, i) => {
     const random = createRandom(1000 + i * 7919);
     const branch = seed.branch ?? "main";
     const upstream = seed.upstream === undefined ? `origin/${branch}` : seed.upstream;

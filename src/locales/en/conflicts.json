@@ -154,7 +154,7 @@
     "position": "Conflict {{number}} of {{count}}",
     "previous": "Previous conflict",
     "next": "Next conflict",
-    "nextOpen": "Next conflict",
+    "nextOpen": "Next choice to make",
     "goToOpen": "Conflict {{number}}, no choice yet",
     "goToDone": "Conflict {{number}}, choice made"
   },

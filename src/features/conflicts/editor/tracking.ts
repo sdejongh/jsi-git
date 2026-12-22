@@ -31,10 +31,21 @@ export const trackedField = StateField.define<readonly Tracked[]>({
 });
 
 function follow(value: readonly Tracked[], { changes, startState, newDoc }: Transaction): Tracked[] {
+  /**
+   * An empty conflict is at the same place as the start of the next line. What is typed there belongs to that
+   * line, or typing would settle the conflict by surprise. Whole lines that are pasted go to the conflict.
+   */
+  const takes = (item: Tracked): boolean => {
+    if (item.type === "custom") return true;
+    let isTaken = false;
+    changes.iterChanges((from, to, _fromB, _toB, inserted) => {
+      if (from === item.from && to === from && /\S.*\n$/s.test(inserted.toString())) isTaken = true;
+    });
+    return isTaken;
+  };
   let end = 0;
   return value.map((item) => {
-    // Text typed at the start of the next line is not part of the conflict above it.
-    const isOpenEnded = item.from === item.to || item.to === startState.doc.length;
+    const isOpenEnded = item.to === startState.doc.length || (item.from === item.to && takes(item));
     const from = Math.max(end, changes.mapPos(item.from, -1));
     const to = Math.max(from, changes.mapPos(item.to, isOpenEnded ? 1 : -1));
     end = to;
