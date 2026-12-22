@@ -344,6 +344,15 @@ impl State {
                 },
             };
         }
+        // Git does not look into a submodule: it did not say that the file was there.
+        let is_submodule = |dir: RepoPath| {
+            let bytes = dir.as_bytes();
+            let entries = index.get(&RepoPath::from_git(&bytes[..bytes.len() - 1]));
+            entries.is_some_and(|entries| entries.iter().any(|entry| entry.mode == GITLINK))
+        };
+        if directories().any(is_submodule) {
+            return Content::Unknown;
+        }
         if self.ignored.contains(path) || directories().any(|dir| self.ignored.contains(&dir)) {
             return Content::Ignored;
         }

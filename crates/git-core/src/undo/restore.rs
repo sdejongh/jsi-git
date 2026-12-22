@@ -170,6 +170,18 @@ fn compare<T: PartialEq>(before: &T, after: &T, current: &T) -> Step {
     }
 }
 
+/// Whether moving a branch from one commit to the other suits the worktrees that are on it.
+async fn has_same_files(git: &Git, a: &str, b: &str) -> Result<bool> {
+    let output = git
+        .read("diff-tree")
+        .arg("--quiet")
+        .revs([a, b])
+        .ok_codes(&[0, 1]) // 1: they differ
+        .run()
+        .await?;
+    Ok(output.success())
+}
+
 impl Plan {
     async fn new(
         place: &Place,
@@ -360,6 +372,11 @@ impl Plan {
         });
         for name in self.refs.keys().chain(target) {
             if used.iter().any(|(used, _)| used == name) {
+                if let Some((Some(now), Some(before))) = self.refs.get(name)
+                    && has_same_files(&place.git, now, before).await?
+                {
+                    continue;
+                }
                 let name = name.strip_prefix("refs/heads/").unwrap_or(name);
                 return Err(GitError::new(
                     GitErrorKind::BranchCheckedOut,

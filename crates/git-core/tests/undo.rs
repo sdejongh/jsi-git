@@ -1014,3 +1014,47 @@ async fn nothing_is_left_behind() {
         .collect();
     assert!(left.is_empty(), "{left:?}");
 }
+
+#[tokio::test]
+async fn files_in_the_directory_of_an_absent_submodule_are_left_alone() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let oid = repo.commit_file("a", "1", "one");
+    let gitlink = format!("160000,{oid},module");
+    repo.run(&["update-index", "--add", "--cacheinfo", &gitlink]);
+    repo.run(&["commit", "--quiet", "-m", "submodule"]);
+    // Git does not show them, and does not touch them.
+    repo.write("module/file", "the only copy");
+    let request = SnapshotRequest::worktree("test");
+    let id = protect(&repo, request, || {
+        repo.run(&["rm", "--quiet", "--cached", "module"]);
+    })
+    .await;
+    undo_id(&repo, &id, false).await;
+    assert_eq!(repo.read("module/file"), b"the only copy");
+}
+
+#[tokio::test]
+async fn branches_of_other_worktrees_go_back_if_their_files_stay() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    let old = repo.commit_file("a", "2", "two");
+    repo.run(&["worktree", "add", "-q", "-b", "side", "../linked"]);
+    let reworded = repo.run(&["commit-tree", "-p", "main~1", "-m", "new", "main^{tree}"]);
+    for (new, is_possible) in [(reworded.trim(), true), ("main~1", false)] {
+        let new = repo.rev(new);
+        let request = || SnapshotRequest::worktree("test").with_refs(["refs/heads/side"]);
+        let id = protect(&repo, request(), || {
+            repo.run(&["update-ref", "refs/heads/side", &new]);
+        })
+        .await;
+        let result = undo::undo(&repo.git().await, &id, false).await;
+        if is_possible {
+            assert!(matches!(result, Ok(UndoOutcome::Done { .. })), "{result:?}");
+            assert_eq!(repo.rev("side"), old);
+        } else {
+            assert_eq!(result.unwrap_err().kind, GitErrorKind::BranchCheckedOut);
+        }
+    }
+}
