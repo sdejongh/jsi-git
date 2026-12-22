@@ -2,13 +2,17 @@
 //! Gitea and Forgejo, behind the [`Forge`] trait.
 
 mod auth;
+mod common;
+mod connect;
 mod error;
 mod forge;
+mod github;
 mod http;
 pub mod model;
 mod remote;
 
 pub use auth::{Credential, Secret};
+pub use connect::{ForgeConfig, connect, detect_platform};
 pub use error::{ForgeError, Result};
 pub use forge::Forge;
 pub use model::*;
