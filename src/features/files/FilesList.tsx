@@ -252,7 +252,7 @@ function Row({
         className={cn("size-icon shrink-0", entry.kind === "directory" ? "text-accent-text" : "text-muted")}
         aria-hidden
       />
-      <span className="sr-only">{t(`kind.${entry.kind}`)}</span>
+      <span className="sr-only">{`${t(`kind.${entry.kind}`)} `}</span>
       <span
         className="min-w-0 flex-1 truncate @min-[560px]:w-[42%] @min-[560px]:flex-none"
         title={displayPath(entry.path)}
@@ -265,7 +265,7 @@ function Row({
           title={t(`mark.${entry.mark}`)}
         >
           <span aria-hidden>{mark[0]}</span>
-          <span className="sr-only">{t(`mark.${entry.mark}`)}</span>
+          <span className="sr-only">{` ${t(`mark.${entry.mark}`)} `}</span>
         </span>
       )}
       {change && (
