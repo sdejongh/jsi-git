@@ -124,7 +124,7 @@ fn wildmatch(pattern: &[u8], text: &[u8]) -> bool {
             let after = p + length;
             let starts = p == 0 || pattern[p - 1] == b'/';
             let ends = after == pattern.len() || pattern[after] == b'/';
-            if length == 2 && starts && ends {
+            if length >= 2 && starts && ends {
                 if after == pattern.len() {
                     // `dir/**` matches what is inside, not the directory.
                     return t < text.len();
@@ -187,6 +187,15 @@ fn match_one(pattern: &[u8], byte: u8) -> Option<usize> {
                 if low == b']' && index > first {
                     break;
                 }
+                if low == b'['
+                    && pattern.get(index + 1) == Some(&b':')
+                    && let Some(length) = pattern[index + 2..].iter().position(|b| *b == b']')
+                    && let Some(name) = pattern[index + 2..][..length].strip_suffix(b":")
+                {
+                    found |= is_in_class(name, byte)?;
+                    index += length + 3;
+                    continue;
+                }
                 if low == b'\\' {
                     index += 1;
                     low = *pattern.get(index)?;
@@ -203,12 +212,31 @@ fn match_one(pattern: &[u8], byte: u8) -> Option<usize> {
                     high = *pattern.get(index)?;
                     index += 1;
                 }
-                found |= (low..=high).contains(&byte);
+                found |= low == byte || (low..=high).contains(&byte);
             }
             (found != negated && byte != b'/').then_some(index + 1)
         }
         literal => (literal == byte).then_some(1),
     }
+}
+
+/// `None` if the class does not exist.
+fn is_in_class(name: &[u8], byte: u8) -> Option<bool> {
+    Some(match name {
+        b"alnum" => byte.is_ascii_alphanumeric(),
+        b"alpha" => byte.is_ascii_alphabetic(),
+        b"blank" => matches!(byte, b' ' | b'\t'),
+        b"cntrl" => byte.is_ascii_control(),
+        b"digit" => byte.is_ascii_digit(),
+        b"graph" => byte.is_ascii_graphic(),
+        b"lower" => byte.is_ascii_lowercase(),
+        b"print" => byte.is_ascii_graphic() || byte == b' ',
+        b"punct" => byte.is_ascii_punctuation(),
+        b"space" => matches!(byte, b' ' | b'\t'..=b'\r'),
+        b"upper" => byte.is_ascii_uppercase(),
+        b"xdigit" => byte.is_ascii_hexdigit(),
+        _ => return None,
+    })
 }
 
 /// Text that must not be shown nor logged. It can be received but not sent: it does not implement
@@ -250,12 +278,15 @@ const DEFAULT_REPLACEMENT: &str = "***REMOVED***";
 pub(super) struct Replacer {
     texts: Vec<(Vec<u8>, Vec<u8>)>,
     starts: [bool; 256],
+    /// The texts to find, in both forms of UTF-16.
+    wide: Vec<Vec<u8>>,
 }
 
 impl Replacer {
     pub fn new(replacements: &[TextReplacement]) -> crate::Result<Self> {
         let mut starts = [false; 256];
         let mut texts = Vec::with_capacity(replacements.len());
+        let mut wide = Vec::with_capacity(replacements.len() * 2);
         for TextReplacement { find, replace } in replacements {
             let Some(first) = find.0.bytes().next() else {
                 return Err(GitError::invalid("the text to replace is empty"));
@@ -268,9 +299,25 @@ impl Replacer {
                 ));
             }
             texts.push((find.0.clone().into_bytes(), replace.as_bytes().to_vec()));
+            wide.push(find.0.encode_utf16().flat_map(u16::to_le_bytes).collect());
+            wide.push(find.0.encode_utf16().flat_map(u16::to_be_bytes).collect());
         }
         texts.sort_by_key(|(find, _)| std::cmp::Reverse(find.len()));
-        Ok(Self { texts, starts })
+        Ok(Self {
+            texts,
+            starts,
+            wide,
+        })
+    }
+
+    /// Whether a binary file contains some of the texts, also as Windows programs write them.
+    pub fn is_in_binary(&self, content: &[u8]) -> bool {
+        self.replace(content).is_some()
+            || self.wide.iter().any(|text| {
+                content
+                    .windows(text.len())
+                    .any(|part| part[0] == text[0] && part == text)
+            })
     }
 
     pub fn is_empty(&self) -> bool {
@@ -332,6 +379,12 @@ mod tests {
             ("a[b-d]e", "ace", true),
             ("a[!b-d]e", "ace", false),
             ("a[]]e", "a]e", true),
+            ("a[b-[]e", "abe", true),
+            ("[[:digit:]_]*", "2024", true),
+            ("[[:digit:]_]*", "d", false),
+            ("[![:digit:]]", "2", false),
+            ("[[:nothing:]]", "n", false),
+            ("x/***/a", "x/a", true),
             ("a\\*", "a*", true),
             ("a\\*", "ab", false),
             ("é*", "été", true),

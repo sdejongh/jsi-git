@@ -178,6 +178,9 @@ impl Task {
     async fn run(mut self, mut receiver: mpsc::UnboundedReceiver<Message>) {
         self.start().await;
         let mut signatures = self.signatures().await;
+        // The page may have read the repository before the watches were there to report what changed
+        // since.
+        self.emit(Scope::ALL);
         let mut poll_at = Instant::now() + self.options.poll;
         let mut pending = Pending::default();
         let mut report_at: Option<Instant> = None;

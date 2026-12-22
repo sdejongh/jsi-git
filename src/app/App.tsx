@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/Tooltip";
 import { ErrorBoundary } from "@/extensions/ErrorBoundary";
 import { getRegistry } from "@/extensions/registry";
 import { queryClient } from "@/ipc/queries";
+import { RunningCard } from "./activity/RunningCard";
 import { CommandPalette } from "./palette/CommandPalette";
 import { Shell } from "./Shell";
 import { SettingsDialog } from "./settings/SettingsDialog";
@@ -18,6 +19,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={350} skipDelayDuration={200}>
         <Shell />
+        <RunningCard />
         <CommandPalette />
         <SettingsDialog />
         <CheatSheet />

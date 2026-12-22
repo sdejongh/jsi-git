@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockError, overrideMock } from "@/ipc/mock";
+import { mockError, mockRepo, overrideMock } from "@/ipc/mock";
 import { prepare, renderApp, type TestOptions } from "@/test/app";
 import { findStashPoint } from "./banner/run";
 import { closeSession } from "./editor/session";
@@ -193,7 +193,7 @@ describe("other kinds of files", () => {
 
   it("sends a name that is not UTF-8 back as it came", async () => {
     const read = vi.fn((_: { path: string }) => {
-      throw mockError("Unknown", "stop here");
+      throw mockError("unknown", "stop here");
     });
     override("conflict_read", read);
     await show("repo-11");
@@ -260,7 +260,9 @@ describe("the operation in progress", () => {
     await show("repo-12");
     expect(await screen.findByText("The stash conflicts with your files")).toBeInTheDocument();
     await click("Abort");
-    await waitFor(() => expect(restore).toHaveBeenCalledWith(expect.objectContaining({ undoId: "stash" })));
+    const [point] = mockRepo("repo-12").undo;
+    expect(point?.operation).toBe("stashApply");
+    await waitFor(() => expect(restore).toHaveBeenCalledWith(expect.objectContaining({ undoId: point?.id })));
   });
 
   it("only takes a stash back when nothing else happened since", () => {

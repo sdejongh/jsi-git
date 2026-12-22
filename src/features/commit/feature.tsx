@@ -7,16 +7,17 @@ import {
   Settings2,
   Wrench,
 } from "lucide-react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, openDialog } from "@/components";
-import { defineFeature, navigate, type RepoContext } from "@/extensions";
+import { defineFeature, navigate, onReverted, type RepoContext } from "@/extensions";
 import { guard } from "@/extensions/actions";
 import { useRepository } from "@/ipc/repo";
 import { changesView, focusSummary, startAmend } from "./aim";
 import { activeForms, CommitForm } from "./CommitForm";
 import { CommitSettings } from "./CommitSettings";
 import { CorrectCommitDialog, RecentMessagesDialog } from "./dialogs";
-import { updateDraft, useCommitSession, usePreferences } from "./store";
+import { commitPreferences, giveBack, takeBack, updateDraft, useCommitSession } from "./store";
 
 const showForm = ({ repo }: RepoContext) => {
   navigate(changesView, {}, repo.id);
@@ -35,9 +36,24 @@ function ChangeLastCommit({ repoId }: { repoId: string }) {
   );
 }
 
+/** The form follows Undo and Redo: a commit taken back returns its message. */
+function FollowUndo() {
+  useEffect(
+    () =>
+      onReverted(({ repoId, direction, operation, oid }) => {
+        if (oid === null || !["commit", "amend"].includes(operation)) return;
+        if (direction === "undo") giveBack(repoId, oid);
+        else takeBack(repoId, oid);
+      }),
+    [],
+  );
+  return null;
+}
+
 /** Writing commits: the form under the list of changes, and everything a commit can have. */
 export default defineFeature({
   id: "commit",
+  background: [FollowUndo],
   slots: {
     "changes.footer": [{ id: "commit.form", component: CommitForm }],
     "changes.clean": [{ id: "commit.amend", component: ChangeLastCommit }],
@@ -62,7 +78,7 @@ export default defineFeature({
       icon: ArrowUpFromLine,
       shortcut: "mod+shift+enter",
       when: ({ repo }) => activeForms.has(repo.id),
-      run: ({ repo }) => activeForms.get(repo.id)?.send(!usePreferences.getState().pushes),
+      run: ({ repo }) => activeForms.get(repo.id)?.send(!commitPreferences.get().pushes),
     },
     {
       id: "commit.write",

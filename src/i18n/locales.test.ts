@@ -89,6 +89,8 @@ describe("keys used in the source", () => {
       // Complete keys, such as "history:title", anywhere.
       for (const match of source.matchAll(/["'`]([a-z][\w-]*):([A-Za-z][\w-]*(?:\.[\w-]+)*)["'`]/g)) {
         const [, namespace = "", key = ""] = match;
+        // An event of the backend.
+        if (key === "changed") continue;
         if (namespaces.has(namespace) && !known.has(`${namespace}:${key}`)) {
           missing.push(`${file}: ${namespace}:${key}`);
         }

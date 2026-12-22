@@ -7,8 +7,8 @@ import { Avatar } from "@/components/Avatar";
 import { IconButton } from "@/components/Button";
 import { cn } from "@/components/cn";
 import { TargetMenu } from "@/extensions/targets";
-import { useRegistry } from "@/ipc/repo";
-import type { RepoSummary } from "@/ipc/types";
+import { useRepositories } from "@/ipc/repo";
+import type { Repository } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 import { useWorkspace } from "@/stores/workspace";
@@ -16,10 +16,10 @@ import { useWorkspace } from "@/stores/workspace";
 /** Open repositories. Drag to reorder, middle click to close; the shell restores them at startup. */
 export function TabStrip() {
   const { t } = useTranslation("shell");
-  const { data } = useRegistry();
+  const all = useRepositories();
   const tabs = useWorkspace((state) => state.tabs);
   const openPalette = useUi((state) => state.openPalette);
-  const repos = tabs.flatMap((id) => data.repos.find((repo) => repo.id === id) ?? []);
+  const repos = tabs.flatMap((id) => all.find((repo) => repo.id === id) ?? []);
   return (
     <div className="flex h-tabbar shrink-0 items-end border-chrome-line bg-chrome pr-2 pl-2 text-chrome-fg compact:items-stretch compact:border-b compact:pl-0 visual:items-center">
       <SortableContext items={tabs.map((id) => `tab:${id}`)} strategy={horizontalListSortingStrategy}>
@@ -45,7 +45,7 @@ export function TabStrip() {
   );
 }
 
-function RepoTab({ repo }: { repo: RepoSummary }) {
+function RepoTab({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
   const mode = useSettings((state) => state.mode);
   const { openTab, closeTab, reopenTab, tabs, closedTabs } = useWorkspace();

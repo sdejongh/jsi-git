@@ -23,7 +23,7 @@ use std::{
 use super::{
     CommitChange, CommitDate, CommitMetadata, CommitPart, EmptiedCommits, Identity, RewriteRefusal,
     Step, Stop,
-    objects::{Headed, Ident, Kind, Mode, Objects, Oid},
+    objects::{Headed, Ident, Kind, Mode, Objects, Oid, out_of_order},
     trees::{self, Changes, Edits, File},
 };
 use crate::{
@@ -85,7 +85,11 @@ impl Edit<'_> {
 
     /// Whether a message or a name comes from the user.
     fn writes_text(&self) -> bool {
-        matches!(self, Self::Metadata(..) | Self::Split(..))
+        match self {
+            Self::Metadata(_, changes) => changes.message.is_some() || changes.author.is_some(),
+            Self::Split(..) => true,
+            Self::Drop(_) | Self::Move { .. } => false,
+        }
     }
 
     /// The commits whose content is chosen by the user, which cannot be merges.
@@ -158,8 +162,17 @@ pub(super) async fn run(
         })
         .await?;
     let mut parents = Vec::new();
+    let mut seen = HashSet::with_capacity(order.len());
     for oid in &order {
-        parents.extend(commits[oid].parents()?);
+        let own = commits[oid].parents()?;
+        if let Some(parent) = own
+            .iter()
+            .find(|id| commits.contains_key(*id) && !seen.contains(*id))
+        {
+            return Err(out_of_order(oid, parent).into());
+        }
+        parents.extend(own);
+        seen.insert(*oid);
     }
     if let Some(oid) = order.iter().find(|oid| shallow.contains(oid)) {
         return Err(Stop::Refused(RewriteRefusal::ShallowBoundary {
@@ -192,7 +205,7 @@ pub(super) async fn run(
     }
 
     // New names and messages are in UTF-8, so the rest of the commit must be too.
-    let is_ascii = committer.is_none_or(|committer| committer.name.is_ascii());
+    let is_ascii = committer.is_none_or(|committer| committer.to_bytes().is_ascii());
     let legacy: Vec<Oid> = order
         .iter()
         .filter(|oid| commits[*oid].legacy_encoding().is_some())
@@ -203,7 +216,7 @@ pub(super) async fn run(
         let commit = commit.ok_or_else(|| {
             GitError::new(
                 GitErrorKind::Unsupported,
-                format!("the encoding of commit {oid} is unknown"),
+                format!("commit {oid} cannot be converted from its encoding to UTF-8"),
             )
         })?;
         commits.insert(oid, commit);
@@ -289,7 +302,7 @@ impl Replay<'_> {
                 Some(new) => Arc::new(diff_trees(self.objects, tree, *new).await?),
                 None => self.carry(position, &old_parents).await?,
             };
-            if parents.len() < 2 && self.is_emptied(position, &changes).await? {
+            if parents.len() < 2 && self.is_emptied(position, &changes, parents.first()).await? {
                 self.rewritten.emptied.push(oid);
                 if emptied == EmptiedCommits::Drop {
                     self.places.insert(oid, Place { parents, changes });
@@ -402,7 +415,7 @@ impl Replay<'_> {
             {
                 committer = committer.or_else(|| Ident::parse(commit.get("committer")?));
                 if let Some(committer) = &mut committer {
-                    committer.date = date.to_bytes();
+                    committer.set_date(&date.to_bytes());
                 }
             }
             if let Some(committer) = committer {
@@ -469,11 +482,22 @@ impl Replay<'_> {
         Ok(result)
     }
 
-    /// Whether a commit that changed something has now the same tree as its only parent.
-    async fn is_emptied(&mut self, position: usize, changes: &Changes) -> Result<bool> {
+    /// Whether a commit that changed something, or merged, has now the same tree as `remaining`, its
+    /// only parent.
+    async fn is_emptied(
+        &mut self,
+        position: usize,
+        changes: &Changes,
+        remaining: Option<&Parent>,
+    ) -> Result<bool> {
         let oid = self.order[position];
         let parents = self.commits[&oid].parents()?;
-        let Some(parent) = parents.first() else {
+        // Not the first of a merge if that one is gone.
+        let found = parents
+            .iter()
+            .find(|parent| self.place(parent).parents.first() == remaining)
+            .copied();
+        let Some(parent) = &found else {
             // Only the oldest commit can be a root.
             let empty = self.objects.empty_tree()?;
             let tree = self.tree(&oid)?;
@@ -484,7 +508,7 @@ impl Replay<'_> {
             return Ok(tree == empty);
         };
         let moved = self.place(parent).changes;
-        if moved.is_empty() && changes.is_empty() {
+        if moved.is_empty() && changes.is_empty() && parents.len() == 1 {
             return Ok(false);
         }
         self.load_diffs(position).await?;
@@ -789,7 +813,7 @@ async fn diff_many(objects: &Objects, pairs: &[(Oid, Oid)]) -> Result<Vec<Change
     Ok(all)
 }
 
-async fn diff_trees(objects: &Objects, old: Oid, new: Oid) -> Result<Changes> {
+pub(super) async fn diff_trees(objects: &Objects, old: Oid, new: Oid) -> Result<Changes> {
     if old == new {
         return Ok(Changes::new());
     }
@@ -925,7 +949,8 @@ impl Selected {
     }
 }
 
-/// Converts commits written in another encoding. `None` for those that cannot be converted.
+/// Converts commits written in another encoding. `None` for those that cannot be converted, such as
+/// those whose message contains NUL: git stops there.
 pub(super) async fn to_utf8(
     objects: &Objects,
     oids: &[Oid],
@@ -951,6 +976,8 @@ pub(super) async fn to_utf8(
     for record in fields.as_chunks::<6>().0 {
         let oid = Oid::parse(record[0].trim_ascii_start())?;
         let mut commit = commits[&oid].clone();
+        let has_nul = |body: &Vec<u8>| body.contains(&0);
+        let mut is_complete = !commit.body.as_ref().is_some_and(has_nul);
         for (header, name, email) in [
             ("author", record[1], record[2]),
             ("committer", record[3], record[4]),
@@ -958,7 +985,12 @@ pub(super) async fn to_utf8(
             let Some(mut ident) = commit.get(header).and_then(Ident::parse) else {
                 continue;
             };
-            ident.name = name.to_vec();
+            if ident.email.contains(&b'<') {
+                // Damaged: git only sees a part of it.
+                is_complete &= ident.to_bytes().is_ascii();
+                continue;
+            }
+            ident.set_name(name);
             ident.email = email.to_vec();
             commit.set(header, &ident.to_bytes());
         }
@@ -967,7 +999,7 @@ pub(super) async fn to_utf8(
         let is_utf8 = record[1..]
             .iter()
             .all(|field| std::str::from_utf8(field).is_ok());
-        converted.push((oid, is_utf8.then_some(commit)));
+        converted.push((oid, (is_complete && is_utf8).then_some(commit)));
     }
     if converted.len() != oids.len() {
         return Err(GitError::parse("the commits", "some are missing"));
@@ -1023,18 +1055,18 @@ fn with_metadata(commit: &Headed, changes: &CommitMetadata) -> Result<Headed> {
             if name.trim().is_empty() {
                 return Err(GitError::invalid("the name of the author is empty"));
             }
-            author.name = name.trim().as_bytes().to_vec();
+            author.set_name(name.trim().as_bytes());
             author.email = email.trim().as_bytes().to_vec();
         }
         if let Some(date) = changes.author_date {
-            author.date = date.to_bytes();
+            author.set_date(&date.to_bytes());
         }
         new.set("author", &author.to_bytes());
     }
     if let Some(date) = changes.committer_date
         && let Some(mut committer) = commit.get("committer").and_then(Ident::parse)
     {
-        committer.date = date.to_bytes();
+        committer.set_date(&date.to_bytes());
         new.set("committer", &committer.to_bytes());
     }
     Ok(new)

@@ -50,6 +50,16 @@ async fn scopes_after(app: &App, change: impl FnOnce()) -> Vec<Scope> {
     scopes
 }
 
+/// The page reads the repository as soon as it is open, while the watches are being set.
+#[tokio::test(flavor = "multi_thread")]
+async fn changes_while_opening() {
+    let app = App::new().await;
+    let (repo, id) = app.repo("r").await;
+    app.state.open(&id).await.unwrap();
+    repo.write("a.txt", "changed at once\n");
+    expect(&app, &id, Scope::Status).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn changes_from_outside() {
     let app = App::new().await;

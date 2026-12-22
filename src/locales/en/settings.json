@@ -48,5 +48,48 @@
     "label": "Tips",
     "help": "Show again the tips you have closed. They appear in Guided mode.",
     "reset": "Show tips again"
+  },
+  "git": {
+    "label": "Git",
+    "program": "Git program",
+    "path": "Location",
+    "used": "In use: git {{version}}, {{path}}",
+    "automatic": "Found automatically",
+    "apply": "Apply"
+  },
+  "fetch": {
+    "label": "Automatic fetch",
+    "help": "Looks for new commits on the remotes. Your files and branches do not change.",
+    "automatic": "Fetch open repositories regularly",
+    "interval": "Every",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "prune": "Forget remote branches that were deleted",
+    "pruneHelp": "Your local branches are kept."
+  },
+  "credentials": {
+    "label": "Saved sign-ins",
+    "help": "Kept in the keyring of your system. Only the names are shown here.",
+    "none": "Nothing is saved.",
+    "forget": "Forget",
+    "username": "User name",
+    "password": "Password",
+    "passphrase": "SSH key"
+  },
+  "tools": {
+    "label": "Programs",
+    "editor": "Text editor",
+    "editorHelp": "Opens a file or the whole project, from “Open in the editor”.",
+    "terminal": "Terminal",
+    "terminalHelp": "Opens in the folder of the project.",
+    "automatic": "Automatic ({{name}})",
+    "noneFound": "Automatic (none was found)",
+    "systemTerminal": "Automatic (the one of the system)",
+    "other": "Another program…",
+    "program": "Program",
+    "programHelp": "Its name if it can be run from a terminal, or its full path.",
+    "arguments": "Arguments",
+    "argumentsHelp": "{{path}} stands for the file or folder to open. Without it, it comes last.",
+    "openQuote": "A quote is not closed."
   }
 }

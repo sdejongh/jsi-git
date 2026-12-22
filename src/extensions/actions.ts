@@ -1,10 +1,10 @@
 import i18n from "i18next";
 import { resolveViewId } from "@/app/nav/views";
-import { retireUndo, toast } from "@/components/Toast";
+import { toast } from "@/components/Toast";
 import { describeError, type GitError, normalizeError } from "@/ipc/errors";
-import { redoLast, undoLast } from "@/ipc/operation";
-import { appKey, invalidateRepo, queryClient } from "@/ipc/queries";
-import type { RepoId, Registry as RepoRegistry, RepoSummary, Scope } from "@/ipc/types";
+import { invalidateRepo } from "@/ipc/queries";
+import { getRepository } from "@/ipc/repo";
+import type { RepoId, Scope } from "@/ipc/types";
 import { useOperations } from "@/stores/operations";
 import { useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
@@ -14,15 +14,10 @@ import type { AppContext, CommandContribution, RepoContext } from "./types";
 
 /* These functions work anywhere, in React or not. They act on the active tab unless told otherwise. */
 
-function findRepo(repoId: RepoId | null): RepoSummary | null {
-  const registry = queryClient.getQueryData<RepoRegistry>(appKey("registry"));
-  return registry?.repos.find((repo) => repo.id === repoId) ?? null;
-}
-
 export function getAppContext(): AppContext {
   const { activeTab, repos } = useWorkspace.getState();
   const { mode } = useSettings.getState();
-  const repo = findRepo(activeTab);
+  const repo = getRepository(activeTab);
   return { repo, mode, viewId: repo ? resolveViewId(repos[repo.id]?.viewId ?? null, mode) : null };
 }
 
@@ -36,6 +31,12 @@ export function navigate(
   const workspace = useWorkspace.getState();
   workspace.openTab(repoId);
   workspace.setView(repoId, viewId, params);
+}
+
+/** Shows the files in conflict, in the view that resolves them when there is one. */
+export function showConflicts(repoId: RepoId): void {
+  const id = "conflicts";
+  navigate(getRegistry().views.some((view) => view.id === id) ? id : "changes", {}, repoId);
 }
 
 function isAvailable(command: CommandContribution, ctx: AppContext): boolean {
@@ -62,7 +63,7 @@ export async function executeCommand(command: CommandContribution, ctx = getAppC
 export async function runCommand(id: string, repoId?: RepoId): Promise<void> {
   const command = getRegistry().commands.find((item) => item.id === id);
   const ctx = getAppContext();
-  if (command) await executeCommand(command, repoId ? { ...ctx, repo: findRepo(repoId) } : ctx);
+  if (command) await executeCommand(command, repoId ? { ...ctx, repo: getRepository(repoId) } : ctx);
 }
 
 export function hasCommand(id: string): boolean {
@@ -81,9 +82,9 @@ export async function guard(repoId: RepoId | null, run: () => unknown): Promise<
 /** Shows an error in plain language, with the fix a feature offers for it, or else its details. */
 export function reportError(cause: unknown, repoId: RepoId | null = null): void {
   const error = normalizeError(cause);
-  if (error.kind === "Cancelled") return;
+  if (error.kind === "cancelled") return;
   const { title, help } = describeError(error);
-  const repo = findRepo(repoId);
+  const repo = getRepository(repoId);
   const ctx = repo ? ({ ...getAppContext(), repo } satisfies RepoContext) : null;
   const fix = ctx
     ? getRegistry().errorFixes.find((item) => item.kind === error.kind && (item.when?.(error, ctx) ?? true))
@@ -91,13 +92,13 @@ export function reportError(cause: unknown, repoId: RepoId | null = null): void 
   toast({
     tone: "danger",
     title,
-    description: error.kind === "Unknown" ? error.detail : help,
+    description: error.kind === "unknown" ? error.detail : help,
     action:
       fix && ctx
         ? { label: i18n.t(fix.title), onSelect: () => void guard(repoId, () => fix.run(error, ctx)) }
         : {
             label: i18n.t("components:showDetails"),
-            onSelect: () => useUi.getState().set({ activityOpen: true }),
+            onSelect: () => useUi.getState().showOperations(),
           },
   });
 }
@@ -114,6 +115,8 @@ export interface RunOptions<T> {
   success?: string | ((result: T) => string);
   /** The backend took a restore point: the success message offers Undo. */
   undoable?: boolean;
+  /** It makes a commit: the message stops offering Undo once the branch is pushed. */
+  untilPushed?: boolean;
   /** For an error explained next to the control that caused it. Return true to not report it again. */
   onError?: (error: GitError) => boolean;
   /** Scopes to refresh at once, without waiting for the watcher. */
@@ -125,7 +128,17 @@ export interface RunOptions<T> {
  * success with Undo, and explains errors. Resolves with undefined when it failed or was cancelled.
  */
 export async function runOperation<T>(options: RunOptions<T>): Promise<T | undefined> {
-  const { repoId, title, command, run, success, undoable, onError, refresh = ["status", "refs"] } = options;
+  const {
+    repoId,
+    title,
+    command,
+    run,
+    success,
+    undoable,
+    untilPushed,
+    onError,
+    refresh = ["status", "refs"],
+  } = options;
   const opId = crypto.randomUUID();
   const { start, finish } = useOperations.getState();
   start({ opId, repoId, title, command: command ?? null });
@@ -137,39 +150,17 @@ export async function runOperation<T>(options: RunOptions<T>): Promise<T | undef
       toast({
         tone: "success",
         title: typeof success === "function" ? success(result) : success,
-        onUndo: undoable && repoId ? () => void undoOperation(repoId) : undefined,
+        onUndo:
+          undoable && repoId ? () => void import("./undo").then((it) => it.undoOperation(repoId)) : undefined,
+        untilPushed: untilPushed && repoId ? repoId : undefined,
       });
     }
     return result;
   } catch (cause) {
     const error: GitError = normalizeError(cause);
-    finish(opId, error.kind === "Cancelled" ? "cancelled" : "failed", error);
+    finish(opId, error.kind === "cancelled" ? "cancelled" : "failed", error);
     if (repoId) invalidateRepo(repoId, refresh);
     if (!onError?.(error)) reportError(error, repoId);
     return undefined;
   }
-}
-
-const everything: Scope[] = ["status", "refs", "stash", "operation"];
-
-export function undoOperation(repoId: RepoId): Promise<void> {
-  retireUndo();
-  return runOperation({
-    repoId,
-    title: i18n.t("shell:undo.running"),
-    run: () => undoLast(repoId),
-    success: i18n.t("shell:undo.done"),
-    refresh: everything,
-  });
-}
-
-export function redoOperation(repoId: RepoId): Promise<void> {
-  retireUndo();
-  return runOperation({
-    repoId,
-    title: i18n.t("shell:undo.redoing"),
-    run: () => redoLast(repoId),
-    success: i18n.t("shell:undo.redone"),
-    refresh: everything,
-  });
 }

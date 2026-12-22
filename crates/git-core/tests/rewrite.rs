@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    fs,
     sync::{Arc, Mutex},
 };
 
@@ -699,7 +700,7 @@ async fn files_and_directories_that_swap_names() {
     let target = repo.commit_file("other/a", "1\n", "to drop");
     repo.delete("x");
     repo.commit_file("x/y/z", "nested\n", "x becomes a directory");
-    std::fs::remove_dir_all(repo.path().join("other")).unwrap();
+    fs::remove_dir_all(repo.path().join("other")).unwrap();
     let conflict = repo.commit_file("other", "file now\n", "other becomes a file");
     assert!(
         matches!(
@@ -1089,6 +1090,40 @@ async fn local_changes_in_the_way() {
     assert_eq!(repo.read("a"), b"1\n");
 }
 
+/// Git compares times in seconds: only the date of the index tells that such a file can have changed.
+#[tokio::test]
+async fn local_changes_within_a_second_are_in_the_way() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.run(&["config", "core.checkStat", "minimal"]);
+    repo.run(&["config", "core.trustCtime", "false"]);
+    repo.commit_file("a", "1", "root");
+    let target = repo.commit_file("a", "2", "to drop");
+    let second = std::time::SystemTime::now() - std::time::Duration::from_secs(100);
+    let set_time = |name: &str| {
+        let file = fs::File::options().write(true).open(repo.path().join(name));
+        file.unwrap().set_modified(second).unwrap();
+    };
+    set_time("a");
+    repo.run(&["update-index", "--refresh"]);
+    repo.write("a", "3");
+    set_time("a");
+    set_time(".git/index");
+    // Not `refused`: its `git status` would mark the file as modified in the index.
+    let git = repo.git().await;
+    let result = plan(&git, &drop_commit(&target), &RewriteOptions::default()).await;
+    assert!(
+        matches!(
+            result,
+            Ok(PlanResult::Refused {
+                reason: RewriteRefusal::DirtyWorktree { .. }
+            })
+        ),
+        "{result:?}"
+    );
+    assert_eq!(repo.read("a"), b"3");
+}
+
 #[tokio::test]
 async fn linked_worktrees_follow() {
     let sandbox = Sandbox::new();
@@ -1101,7 +1136,7 @@ async fn linked_worktrees_follow() {
     repo.run(&["worktree", "add", "--quiet", "-b", "gone", "../gone"]);
     let linked = sandbox.at(sandbox.path().join("linked é"));
     let detached = sandbox.at(sandbox.path().join("detached"));
-    std::fs::remove_dir_all(sandbox.path().join("gone")).unwrap();
+    fs::remove_dir_all(sandbox.path().join("gone")).unwrap();
     linked.write("c", "local\n");
     linked.write("b", "in the way\n");
 
@@ -1849,4 +1884,602 @@ async fn operations_can_be_cancelled_and_spawned() {
     };
     let error = is_send(plan(&git, &rewrite, &options)).await.unwrap_err();
     assert_eq!(error.kind, GitErrorKind::Cancelled);
+}
+
+/// Stores a commit as it is, with a date that git would not choose.
+fn raw_commit(repo: &TestRepo, tree: &str, parents: &[&str], time: u64, rest: &[u8]) -> String {
+    let mut data = format!("tree {tree}\n");
+    for parent in parents {
+        data.push_str(&format!("parent {parent}\n"));
+    }
+    data.push_str(&format!(
+        "author A <a@b> {time} +0000\ncommitter A <a@b> {time} +0000\n"
+    ));
+    let data = [data.as_bytes(), rest].concat();
+    let options = [
+        "hash-object",
+        "-t",
+        "commit",
+        "-w",
+        "--stdin",
+        "--literally",
+    ];
+    repo.run_with_stdin(&options, &data).trim().to_owned()
+}
+
+#[tokio::test]
+async fn a_wrong_commit_graph_does_not_cut_the_history() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "a");
+    let without = tree(&repo, "main");
+    repo.commit_file("b", "1", "b");
+    let with = tree(&repo, "main");
+    // Git writes a wrong graph for a commit much older than its parent, then lists it first.
+    let mut tip = raw_commit(&repo, &without, &[], 1_700_000_000, b"\nroot\n");
+    for (time, tree) in [
+        (8_589_934_592, &without),
+        (1_700_000_000, &without),
+        (1, &with),
+        (1_700_000_000, &with),
+    ] {
+        tip = raw_commit(&repo, tree, &[&tip], time, b"\nnext\n");
+        if time > 1_700_000_000 {
+            repo.run(&["branch", "future", &tip]);
+        }
+    }
+    repo.run(&["reset", "--quiet", "--hard", &tip]);
+    repo.run(&["commit-graph", "write", "--reachable"]);
+    let options = RewriteOptions {
+        emptied: Some(EmptiedCommits::Keep),
+        ..RewriteOptions::default()
+    };
+    let filter = remove(&["b"]);
+    let count = |revision: &str| {
+        let log = repo.run(&["-c", "core.commitGraph=false", "rev-list", revision]);
+        log.lines().count()
+    };
+    let git = repo.git().await;
+    // Not with the usual helpers: `git fsck` complains about the graph.
+    for (rewrite, expected) in [
+        (Rewrite::FilterHistory { filter }, 2),
+        (reword("main~3", "far in the future"), 4),
+    ] {
+        assert_eq!(count("main"), 5);
+        let plan = planned(&repo, &rewrite, &options).await;
+        assert_eq!(plan.commits, expected);
+        let result = execute(&git, &rewrite, &options, &plan).await.unwrap();
+        assert!(matches!(result, RewriteResult::Done { .. }));
+        assert_eq!(count("main"), 5);
+    }
+}
+
+#[tokio::test]
+async fn grafts_do_not_cut_the_history() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    let grafted = repo.commit_file("b", "1", "grafted");
+    let last = repo.commit_file("c", "1", "last");
+    repo.write(".git/info/grafts", format!("{grafted}\n"));
+    let log = |revision: &str| repo.run(&["cat-file", "-p", revision]);
+    let outcome = filtered(&repo, remove(&["c"])).await;
+    assert_eq!(map(&outcome), HashMap::from([(last, vec![])]));
+    assert_eq!(repo.rev("main"), grafted);
+    rewritten(&repo, &reword("main", "new message")).await;
+    assert!(log("main").contains(&format!("parent {root}")));
+}
+
+/// A commit that no ref designates, or contains.
+#[tokio::test]
+async fn detached_heads_are_rewritten_with_their_files() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    repo.commit_file("a", "1", "in a branch");
+    repo.commit_file("b", "1", "tip");
+    repo.run(&["worktree", "add", "--quiet", "--detach", "../linked"]);
+    repo.run(&["checkout", "--quiet", "--detach", "main~1"]);
+    let linked = sandbox.at(sandbox.path().join("linked"));
+    let alone = linked.commit_file("c", "1", "in no branch");
+
+    let outcome = filtered(&repo, remove(&["secret"])).await;
+    assert!(map(&outcome).contains_key(&alone));
+    assert_eq!(files(&repo, "HEAD"), ["a"]);
+    assert_eq!(files(&linked, "HEAD"), ["a", "b", "c"]);
+    for worktree in [&repo, &linked] {
+        assert!(!worktree.exists("secret"));
+        assert_eq!(status(worktree), "");
+    }
+
+    repo.run(&["update-ref", "--no-deref", "HEAD", &alone]);
+    let impact = purge_impact(&repo.git().await, &[rev(&alone)]).await;
+    assert_eq!(impact.unwrap().kept_by, ["HEAD"]);
+}
+
+#[tokio::test]
+async fn extracting_a_directory_that_is_removed_leaves_nothing() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a/b/file", "1", "one");
+    for remove in ["a", "a/b", "a/b/"] {
+        let filter = HistoryFilter {
+            remove_paths: vec![PathPattern::Path { path: path(remove) }],
+            directory: Some(DirectoryChange::Extract { path: path("a/b") }),
+            ..HistoryFilter::default()
+        };
+        let rewrite = Rewrite::FilterHistory { filter };
+        assert_eq!(
+            refused(&repo, &rewrite, &RewriteOptions::default()).await,
+            RewriteRefusal::NothingLeft {
+                name: "refs/heads/main".to_owned()
+            }
+        );
+    }
+}
+
+#[tokio::test]
+async fn messages_in_a_legacy_encoding_are_not_cut_at_a_nul() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "root");
+    let rest = b"encoding ISO-8859-1\n\ncaf\xe9 \0 hunter2\n";
+    let tip = raw_commit(&repo, &tree(&repo, "main"), &[&repo.rev("main")], 1, rest);
+    repo.run(&["reset", "--quiet", "--hard", &tip]);
+    let mut filter = replace("hunter2");
+    filter.identities = vec![IdentityChange {
+        email: Some("a@b".to_owned()),
+        new_name: Some("B".to_owned()),
+        ..IdentityChange::default()
+    }];
+    let rewrite = Rewrite::FilterHistory { filter };
+    // Not with the usual helper: `git fsck` complains about the NUL.
+    let plan = planned(&repo, &rewrite, &RewriteOptions::default()).await;
+    let git = repo.git().await;
+    let result = execute(&git, &rewrite, &RewriteOptions::default(), &plan).await;
+    assert!(matches!(result, Ok(RewriteResult::Done { .. })));
+    let commit = raw(&repo, "main");
+    assert!(commit.contains("\0 ***REMOVED***\n"), "{commit:?}");
+    assert!(commit.contains("author B <a@b>"), "{commit:?}");
+    let error = plan_error(&repo, &reword("main", "new"), &RewriteOptions::default()).await;
+    assert_eq!(error, GitErrorKind::Unsupported);
+}
+
+#[tokio::test]
+async fn files_no_longer_tracked_are_in_the_way() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    repo.commit_file("b", "1", "two");
+    // Its content is only in the worktree from now on.
+    repo.run(&["rm", "--quiet", "--cached", "b"]);
+    repo.write("b", "local");
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["b"]),
+    };
+    let reason = refused(&repo, &rewrite, &RewriteOptions::default()).await;
+    assert!(
+        matches!(reason, RewriteRefusal::DirtyWorktree { .. }),
+        "{reason:?}"
+    );
+}
+
+#[tokio::test]
+async fn only_what_is_asked_changes_in_unusual_commits() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "root");
+    // In another encoding, by people without a name.
+    let data = format!(
+        "tree {}\nauthor <a@b> 1 +0000\ncommitter  <> 2 +0000\n",
+        tree(&repo, "main")
+    );
+    let data = [data.as_bytes(), b"encoding ISO-8859-1\n\ncaf\xe9\n"].concat();
+    let options = [
+        "hash-object",
+        "-t",
+        "commit",
+        "-w",
+        "--stdin",
+        "--literally",
+    ];
+    let tip = repo.run_with_stdin(&options, &data);
+    repo.run(&["reset", "--quiet", "--hard", tip.trim()]);
+    let options = RewriteOptions {
+        keep_committer: true,
+        ..RewriteOptions::default()
+    };
+    let git = repo.git().await;
+    let mut commit = data.escape_ascii().to_string();
+    for (changes, old, new) in [
+        (
+            CommitMetadata {
+                author_date: Some(CommitDate {
+                    time: 5,
+                    utc_offset: 60,
+                }),
+                ..CommitMetadata::default()
+            },
+            "<a@b> 1 +0000",
+            "<a@b> 5 +0100",
+        ),
+        (
+            CommitMetadata {
+                committer_date: Some(CommitDate {
+                    time: 6,
+                    utc_offset: 0,
+                }),
+                ..CommitMetadata::default()
+            },
+            "<> 2 +0000",
+            "<> 6 +0000",
+        ),
+    ] {
+        let rewrite = Rewrite::EditCommit {
+            commit: rev("main"),
+            changes,
+        };
+        let plan = planned(&repo, &rewrite, &options).await;
+        execute(&git, &rewrite, &options, &plan).await.unwrap();
+        commit = commit.replace(old, new);
+        // The id depends on every byte.
+        let expected = commit.replace("\\n", "\n").replace("\\xe9", "\u{fffd}");
+        assert_eq!(raw(&repo, "main"), expected);
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn symbolic_links_to_nothing_are_removed() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    std::os::unix::fs::symlink("hunter2", repo.path().join("link")).unwrap();
+    repo.commit_file("a", "1", "one");
+    let mut filter = replace("hunter2");
+    filter.replace_text[0].replace = Some(Secret::new(""));
+    // Git cannot create a link without target.
+    filtered(&repo, filter).await;
+    assert_eq!(files(&repo, "main"), ["a"]);
+    assert_eq!(status(&repo), "");
+}
+
+#[tokio::test]
+async fn commits_that_other_tools_wrote_badly_are_left_alone() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    let blob = repo.rev("main:a");
+    let raw_blob: Vec<u8> = (0..20)
+        .map(|index| u8::from_str_radix(&blob[index * 2..][..2], 16).unwrap())
+        .collect();
+    // Not in order.
+    let entries: Vec<u8> = ["b", "a"]
+        .iter()
+        .flat_map(|name| [b"100644 ", name.as_bytes(), b"\0", &raw_blob].concat())
+        .collect();
+    let options = ["hash-object", "-t", "tree", "-w", "--stdin", "--literally"];
+    let unordered = repo.run_with_stdin(&options, &entries);
+    // And the same parent twice.
+    let odd = raw_commit(&repo, unordered.trim(), &[&root, &root], 1, b"\nodd\n");
+    repo.run(&["update-ref", "refs/heads/odd", &odd]);
+    let tip = repo.commit_file("secret", "hunter2", "leak");
+
+    let mut filter = remove(&["secret"]);
+    filter.remove_larger_than = Some(1000);
+    let rewrite = Rewrite::FilterHistory { filter };
+    let options = RewriteOptions::default();
+    let plan = planned(&repo, &rewrite, &options).await;
+    let refs: Vec<_> = plan
+        .refs
+        .iter()
+        .map(|reference| &reference.name[..])
+        .collect();
+    assert_eq!((plan.commits, refs), (1, vec!["refs/heads/main"]));
+    assert_eq!(plan.refs[0].old, tip);
+}
+
+#[tokio::test]
+async fn text_to_replace_is_found_in_utf_16_files() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let text = |text: &str| -> Vec<u8> { text.encode_utf16().flat_map(u16::to_le_bytes).collect() };
+    repo.write("other.reg", text("\u{feff}nothing"));
+    repo.commit_file("password.reg", text("\u{feff}hunter2"), "one");
+    repo.commit_file("a", "hunter2", "two");
+    let rewrite = Rewrite::FilterHistory {
+        filter: replace("hunter2"),
+    };
+    let plan = planned(&repo, &rewrite, &RewriteOptions::default()).await;
+    assert_eq!(plan.skipped_paths, [path("password.reg")]);
+}
+
+#[tokio::test]
+async fn tags_of_files_are_announced_because_they_are_not_filtered() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    repo.commit_file("secret", "hunter2", "two");
+    repo.run(&["tag", "file", "main:secret"]);
+    repo.run(&["tag", "-a", "-m", "all", "directory", "main^{tree}"]);
+    let options = RewriteOptions::default();
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &options).await;
+    assert_eq!(
+        plan.retained_refs,
+        ["refs/tags/directory", "refs/tags/file"]
+    );
+    let plan = planned(&repo, &reword("main", "new"), &options).await;
+    assert!(plan.retained_refs.is_empty());
+}
+
+#[tokio::test]
+async fn a_merge_that_loses_its_first_parent_is_compared_with_the_other() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    let side = repo.commit_file("b", "1", "side");
+    // Merged without its changes.
+    let merge = raw_commit(&repo, &tree(&repo, &root), &[&root, &side], 1, b"\nmerge\n");
+    repo.run(&["reset", "--quiet", "--hard", &merge]);
+    let options = RewriteOptions {
+        emptied: Some(EmptiedCommits::Drop),
+        ..RewriteOptions::default()
+    };
+    let rewrite = Rewrite::DropCommit { commit: rev(&root) };
+    let outcome = rewrite_with(&repo, &rewrite, &options).await;
+    assert_eq!(outcome.commits.len(), 3);
+    assert!(files(&repo, "main").is_empty());
+    assert_eq!(files(&repo, "main~1"), ["b"]);
+}
+
+/// Git would replace them, and a restore point does not contain them.
+#[tokio::test]
+async fn ignored_files_are_not_overwritten() {
+    for (new, local) in [
+        (".env", ".env"),
+        ("local/file", "local"),
+        ("local", "local/file"),
+    ] {
+        let sandbox = Sandbox::new();
+        let repo = sandbox.repo("repo");
+        repo.commit_file(new, "old", "one");
+        repo.run(&["rm", "--quiet", "--", new]);
+        let ignoring = repo.commit_file(".gitignore", ".env\nlocal\n", "ignore it instead");
+        repo.write(local, "the only copy");
+        let rewrite = Rewrite::DropCommit {
+            commit: rev(&ignoring),
+        };
+        let reason = refused(&repo, &rewrite, &RewriteOptions::default()).await;
+        assert!(
+            matches!(&reason, RewriteRefusal::DirtyWorktree { detail, .. } if detail.contains(local)),
+            "{reason:?}"
+        );
+        // Others are not concerned.
+        fs::remove_file(repo.path().join(local)).unwrap();
+        let _ = fs::remove_dir(repo.path().join("local"));
+        repo.write("dir/.env", "the only copy");
+        rewritten(&repo, &rewrite).await;
+        assert_eq!(repo.read(new), b"old");
+        assert_eq!(repo.read("dir/.env"), b"the only copy");
+    }
+}
+
+#[tokio::test]
+async fn branches_of_other_worktrees_are_not_deleted() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    // Only the first one can be deleted.
+    repo.run(&["branch", "gone"]);
+    repo.run(&["branch", "used"]);
+    repo.commit_file("a", "1", "tip");
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &RewriteOptions::default()).await;
+    assert_eq!(plan.refs.iter().filter(|r| r.new.is_none()).count(), 2);
+    repo.run(&["worktree", "add", "--quiet", "../linked", "used"]);
+    assert_eq!(
+        refused(&repo, &rewrite, &RewriteOptions::default()).await,
+        RewriteRefusal::NothingLeft {
+            name: "refs/heads/used".to_owned()
+        }
+    );
+}
+
+/// Git says that it moves them with the other refs, but does not.
+#[tokio::test]
+async fn detached_worktrees_are_rewritten_with_reftable() {
+    let sandbox = Sandbox::new();
+    // Since git 2.45.
+    let help = sandbox.at(sandbox.path()).try_run(&["init", "-h"]);
+    if ![help.stdout, help.stderr].concat().contains("--ref-format") {
+        return;
+    }
+    let repo = sandbox.init("repo", &["--ref-format=reftable"]);
+    repo.commit_file("secret", "1", "leak");
+    let old = repo.commit_file("a", "1", "tip");
+    for name in ["../one", "../two"] {
+        repo.run(&["worktree", "add", "--quiet", "--detach", name]);
+    }
+    let two = sandbox.at(sandbox.path().join("two"));
+    let lock = two.run(&[
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-path",
+        "index.lock",
+    ]);
+    fs::write(lock.trim_end(), "").unwrap();
+
+    // Everything goes back if the last one cannot follow.
+    let options = RewriteOptions::default();
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &options).await;
+    let git = repo.git().await;
+    let error = execute(&git, &rewrite, &options, &plan).await.unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::LockHeld);
+    let all = ["one", "two", "repo"].map(|name| sandbox.at(sandbox.path().join(name)));
+    for worktree in &all {
+        assert_eq!(worktree.rev("HEAD"), old);
+        assert!(worktree.exists("secret"));
+    }
+
+    fs::remove_file(lock.trim_end()).unwrap();
+    filtered(&repo, remove(&["secret"])).await;
+    for worktree in &all {
+        assert_eq!(worktree.rev("HEAD"), repo.rev("main"));
+        assert!(!worktree.exists("secret"));
+        assert_eq!(status(worktree), "");
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_hook_that_refuses_changes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    repo.commit_file("a", "1", "tip");
+    repo.run(&["branch", "other"]);
+    let before = repo.run(&["for-each-ref"]);
+    let options = RewriteOptions::default();
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &options).await;
+    let hook = repo.path().join(".git/hooks/reference-transaction");
+    fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    fs::write(&hook, "#!/bin/sh\ntest \"$1\" != prepared\n").unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    let git = repo.git().await;
+    let result = execute(&git, &rewrite, &options, &plan).await;
+    assert!(result.is_err(), "{result:?}");
+    assert_eq!(repo.run(&["for-each-ref"]), before);
+    assert!(repo.exists("secret"));
+    assert_eq!(status(&repo), "");
+}
+
+#[tokio::test]
+async fn refs_with_hostile_names() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    let tip = repo.commit_file("a", "1", "tip");
+    let names = [
+        "refs/heads/-d",
+        "refs/heads/--stdin",
+        "refs/heads/HEAD",
+        "refs/heads/$(touch>owned)",
+        "refs/heads/a'b;c&d",
+        "refs/tags/main",
+        "refs/tags/refs/heads/main",
+        "refs/heads/refs/tags/main",
+    ];
+    for name in names {
+        repo.run(&["update-ref", name, &tip]);
+    }
+    repo.run(&["update-ref", &format!("refs/heads/{tip}"), "main~1"]);
+    filtered(&repo, remove(&["a"])).await;
+    let new = repo.rev("refs/heads/main");
+    assert_eq!(files(&repo, "refs/heads/main"), ["secret"]);
+    for name in names {
+        assert_eq!(repo.rev(name), new, "{name}");
+    }
+}
+
+/// Files that are not there are only a problem if they must be read.
+#[tokio::test]
+async fn missing_objects_stop_the_rewrite() {
+    let sandbox = Sandbox::new();
+    let origin = sandbox.repo("origin");
+    origin.commit_file("a", "hunter2", "one");
+    origin.commit_file("a", "2", "two");
+    origin.commit_file("b", "1", "three");
+    origin.run(&["config", "uploadpack.allowFilter", "true"]);
+    let url = format!("file://{}", origin.path().display());
+    let parent = sandbox.at(sandbox.path());
+    parent.run(&["clone", "--quiet", "--filter=blob:none", &url, "clone"]);
+    let clone = sandbox.at(sandbox.path().join("clone"));
+    fs::rename(origin.path(), sandbox.path().join("moved")).unwrap();
+
+    let options = RewriteOptions::default();
+    let before = clone.run(&["for-each-ref"]);
+    let rewrite = Rewrite::FilterHistory {
+        filter: replace("hunter2"),
+    };
+    let result = git_core::rewrite::plan(&clone.git().await, &rewrite, &options).await;
+    assert!(result.is_err(), "{result:?}");
+    assert_eq!(clone.run(&["for-each-ref"]), before);
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["b"]),
+    };
+    let plan = planned(&clone, &rewrite, &options).await;
+    let git = clone.git().await;
+    execute(&git, &rewrite, &options, &plan).await.unwrap();
+    assert_eq!(files(&clone, "main"), ["a"]);
+    assert_eq!(status(&clone), "");
+}
+
+/// As when another program keeps a file open on Windows.
+#[cfg(unix)]
+#[tokio::test]
+async fn files_go_back_when_one_of_them_cannot_change() {
+    use std::os::unix::fs::PermissionsExt;
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.write("a", "hunter2");
+    repo.write("locked/b", "hunter2");
+    repo.write("dir/old", "1");
+    repo.commit_file("locked/old", "1", "one");
+    repo.run(&["rm", "--quiet", "dir/old", "locked/old"]);
+    repo.commit_file("z", "hunter2", "remove two files");
+    repo.write("local", "1");
+    let other = repo.path().join("../other");
+    repo.run(&["worktree", "add", "--quiet", "--detach", "../other"]);
+    let other = sandbox.at(other);
+    let before = repo.run(&["for-each-ref"]);
+    let locked = repo.path().join("locked");
+    let allow = |mode| fs::set_permissions(&locked, fs::Permissions::from_mode(mode)).unwrap();
+    for rewrite in [
+        Rewrite::FilterHistory {
+            filter: replace("hunter2"),
+        },
+        Rewrite::DropCommit {
+            commit: rev("main"),
+        },
+    ] {
+        let options = RewriteOptions::default();
+        let plan = planned(&repo, &rewrite, &options).await;
+        allow(0o555);
+        let git = repo.git().await;
+        let result = execute(&git, &rewrite, &options, &plan).await;
+        allow(0o755);
+        assert!(result.is_err(), "{result:?}");
+        assert_eq!(repo.run(&["for-each-ref"]), before);
+        assert_eq!(status(&repo), "?? local\n");
+        assert!(!repo.exists("dir"));
+        assert_eq!(status(&other), "");
+    }
+}
+
+#[tokio::test]
+async fn text_is_also_replaced_in_merged_tags() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    // The merge of a signed tag keeps it, message included.
+    let rest = format!(
+        "mergetag object {root}\n type commit\n tag v1\n tagger A <a@b> 1 +0000\n \n hunter2\n\nmerge\n"
+    );
+    let tip = raw_commit(&repo, &tree(&repo, "main"), &[&root], 1, rest.as_bytes());
+    repo.run(&["reset", "--quiet", "--hard", &tip]);
+    filtered(&repo, replace("hunter2")).await;
+    let commit = raw(&repo, "main");
+    assert!(!commit.contains("hunter2"), "{commit}");
+    assert!(commit.ends_with("\n\nmerge\n"), "{commit}");
 }

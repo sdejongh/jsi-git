@@ -1,6 +1,6 @@
 //! Preferences of the user.
 
-use std::sync::Mutex;
+use std::{collections::BTreeMap, sync::Mutex};
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
@@ -29,6 +29,37 @@ pub struct InterfaceSettings {
     pub theme: Theme,
     pub language: Language,
     pub reduce_motion: bool,
+    /// Whether the first screen was completed or skipped.
+    pub onboarded: bool,
+    pub sidebar_collapsed: SidebarCollapsed,
+    /// Tips the user closed for good.
+    pub dismissed_tips: Vec<String>,
+    /// Sections folded in the sidebar and in the lists.
+    pub collapsed_sections: Vec<String>,
+    /// Preferences of the views, by view. Only the UI knows what they mean. Setting this replaces
+    /// all of them.
+    #[ts(type = "Record<string, unknown>")]
+    pub views: BTreeMap<String, Value>,
+}
+
+/// Whether the sidebar is a narrow column of tiles, in each mode.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct SidebarCollapsed {
+    pub guided: bool,
+    pub compact: bool,
+    pub visual: bool,
+}
+
+impl Default for SidebarCollapsed {
+    fn default() -> Self {
+        Self {
+            guided: false,
+            compact: false,
+            visual: true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -292,6 +323,15 @@ mod tests {
             .update(json!({ "tools": { "terminal": null }, "fetch": { "prune": true } }))
             .unwrap();
         assert_eq!(settings.tools.terminal, None);
+        let settings = state
+            .update(json!({ "interface": {
+                "views": { "diff": { "wrap": true } },
+                "sidebarCollapsed": { "guided": true },
+                "dismissedTips": ["staging"],
+            } }))
+            .unwrap();
+        assert_eq!(settings.interface.views["diff"], json!({ "wrap": true }));
+        assert!(settings.interface.sidebar_collapsed.guided);
         assert_eq!(self::state(directory.path()).get(), settings);
     }
 

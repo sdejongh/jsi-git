@@ -4,17 +4,17 @@ import { call } from "./client";
 import { describeError, GitError, normalizeError } from "./errors";
 
 describe("normalizeError", () => {
-  it("reads the payload of the backend, in either letter case", () => {
+  it("reads the payload of the backend", () => {
     const error = normalizeError({
-      kind: "AuthFailed",
+      kind: "authFailed",
       message: "denied",
       command: "git fetch",
-      exit_code: 128,
+      exitCode: 128,
       stderr: "fatal: Authentication failed\n",
     });
     expect(error).toBeInstanceOf(GitError);
     expect(error).toMatchObject({
-      kind: "AuthFailed",
+      kind: "authFailed",
       exitCode: 128,
       detail: "fatal: Authentication failed",
     });
@@ -25,12 +25,12 @@ describe("normalizeError", () => {
     [new Error("boom"), "boom"],
     [undefined, "undefined"],
   ])("accepts %s", (input, message) => {
-    expect(normalizeError(input)).toMatchObject({ kind: "Unknown", message });
+    expect(normalizeError(input)).toMatchObject({ kind: "unknown", message });
   });
 
   it("describes an unknown kind as a general error", async () => {
     await prepare({ language: "fr" });
-    expect(describeError(new GitError({ kind: "Brand new", message: "x" })).title).toBe(
+    expect(describeError(new GitError({ kind: "brandNew" as "unknown", message: "x" })).title).toBe(
       "Git a signalé une erreur",
     );
   });

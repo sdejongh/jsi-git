@@ -35,7 +35,7 @@ import {
 import { ChangesBadge } from "./ChangesBadge";
 import { ChooseFile } from "./ChooseFile";
 import { type ChangeRow, movable } from "./entries";
-import { useChangesStore, viewId } from "./store";
+import { changesPreferences, useChangesStore, viewId } from "./store";
 import { WhyIgnoredDialog } from "./WhyIgnoredDialog";
 
 type FileTarget = Targets["file"];
@@ -48,7 +48,7 @@ const exists = (row: ChangeRow | undefined) => row !== undefined && row.kind !==
 const isTracked = (row: ChangeRow | undefined) =>
   exists(row) && row?.area !== "untracked" && row?.area !== "conflicted";
 const areNew = (target: FileTarget) =>
-  target.area === "unstaged" && target.files.every((file) => file.kind === "untracked");
+  target.area === "unstaged" && target.files.every((file) => file.kind === null);
 
 const showFilter = ({ repo }: RepoContext) => {
   const { filters, setFilter } = useChangesStore.getState();
@@ -136,8 +136,8 @@ export default defineFeature({
       view: viewId,
       when: (ctx) => ctx.viewId === viewId,
       run: () => {
-        const { layout, setLayout } = useChangesStore.getState();
-        setLayout(layout === "list" ? "tree" : "list");
+        const { layout } = changesPreferences.get();
+        changesPreferences.set({ layout: layout === "list" ? "tree" : "list" });
       },
     },
     {
@@ -241,8 +241,7 @@ export default defineFeature({
         order: 2,
         title: "changes:menu.hide",
         icon: EyeOff,
-        when: (target) =>
-          target.area === "unstaged" && !target.files.some((file) => file.kind === "untracked"),
+        when: (target) => target.area === "unstaged" && !target.files.some((file) => file.kind === null),
         run: (target) => hideChanges(target.repoId, fromTarget(target)),
       },
       {

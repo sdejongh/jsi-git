@@ -1,0 +1,96 @@
+{
+  "cancel": "Annuler",
+  "command": {
+    "rewordLast": "Changer le message du dernier commit",
+    "combineLast": "Combiner les deux derniers commits",
+    "autosquash": "Combiner les corrections en attente"
+  },
+  "menu": {
+    "reword": "Changer le message…",
+    "combineOne": "Combiner avec le commit précédent…",
+    "combine": "Combiner ces {{count}} commits…",
+    "autosquash": "Combiner les corrections en attente",
+    "move_one": "Déplacer dans l’historique…",
+    "move_many": "Déplacer ces {{count}} commits…",
+    "move_other": "Déplacer ces {{count}} commits…",
+    "moveAfter": "Déplacer juste après « {{subject}} »",
+    "edit": "S’arrêter ici pour modifier ses fichiers",
+    "drop_one": "Retirer de la branche",
+    "drop_many": "Retirer ces {{count}} commits de la branche",
+    "drop_other": "Retirer ces {{count}} commits de la branche"
+  },
+  "notInBranch": {
+    "title_one": "Ce commit n’est pas dans {{branch}}",
+    "title_many": "Ces commits ne sont pas tous dans {{branch}}",
+    "title_other": "Ces commits ne sont pas tous dans {{branch}}",
+    "help": "Seuls les commits de la branche actuelle peuvent être réécrits. Passez d’abord sur la branche qui les contient."
+  },
+  "behind_one": "Un rebase s’en charge en coulisses : le {{count}} commit fait depuis est réappliqué.",
+  "behind_many": "Un rebase s’en charge en coulisses : les {{count}} commits faits depuis sont réappliqués.",
+  "behind_other": "Un rebase s’en charge en coulisses : les {{count}} commits faits depuis sont réappliqués.",
+  "alone": "Un rebase s’en charge en coulisses. Aucun autre commit ne change.",
+  "startFrom": "Partir de",
+  "ownMessage": "Mon propre texte",
+  "allMessages": "Tous les messages",
+  "onlyMessage": "Seulement « {{subject}} »",
+  "reword": {
+    "title": "Changer le message",
+    "confirm": "Changer le message",
+    "running": "Changement d’un message (rebase)",
+    "done": "Message changé, par un rebase"
+  },
+  "combine": {
+    "title_one": "Combiner {{count}} commit",
+    "title_many": "Combiner {{count}} commits en un seul",
+    "title_other": "Combiner {{count}} commits en un seul",
+    "confirm_one": "Combiner {{count}} commit",
+    "confirm_many": "Combiner {{count}} commits",
+    "confirm_other": "Combiner {{count}} commits",
+    "running": "Combinaison de commits (rebase)",
+    "done_one": "{{count}} commit combiné, par un rebase",
+    "done_many": "{{count}} commits combinés en un seul, par un rebase",
+    "done_other": "{{count}} commits combinés en un seul, par un rebase",
+    "apart": "Ces commits ne se suivent pas : ils sont d’abord rapprochés, ce qui peut provoquer des conflits.",
+    "nothingBefore": "Il n’y a pas de commit avant celui-ci avec quoi le combiner",
+    "merge": "Une fusion ne peut pas être combinée avec un autre commit"
+  },
+  "drop": {
+    "running_one": "Retrait d’un commit (rebase)",
+    "running_many": "Retrait de {{count}} commits (rebase)",
+    "running_other": "Retrait de {{count}} commits (rebase)",
+    "done_one": "Commit retiré de la branche, par un rebase",
+    "done_many": "{{count}} commits retirés de la branche, par un rebase",
+    "done_other": "{{count}} commits retirés de la branche, par un rebase"
+  },
+  "edit": {
+    "running": "Retour au commit à modifier (rebase)",
+    "done": "Commit modifié, par un rebase"
+  },
+  "move": {
+    "title_one": "Déplacer « {{subject}} »",
+    "title_many": "Déplacer {{count}} commits",
+    "title_other": "Déplacer {{count}} commits",
+    "help": "Choisissez le commit juste après lequel il viendra. Un rebase s’en charge en coulisses.",
+    "label": "Commits de la branche, du plus récent au plus ancien",
+    "first": "Avant tous ceux-ci",
+    "moving": "à déplacer",
+    "confirm": "Déplacer ici",
+    "same": "Il y est déjà",
+    "running_one": "Déplacement d’un commit (rebase)",
+    "running_many": "Déplacement de {{count}} commits (rebase)",
+    "running_other": "Déplacement de {{count}} commits (rebase)",
+    "done_one": "Commit déplacé, par un rebase",
+    "done_many": "{{count}} commits déplacés, par un rebase",
+    "done_other": "{{count}} commits déplacés, par un rebase"
+  },
+  "autosquash": {
+    "none": "Aucune correction en attente",
+    "noneHelp": "Les corrections sont les commits dont le message commence par « fixup ! », « squash ! » ou « amend ! ».",
+    "lost": "Les commits à corriger sont introuvables",
+    "lostHelp": "Leur message a peut-être changé. Combinez les corrections à la main dans un plan.",
+    "running": "Combinaison des corrections (rebase)",
+    "done_one": "{{count}} correction combinée, par un rebase",
+    "done_many": "{{count}} corrections combinées, par un rebase",
+    "done_other": "{{count}} corrections combinées, par un rebase"
+  }
+}

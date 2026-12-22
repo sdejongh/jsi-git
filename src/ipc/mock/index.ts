@@ -1,5 +1,5 @@
 import type { InvokeArgs } from "../client";
-import { type MockHandlers, registerMock, runMock } from "./core";
+import { handlerNames, type MockHandlers, registerMock, runMock } from "./core";
 import { baseHandlers } from "./handlers";
 
 /**
@@ -7,8 +7,11 @@ import { baseHandlers } from "./handlers";
  * src/features/<feature>/mock.ts; a feature's handler replaces a provisional one of the same name.
  */
 export {
+  askMock,
+  asOperation,
   changed,
   logCommand,
+  type MockHandler,
   type MockHandlers,
   mockError,
   mockListen,
@@ -16,7 +19,8 @@ export {
   pause,
   playProgress,
 } from "./core";
-export { mockRepo, resetMockState } from "./handlers";
+export { undoEntry } from "./data";
+export { configureMock, mockRepo, resetMockState, updateSummary } from "./handlers";
 
 const features = import.meta.glob<MockHandlers>("/src/features/*/mock.ts", { import: "mockHandlers" });
 
@@ -28,4 +32,10 @@ const ready = (async () => {
 export async function mockInvoke(command: string, args: InvokeArgs): Promise<unknown> {
   await ready;
   return runMock(command, args);
+}
+
+/** The commands the mock answers. */
+export async function mockCommands(): Promise<string[]> {
+  await ready;
+  return handlerNames();
 }

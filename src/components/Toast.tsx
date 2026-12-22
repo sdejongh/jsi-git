@@ -11,6 +11,8 @@ export interface ToastOptions {
   tone?: "info" | "success" | "danger";
   /** Adds an Undo button and keeps the toast on screen longer. */
   onUndo?: () => void;
+  /** The repository whose next push takes the Undo button away: others may have the commit from then on. */
+  untilPushed?: string;
   /** Another action, such as the fix for an error. */
   action?: { label: string; onSelect: () => void };
   /** Milliseconds; Infinity keeps the toast until it is dismissed. */
@@ -41,6 +43,15 @@ export function retireUndo(): void {
   useToasts.setState((state) => ({ items: state.items.map(({ onUndo: _, ...item }) => item) }));
 }
 
+/** The same, for what a push made public. */
+export function retirePushed(repoId: string): void {
+  useToasts.setState((state) => ({
+    items: state.items.map(({ onUndo, ...item }) =>
+      item.untilPushed === repoId ? item : { ...item, onUndo },
+    ),
+  }));
+}
+
 function dismiss(id: number) {
   useToasts.setState((state) => ({ items: state.items.filter((item) => item.id !== id) }));
 }
@@ -52,6 +63,9 @@ function defaultDuration({ onUndo, action, tone }: ToastOptions): number {
   if (onUndo || action) return 12_000;
   return tone === "danger" ? 10_000 : 4_500;
 }
+
+/** Removes them all. For tests: they outlive what showed them. */
+export const clearToasts = () => useToasts.setState({ items: [] });
 
 /** Rendered once by the shell. */
 export function Toaster() {

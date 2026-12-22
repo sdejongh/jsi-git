@@ -13,8 +13,8 @@ describe("repo-info", () => {
   });
 
   it("explains an error and tries again", async () => {
-    const restore = overrideMock("repo_details", () => {
-      throw { kind: "LockHeld", message: "locked" };
+    const restore = overrideMock("repo_info", () => {
+      throw { kind: "lockHeld", message: "locked" };
     });
     await renderApp({ tabs: ["repo-1"], viewId: "repo-info" });
     expect(await screen.findByText("Another git process is running")).toBeInTheDocument();

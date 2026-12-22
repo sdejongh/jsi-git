@@ -6,9 +6,6 @@ import type { Commit } from "@/bindings/Commit";
 import type { DiffHunk } from "@/bindings/DiffHunk";
 import type { DiffLine } from "@/bindings/DiffLine";
 import type { FileChange } from "@/bindings/FileChange";
-import type { GraphLine } from "@/bindings/GraphLine";
-import type { GraphRow } from "@/bindings/GraphRow";
-import type { GraphState } from "@/bindings/GraphState";
 import type { RefLabel } from "@/bindings/RefLabel";
 
 /** A small seeded generator, so the same data comes back at every start. */
@@ -183,44 +180,7 @@ export function createHistory(options: HistoryOptions): Commit[] {
   });
 }
 
-/** `GraphState::push` of git-core, so that the mock draws what the backend will. */
-export function pushGraph(state: GraphState, oid: string, parents: readonly string[]): GraphRow {
-  const { lanes } = state;
-  const line = (lane: number, color: number): GraphLine => ({ lane, color });
-  const freeLane = () => {
-    const free = lanes.indexOf(null);
-    return free === -1 ? lanes.length : free;
-  };
-  const incoming: GraphLine[] = [];
-  const passing: GraphLine[] = [];
-  for (const [index, slot] of lanes.entries()) {
-    if (!slot) continue;
-    if (slot.oid === oid) {
-      incoming.push(line(index, slot.color));
-      lanes[index] = null;
-    } else {
-      passing.push(line(index, slot.color));
-    }
-  }
-  const lane = incoming[0]?.lane ?? freeLane();
-  const color = incoming[0]?.color ?? state.nextColor++;
-  const outgoing: GraphLine[] = [];
-  parents.forEach((parent, rank) => {
-    if (parents.indexOf(parent) < rank) return;
-    const existing = rank === 0 ? -1 : lanes.findIndex((slot) => slot?.oid === parent);
-    if (existing !== -1) {
-      outgoing.push(line(existing, (lanes[existing] as { color: number }).color));
-      return;
-    }
-    const target = rank === 0 ? lane : freeLane();
-    const used = rank === 0 ? color : state.nextColor++;
-    while (lanes.length < target) lanes.push(null);
-    lanes[target] = { oid: parent, color: used };
-    outgoing.push(line(target, used));
-  });
-  while (lanes.length > 0 && !lanes.at(-1)) lanes.pop();
-  return { lane, color, incoming, outgoing, passing };
-}
+export { pushGraph } from "@/components/graph/lanes";
 
 const changedPaths = [
   "src/middleware/rate_limit.rs",
@@ -239,14 +199,19 @@ const changedPaths = [
 const fileKinds = ["modified", "modified", "modified", "added", "deleted", "renamed"] as const;
 
 export interface MadeCommit {
-  body: string;
   files: FileChange[];
-  hunks: Map<string, DiffHunk[]>;
+  /** Without them, they are invented too. */
+  body?: string;
+  hunks?: Map<string, DiffHunk[]>;
 }
 
 /** Commits made in this session. The content of the others is invented when asked for. */
 const made = new Map<string, MadeCommit>();
 export const recordCommit = (oid: string, commit: MadeCommit) => made.set(oid, commit);
+export const isMade = (oid: string) => made.has(oid);
+
+/** Commits that may have left the history. Git still finds them by their id. */
+export const looseCommits = new Map<string, Commit>();
 
 /** The files a commit changed, always the same for a commit. */
 export function filesOf(oid: string): FileChange[] {
@@ -286,7 +251,7 @@ const code = [
 /** A plausible hunk about `path` in `oid`. */
 export function hunksOf(oid: string, path: string, start = 12): DiffHunk[] {
   const own = made.get(oid);
-  if (own) return own.hunks.get(path) ?? [];
+  if (own?.hunks) return own.hunks.get(path) ?? [];
   const random = createRandom(seedOf(`${oid}:${path}`));
   let oldLine = start;
   let newLine = start;
@@ -315,7 +280,7 @@ export function hunksOf(oid: string, path: string, start = 12): DiffHunk[] {
 
 export function bodyOf(commit: Commit): string {
   const own = made.get(commit.oid);
-  if (own) return own.body;
+  if (own?.body !== undefined) return own.body;
   if (commit.parents.length > 1 || seedOf(commit.oid) % 3 === 0) return "";
   return "The previous version counted requests per minute, so a client could send twice the limit across the boundary. A bucket that refills continuously has no boundary.\n\nRefs: HRB-214";
 }

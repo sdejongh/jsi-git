@@ -19,7 +19,7 @@ import { useDiffFiles } from "@/ipc/history";
 import type { RepoId } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { RevisionDiff } from "./RevisionDiff";
-import { useHistory } from "./store";
+import { useFileLayout } from "./store";
 import { fileTree } from "./tree";
 
 const letters: Record<ChangeKind, [string, string]> = {
@@ -69,8 +69,7 @@ export function ChangedFiles({ repoId, target, sha }: { repoId: RepoId; target: 
   const { t } = useTranslation("history");
   const { data: files, error, refetch } = useDiffFiles(repoId, target);
   const [chosen, setChosen] = useState<string | null>(null);
-  const layout = useHistory((state) => state.fileLayout);
-  const setLayout = useHistory((state) => state.setFileLayout);
+  const [layout, setLayout] = useFileLayout();
   const mode = useSettings((state) => state.mode);
   const rowHeight = mode === "compact" ? 24 : 32;
   const nodes = useMemo(() => fileTree(files ?? []), [files]);
@@ -87,7 +86,7 @@ export function ChangedFiles({ repoId, target, sha }: { repoId: RepoId; target: 
       area: "revision",
       files: selection.map((item) => ({
         path: item.path,
-        origPath: item.originalPath,
+        originalPath: item.originalPath,
         kind: item.change === "unmerged" ? null : item.change,
       })),
     });

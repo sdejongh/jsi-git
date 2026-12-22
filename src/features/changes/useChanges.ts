@@ -6,7 +6,7 @@ import { useIgnoredFiles, useIndexFlags } from "@/ipc/file";
 import { useChangeDetails, useChangedFiles } from "@/ipc/stage";
 import type { RepoId } from "@/ipc/types";
 import { type ChangeRow, type Details, toRows } from "./entries";
-import { useChangesStore } from "./store";
+import { changesPreferences } from "./store";
 
 /** Beyond this, counting the lines of every file would cost more than it tells. */
 const MAX_DETAILED = 2000;
@@ -30,7 +30,7 @@ function buildRows(repoId: RepoId, ...sources: Sources): ChangeRow[] {
 /** Every row of the list, before filtering. */
 export function useChangeRows(repoId: RepoId) {
   const query = useChangedFiles(repoId);
-  const showIgnored = useChangesStore((state) => state.showIgnored);
+  const { showIgnored } = changesPreferences.use();
   const { data: ignored } = useIgnoredFiles(repoId, showIgnored);
   const { data: flags } = useIndexFlags(repoId);
   const { files } = query;

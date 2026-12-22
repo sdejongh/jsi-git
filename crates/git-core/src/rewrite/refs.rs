@@ -3,7 +3,7 @@
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use tokio_util::sync::CancellationToken;
@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 use super::{
     Computed, RefRewrite, Repository, RewriteRefusal, RewriteScope, RewrittenRefKind, Step, Stop,
     WorktreeRewrite,
+    edit::diff_trees,
     history::TextFilter,
     objects::{Headed, Kind, Objects, Oid},
 };
@@ -434,6 +435,7 @@ pub(super) async fn holders(
 pub(super) struct WorktreeUpdate {
     pub dto: WorktreeRewrite,
     directory: PathBuf,
+    head_name: Option<Vec<u8>>,
     /// Trees before and after, if files must change.
     trees: Option<(Oid, Oid)>,
 }
@@ -473,6 +475,7 @@ pub(super) async fn check_worktrees(
                 is_missing: worktree.is_missing,
             },
             directory,
+            head_name: worktree.head_name(),
             trees: changed.filter(|_| !worktree.is_missing),
         });
     }
@@ -491,8 +494,8 @@ pub(super) async fn check_worktrees(
         // On a copy, because the index must be refreshed first: git compares dates of files.
         let temporary = tempfile::tempdir().map_err(GitError::from)?;
         let copy = temporary.path().join("index");
-        match fs::copy(os_string_from_bytes(index)?, &copy) {
-            Ok(_) => {}
+        match copy_index(Path::new(&os_string_from_bytes(index)?), &copy) {
+            Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(GitError::from(error).into()),
         }
@@ -509,8 +512,86 @@ pub(super) async fn check_worktrees(
             }
             return Err(error.into());
         }
+        let ignored = ignored_in_the_way(objects, &worktree.directory, trees).await?;
+        if !ignored.is_empty() {
+            return Err(Stop::Refused(RewriteRefusal::DirtyWorktree {
+                worktree: worktree.dto.path.clone(),
+                detail: format!("ignored files would be overwritten: {}", ignored.join(", ")),
+            }));
+        }
     }
     Ok(concerned)
+}
+
+/// Copies an index with its date: git trusts what the index says about the files that are older.
+fn copy_index(index: &Path, copy: &Path) -> std::io::Result<()> {
+    let modified = fs::metadata(index)?.modified()?;
+    fs::copy(index, copy)?;
+    let copy = fs::File::options().write(true).open(copy)?;
+    copy.set_modified(modified)
+}
+
+/// The ignored files that new ones would replace. Git considers that they can be lost, but they are
+/// often the only copy of a local configuration, and a restore point does not contain them.
+async fn ignored_in_the_way(
+    objects: &Objects,
+    directory: &Path,
+    (old, new): (Oid, Oid),
+) -> Result<Vec<String>> {
+    // The file systems of Windows and macOS usually do not distinguish case.
+    let fold = |path: &[u8]| -> Vec<u8> {
+        if cfg!(any(windows, target_os = "macos")) {
+            String::from_utf8_lossy(path).to_lowercase().into_bytes()
+        } else {
+            path.to_vec()
+        }
+    };
+    let mut added = HashSet::new();
+    let mut parents = HashSet::new();
+    let mut is_occupied = false;
+    for (path, (before, _)) in diff_trees(objects, old, new).await? {
+        if before.is_some() {
+            continue;
+        }
+        let mut ends = (0..path.len()).filter(|end| path[*end] == b'/');
+        let exists = |path: &[u8], is_parent: bool| -> Result<bool> {
+            let path = directory.join(os_string_from_bytes(path.to_vec())?);
+            Ok(fs::symlink_metadata(path).is_ok_and(|data| !(is_parent && data.is_dir())))
+        };
+        is_occupied = is_occupied
+            || exists(&path, false)?
+            || ends.try_fold(false, |found, end| {
+                Ok::<_, GitError>(found || exists(&path[..end], true)?)
+            })?;
+        parents.extend(
+            (0..path.len())
+                .filter(|end| path[*end] == b'/')
+                .map(|end| fold(&path[..end])),
+        );
+        added.insert(fold(&path));
+    }
+    if !is_occupied {
+        return Ok(Vec::new());
+    }
+    let output = objects
+        .git
+        .at(directory)
+        .read("ls-files")
+        .args(["--others", "--ignored", "--exclude-standard", "-z"])
+        .run()
+        .await?;
+    let is_replaced = |path: &[u8]| {
+        let path = fold(path);
+        parents.contains(&path)
+            || added.contains(&path)
+            || (0..path.len()).any(|end| path[end] == b'/' && added.contains(&path[..end]))
+    };
+    Ok(output
+        .nul_fields()
+        .filter(|path| !path.is_empty() && is_replaced(path))
+        .take(10)
+        .map(text::escape)
+        .collect())
 }
 
 /// Goes from one tree to another as when switching branches, keeping local changes.
@@ -555,11 +636,28 @@ pub(super) async fn check_unmoved(objects: &Objects, planned: &[RefRewrite]) -> 
 pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: &str) -> Step<()> {
     // A cancellation in the middle would leave files that do not match the branch.
     let git = &repository.git.with_cancel(CancellationToken::new());
-    let updates = &computed.updates;
-    let forwards = updates
+    let moves: Vec<Move<'_>> = computed
+        .updates
         .iter()
-        .map(|update| (&update.name[..], Some(update.old), update.new));
-    if let Err(error) = update_refs(git, forwards, reason).await {
+        .map(|update| (&update.name[..], Some(update.old), update.new))
+        .collect();
+    let back: Vec<Move<'_>> = moves
+        .iter()
+        .map(|(name, old, new)| (*name, *new, *old))
+        .collect();
+    let is_reftable = repository.common_dir.join("reftable").exists();
+    let heads: Vec<(Git, usize)> = computed
+        .worktrees
+        .iter()
+        .filter(|worktree| is_reftable && !worktree.dto.is_current && !worktree.dto.is_missing)
+        .filter_map(|worktree| {
+            let index = moves
+                .iter()
+                .position(|(name, ..)| worktree.head_name.as_deref() == Some(*name))?;
+            Some((git.at(&worktree.directory), index))
+        })
+        .collect();
+    if let Err(error) = update_all(git, &moves, &back, &heads, reason).await {
         let objects = Objects::new(git.clone(), repository.format);
         check_unmoved(&objects, &computed.plan.refs).await?;
         return Err(error.into());
@@ -570,11 +668,14 @@ pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: 
             continue;
         };
         let git_there = git.at(&worktree.directory);
-        if let Err(error) = move_files(&git_there, (old, new), false).await {
-            let backwards = updates
-                .iter()
-                .map(|update| (&update.name[..], update.new, Some(update.old)));
-            update_refs(git, backwards, "rewrite: failed, going back").await?;
+        if let Err(mut error) = move_files(&git_there, (old, new), false).await {
+            let reason = "rewrite: failed, going back";
+            update_all(git, &back, &moves, &heads, reason).await?;
+            let objects = Objects::new(git.clone(), repository.format);
+            let directory = &worktree.directory;
+            if let Err(second) = put_files_back(&objects, directory, (old, new)).await {
+                error.message += &format!(" Some files could not be put back: {}", second.message);
+            }
             for (git_there, trees) in done {
                 move_files(&git_there, trees, false).await?;
             }
@@ -585,10 +686,98 @@ pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: 
     Ok(())
 }
 
-/// Moves, deletes or creates refs in one transaction, if they all have their expected value.
-async fn update_refs<'a>(
+/// After git stopped in the middle of [`move_files`], for example because another program has a file
+/// open on Windows: the index did not change, but some files did. Only touches those that have
+/// exactly the new content, or are missing: the others are not the work of git.
+async fn put_files_back(objects: &Objects, directory: &Path, (old, new): (Oid, Oid)) -> Result<()> {
+    let git = objects.git.at(directory);
+    let changes = diff_trees(objects, old, new).await?;
+    let temporary = tempfile::tempdir()?;
+    let of_new = git.with_env("GIT_INDEX_FILE", temporary.path().join("index"));
+    let tree = [new.to_string()];
+    of_new.write("read-tree").revs(tree).run().await?;
+    of_new
+        .write("update-index")
+        .args(["-q", "--refresh"])
+        .ok_codes(&[0, 1])
+        .run()
+        .await?;
+    let different = of_new
+        .read("diff-files")
+        .args(["--name-only", "--no-relative", "-z"])
+        .run()
+        .await?;
+    let different: HashSet<&[u8]> = different.nul_fields().collect();
+    let index = git.read("ls-files").arg("-z").run().await?;
+    let index: HashSet<&[u8]> = index.nul_fields().collect();
+
+    let mut to_restore = Vec::new();
+    for (path, (before, after)) in &changes {
+        let native = directory.join(os_string_from_bytes(path.to_vec())?);
+        let is_new = after.is_some() && !different.contains(&path[..]);
+        if before.is_none() && is_new && !index.contains(&path[..]) {
+            // A submodule is an empty directory.
+            let _ = fs::remove_file(&native).or_else(|_| fs::remove_dir(&native));
+            let parents = native.ancestors().skip(1);
+            for parent in parents.take_while(|parent| *parent != directory) {
+                if fs::remove_dir(parent).is_err() {
+                    break; // Not empty.
+                }
+            }
+        } else if before.is_some()
+            && index.contains(&path[..])
+            && (is_new || fs::symlink_metadata(&native).is_err())
+        {
+            to_restore.extend_from_slice(path);
+            to_restore.push(0);
+        }
+    }
+    git.write("checkout-index")
+        .args(["-f", "-u", "-q", "-z", "--stdin"])
+        .stdin(to_restore)
+        .run()
+        .await?;
+    Ok(())
+}
+
+/// The name of a ref, where it is, and where it goes.
+type Move<'a> = (&'a [u8], Option<Oid>, Option<Oid>);
+
+/// Moves refs in one transaction, then the detached HEADs of other worktrees that cannot be in it:
+/// with reftable, git 2.54 says that it moved them, but does not. `back` is the reverse of `moves`,
+/// and `heads` are indexes in both.
+async fn update_all(
     git: &Git,
-    updates: impl Iterator<Item = (&'a [u8], Option<Oid>, Option<Oid>)>,
+    moves: &[Move<'_>],
+    back: &[Move<'_>],
+    heads: &[(Git, usize)],
+    reason: &str,
+) -> Result<()> {
+    let together = |all: &[Move<'_>]| -> Vec<(Vec<u8>, Option<Oid>, Option<Oid>)> {
+        all.iter()
+            .enumerate()
+            .filter(|(index, _)| !heads.iter().any(|(_, head)| head == index))
+            .map(|(_, (name, old, new))| (name.to_vec(), *old, *new))
+            .collect()
+    };
+    let of_head = |(_, old, new): Move<'_>| vec![(b"HEAD".to_vec(), old, new)];
+    update_refs(git, together(moves), reason).await?;
+    for (position, (there, index)) in heads.iter().enumerate() {
+        if let Err(error) = update_refs(there, of_head(moves[*index]), reason).await {
+            for (there, index) in &heads[..position] {
+                update_refs(there, of_head(back[*index]), reason).await?;
+            }
+            update_refs(git, together(back), reason).await?;
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
+/// Moves, deletes or creates refs in one transaction, if they all have their expected value.
+async fn update_refs(
+    git: &Git,
+    updates: Vec<(Vec<u8>, Option<Oid>, Option<Oid>)>,
     reason: &str,
 ) -> Result<()> {
     let mut input = Vec::new();
@@ -603,7 +792,7 @@ async fn update_refs<'a>(
         };
         input.extend_from_slice(verb.as_bytes());
         input.push(b' ');
-        input.extend_from_slice(name);
+        input.extend_from_slice(&name);
         input.push(0);
         for oid in oids {
             input.extend_from_slice(oid.to_string().as_bytes());

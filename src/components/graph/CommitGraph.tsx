@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { LogRow } from "@/bindings/LogRow";
 import type { StashEntry } from "@/bindings/StashEntry";
 import { Avatar } from "@/components/Avatar";
+import { CountBadge } from "@/components/Badge";
 import { cn } from "@/components/cn";
 import { RelativeTime, Sha } from "@/components/Text";
 import type { MenuEntry } from "@/components/types";
@@ -10,7 +11,7 @@ import { type ListHandle, VirtualList } from "@/components/VirtualList";
 import { useDragSource, useDropTarget } from "@/extensions/dnd";
 import { Decorations, targetMenuEntries } from "@/extensions/targets";
 import type { CommitTarget } from "@/extensions/types";
-import type { Branch, RepoId } from "@/ipc/types";
+import type { Branch, RepoId, Tag } from "@/ipc/types";
 import { type Mode, useDensity, useSettings } from "@/stores/settings";
 import { ColumnHeader } from "./ColumnHeader";
 import { fitColumns, type Layout, useColumns } from "./columns";
@@ -26,8 +27,10 @@ export interface CommitGraphProps {
   rows: readonly LogRow[];
   /** Listed above the commit they were made on. */
   stashes?: readonly StashEntry[];
-  /** Lets the badges of these branches be dragged and dropped on. */
+  /** Gives their menu to the badges of these branches, and lets them be dragged and dropped on. */
   branches?: readonly Branch[];
+  /** Gives their menu to the badges of these tags. */
+  tags?: readonly Tag[];
   /** Names the list for screen readers. */
   label: string;
   selectedKeys: readonly string[];
@@ -59,6 +62,7 @@ export function CommitGraph({
   rows,
   stashes,
   branches,
+  tags,
   label,
   selectedKeys,
   onSelectionChange,
@@ -77,6 +81,7 @@ export function CommitGraph({
 
   const items = useMemo(() => graphItems(rows, stashes), [rows, stashes]);
   const positions = useMemo(() => new Map(items.map((item, i) => [item.oid, i])), [items]);
+  const tagMap = useMemo(() => new Map(tags?.map((tag) => [tag.fullName, tag])), [tags]);
   const branchMap = useMemo(() => new Map(branches?.map((branch) => [branch.fullName, branch])), [branches]);
   const lanes = useMemo(() => laneCount(items), [items]);
 
@@ -112,12 +117,16 @@ export function CommitGraph({
       if (commits.length > 0) return targetMenuEntries("commit", { repoId, commits });
       const [only] = selected;
       if (selected.length !== 1 || only?.kind !== "stash") return [];
-      const { index, oid, message, time } = only.stash;
-      const stash = { index, sha: oid, message, createdAt: new Date(time * 1000).toISOString() };
-      return targetMenuEntries("stash", { repoId, stash });
+      return targetMenuEntries("stash", { repoId, stash: only.stash });
     },
     [repoId],
   );
+
+  /** Dragging one of several selected commits takes them all. */
+  const selection = useMemo(() => {
+    const chosen = selectedKeys.flatMap((key) => items[positions.get(key) ?? -1] ?? []);
+    return chosen.flatMap((item) => (item.kind === "commit" ? [commitTarget(item.row)] : []));
+  }, [selectedKeys, items, positions]);
 
   const keyTarget = (event: KeyboardEvent, item: GraphItem) => {
     if (!event.altKey || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return undefined;
@@ -149,7 +158,7 @@ export function CommitGraph({
         empty={empty}
         rowClassName="rounded-none px-0 compact:px-0"
         className="p-0 [scrollbar-gutter:stable] compact:p-0"
-        renderRow={(item) => (
+        renderRow={(item, { selected }) => (
           <Row
             repoId={repoId}
             item={item}
@@ -159,6 +168,8 @@ export function CommitGraph({
             laneWidth={laneWidth}
             maxLanes={maxLanes}
             branches={branchMap}
+            tags={tagMap}
+            selection={selected && selection.length > 1 ? selection : undefined}
             mode={mode}
           />
         )}
@@ -176,6 +187,9 @@ interface RowProps {
   laneWidth: number;
   maxLanes: number;
   branches: ReadonlyMap<string, Branch>;
+  tags: ReadonlyMap<string, Tag>;
+  /** All the selected commits, when this one is among several. */
+  selection: CommitTarget[] | undefined;
   mode: Mode;
 }
 
@@ -225,7 +239,7 @@ const Row = memo(function Row({ item, ...props }: RowProps) {
       )}
       {layout.dateWidth > 0 && (
         <span className="shrink-0 overflow-hidden pl-2" style={{ width: layout.dateWidth }}>
-          <RelativeTime value={new Date(time * 1000).toISOString()} short className="text-sm text-subtle" />
+          <RelativeTime value={time * 1000} short className="text-sm text-subtle" />
         </span>
       )}
       {layout.hashWidth > 0 && (
@@ -239,7 +253,7 @@ const Row = memo(function Row({ item, ...props }: RowProps) {
   );
   if (item.kind === "stash") return <div className="flex h-full min-w-0 flex-1 items-center">{content}</div>;
   return (
-    <DraggableCommit repoId={props.repoId} row={item.row}>
+    <DraggableCommit repoId={props.repoId} row={item.row} selection={props.selection}>
       {content}
     </DraggableCommit>
   );
@@ -250,6 +264,7 @@ function CommitMessage({
   item,
   layout,
   branches,
+  tags,
   merge,
 }: Omit<RowProps, "item"> & { item: GraphItem & { kind: "commit" }; merge: boolean }) {
   const { commit } = item.row;
@@ -264,6 +279,7 @@ function CommitMessage({
             color={item.graph?.color}
             repoId={repoId}
             branches={branches}
+            tags={tags}
             className={narrow ? "max-w-32" : undefined}
           />
         </span>
@@ -277,17 +293,24 @@ function CommitMessage({
 }
 
 /** A row that features can drag, and drop on. */
-function DraggableCommit({ repoId, row, children }: { repoId: RepoId; row: LogRow; children: ReactNode }) {
+function DraggableCommit({
+  repoId,
+  row,
+  selection,
+  children,
+}: Pick<RowProps, "repoId" | "selection"> & { row: LogRow; children: ReactNode }) {
   const { oid, subject } = row.commit;
   const target = { repoId, commits: [commitTarget(row)] };
+  const dragged = selection ? { repoId, commits: selection } : target;
   const preview = (
     <>
       <code className="text-muted text-xs">{oid.slice(0, 8)}</code>
       <span className="max-w-56 truncate">{subject}</span>
+      {selection && <CountBadge count={selection.length} />}
     </>
   );
   const id = `commit:${oid}`;
-  const drag = useDragSource("commit", target, { id, preview });
+  const drag = useDragSource("commit", dragged, { id, preview });
   const drop = useDropTarget("commit", target, { id });
   const { ref: dragRef, ...listeners } = drag.props;
   return (

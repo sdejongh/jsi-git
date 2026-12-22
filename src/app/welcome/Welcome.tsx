@@ -27,7 +27,7 @@ export function Welcome({ hasRepositories }: { hasRepositories: boolean }) {
             <h1 className="font-bold text-[30px] leading-tight tracking-[-0.015em]">{t("title")}</h1>
             <p className="mt-1.5 max-w-[58ch] text-pretty text-base text-muted">{t("intro")}</p>
           </div>
-          <LanguagePicker label={t("settings:language.label")} className="w-44 shrink-0" />
+          <LanguagePicker label={t("settings:language.label")} className="w-56 shrink-0" />
         </header>
 
         <section className="mt-9">

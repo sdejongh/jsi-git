@@ -15,7 +15,7 @@ import {
 import { CommitGraph } from "@/components/graph";
 import type { ViewProps } from "@/extensions";
 import { type HistorySearch, useIncomingParams } from "@/extensions/links";
-import { useBranches } from "@/ipc/branch";
+import { useBranches, useTags } from "@/ipc/branch";
 import { useLog, useLogStashes } from "@/ipc/history";
 import { useViewSelection } from "@/stores/workspace";
 import { FilterButton, FilterChips, SearchRow } from "./FilterBar";
@@ -53,6 +53,7 @@ export default function HistoryList({ repoId, viewId, params }: ViewProps) {
   // A stash is shown in the whole history, not in a narrowed one.
   const stashes = useLogStashes(repoId, !filtered);
   const branches = useBranches(repoId).data;
+  const tags = useTags(repoId).data;
   const [selected, setSelected] = useViewSelection(repoId, viewId);
 
   const hasMore = hasNextPage && !isPlaceholderData;
@@ -60,19 +61,21 @@ export default function HistoryList({ repoId, viewId, params }: ViewProps) {
     if (hasMore && !isFetchingNextPage) void fetchNextPage();
   }, [hasMore, isFetchingNextPage, fetchNextPage]);
 
-  // Another view asks to show a commit, or to search: see @/extensions/links.
-  useIncomingParams(repoId, viewId, params, ({ commit, search }) => {
-    if (search) {
-      clearFilters(repoId);
-      useHistory.getState().setFilters(repoId, search as HistorySearch);
-    }
-    if (typeof commit === "string") showCommit(repoId, commit);
+  // Another view asks to search the history: see @/extensions/links.
+  useIncomingParams(repoId, viewId, params, ({ search }) => {
+    if (!search) return;
+    clearFilters(repoId);
+    useHistory.getState().setFilters(repoId, search as HistorySearch);
   });
 
   const handle = useRef<ListHandle>(null);
   const target = useHistory((state) => state.reveal[repoId]);
   const setReveal = useHistory((state) => state.setReveal);
   const [missing, setMissing] = useState<string | null>(null);
+  // Other views link to a commit with navigate("history", { sha }).
+  useEffect(() => {
+    if (typeof params.sha === "string") showCommit(repoId, params.sha);
+  }, [params, repoId]);
   useEffect(() => {
     if (!target) return;
     setMissing(null);
@@ -169,6 +172,7 @@ export default function HistoryList({ repoId, viewId, params }: ViewProps) {
           rows={rows}
           stashes={filtered ? undefined : stashes.data}
           branches={branches}
+          tags={tags}
           label={t("title")}
           selectedKeys={selected}
           onSelectionChange={setSelected}

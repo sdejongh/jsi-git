@@ -300,6 +300,14 @@ fn missing(oid: &Oid) -> GitError {
     )
 }
 
+/// Going on without this parent would silently cut the history there.
+pub(super) fn out_of_order(commit: &Oid, parent: &Oid) -> GitError {
+    GitError::new(
+        GitErrorKind::CorruptRepository,
+        format!("git did not list commit {parent} before its child {commit}"),
+    )
+}
+
 pub(super) fn lines(oids: &[Oid]) -> Vec<u8> {
     oids.iter()
         .flat_map(|oid| format!("{oid}\n").into_bytes())
@@ -487,13 +495,15 @@ fn tag_signature(body: &[u8]) -> Option<usize> {
     found
 }
 
-/// A person as written in commits and tags: `Name <email> 1700000000 +0100`.
+/// A person as written in commits and tags: `Name <email> 1700000000 +0100`. Keeps every byte, as
+/// some tools wrote other spaces.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Ident {
-    pub name: Vec<u8>,
+    /// With the space that follows it.
+    name: Vec<u8>,
     pub email: Vec<u8>,
-    /// Seconds since the epoch and time zone.
-    pub date: Vec<u8>,
+    /// Seconds since the epoch and time zone, with the space before them.
+    date: Vec<u8>,
 }
 
 impl Ident {
@@ -502,14 +512,28 @@ impl Ident {
         let end = value.iter().rposition(|byte| *byte == b'>')?;
         let start = value[..end].iter().position(|byte| *byte == b'<')?;
         Some(Self {
-            name: value[..start].trim_ascii_end().to_vec(),
+            name: value[..start].to_vec(),
             email: value[start + 1..end].to_vec(),
-            date: value[end + 1..].trim_ascii_start().to_vec(),
+            date: value[end + 1..].to_vec(),
         })
     }
 
+    pub fn name(&self) -> &[u8] {
+        self.name.trim_ascii_end()
+    }
+
+    pub fn set_name(&mut self, name: &[u8]) {
+        if name != self.name() {
+            self.name = [name, b" "].concat();
+        }
+    }
+
+    pub fn set_date(&mut self, date: &[u8]) {
+        self.date = [b" ", date].concat();
+    }
+
     pub fn to_bytes(&self) -> Vec<u8> {
-        [&self.name, &b" <"[..], &self.email, b"> ", &self.date].concat()
+        [&self.name, &b"<"[..], &self.email, b">", &self.date].concat()
     }
 }
 
@@ -560,6 +584,10 @@ impl Mode {
         digits.strip_prefix(b"0").unwrap_or(digits) == b"40000"
     }
 
+    pub fn is_link(&self) -> bool {
+        self.as_bytes() == b"120000"
+    }
+
     /// Whether the object is a file or a symbolic link, rather than a directory or a submodule.
     pub fn is_blob(&self) -> bool {
         !self.is_tree() && self.as_bytes() != b"160000"
@@ -602,11 +630,19 @@ pub(super) fn write_tree(entries: &[Entry]) -> Vec<u8> {
 
 /// Puts entries in the order git requires, where directories sort as if their name ended with `/`.
 pub(super) fn sort_tree(entries: &mut [Entry]) {
+    entries.sort_by(compare);
+}
+
+pub(super) fn is_sorted(entries: &[Entry]) -> bool {
+    entries.is_sorted_by(|a, b| compare(a, b).is_le())
+}
+
+fn compare(a: &Entry, b: &Entry) -> std::cmp::Ordering {
     fn key(entry: &Entry) -> impl Iterator<Item = u8> + '_ {
         let slash = entry.mode.is_tree().then_some(b'/');
         entry.name.iter().copied().chain(slash)
     }
-    entries.sort_by(|a, b| key(a).cmp(key(b)));
+    key(a).cmp(key(b))
 }
 
 #[cfg(test)]
@@ -642,10 +678,16 @@ mod tests {
     fn idents() {
         let ident = Ident::parse(b"A B <a@b> 12 +0100").unwrap();
         assert_eq!(
-            (&ident.name[..], &ident.email[..], &ident.date[..]),
-            (&b"A B"[..], &b"a@b"[..], &b"12 +0100"[..])
+            (ident.name(), &ident.email[..], &ident.date[..]),
+            (&b"A B"[..], &b"a@b"[..], &b" 12 +0100"[..])
         );
-        assert_eq!(ident.to_bytes(), b"A B <a@b> 12 +0100");
+        for data in [
+            &b"A B <a@b> 12 +0100"[..],
+            b"<a@b> 1 +0000",
+            b"A  <a@b>  1 +0000",
+        ] {
+            assert_eq!(Ident::parse(data).unwrap().to_bytes(), data);
+        }
         assert_eq!(Ident::parse(b"nobody"), None);
     }
 

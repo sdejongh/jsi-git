@@ -10,7 +10,7 @@ import type { IconType } from "@/components/types";
 import { availableCommands, executeCommand, getAppContext, navigate } from "@/extensions/actions";
 import { getRegistry } from "@/extensions/registry";
 import type { RepoContext } from "@/extensions/types";
-import { useRegistry } from "@/ipc/repo";
+import { useRepositories } from "@/ipc/repo";
 import { useUi } from "@/stores/ui";
 import { useWorkspace } from "@/stores/workspace";
 import { allViews } from "../nav/views";
@@ -40,11 +40,11 @@ export function CommandPalette() {
 function Palette({ onDone }: { onDone: () => void }) {
   const { t, i18n } = useTranslation("shell");
   const [search, setSearch] = useState(() => useUi.getState().paletteQuery);
-  const { data } = useRegistry();
+  const repositories = useRepositories();
   const openTab = useWorkspace((state) => state.openTab);
   const openSettings = useUi((state) => state.openSettings);
-  // Read once: the palette is modal, so what is available cannot change under it.
-  const [ctx] = useState(getAppContext);
+  // Read again when a repository changes: it may still be loading when the palette opens.
+  const ctx = getAppContext();
   // English titles are searched too, since many people know git's own words.
   const english = i18n.getFixedT("en");
   const run = (action: () => unknown) => () => {
@@ -101,7 +101,7 @@ function Palette({ onDone }: { onDone: () => void }) {
           </Command.Group>
         )}
         <Command.Group heading={t("palette.repositories")}>
-          {data.repos.map((repo) => (
+          {repositories.map((repo) => (
             <Item
               key={repo.id}
               id={`repo:${repo.id}`}

@@ -4,7 +4,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs, io,
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use super::{
@@ -168,6 +168,18 @@ fn compare<T: PartialEq>(before: &T, after: &T, current: &T) -> Step {
     } else {
         Step::Conflict
     }
+}
+
+/// Whether moving a branch from one commit to the other suits the worktrees that are on it.
+async fn has_same_files(git: &Git, a: &str, b: &str) -> Result<bool> {
+    let output = git
+        .read("diff-tree")
+        .arg("--quiet")
+        .revs([a, b])
+        .ok_codes(&[0, 1]) // 1: they differ
+        .run()
+        .await?;
+    Ok(output.success())
 }
 
 impl Plan {
@@ -360,6 +372,11 @@ impl Plan {
         });
         for name in self.refs.keys().chain(target) {
             if used.iter().any(|(used, _)| used == name) {
+                if let Some((Some(now), Some(before))) = self.refs.get(name)
+                    && has_same_files(&place.git, now, before).await?
+                {
+                    continue;
+                }
                 let name = name.strip_prefix("refs/heads/").unwrap_or(name);
                 return Err(GitError::new(
                     GitErrorKind::BranchCheckedOut,
@@ -653,7 +670,11 @@ async fn restore_index(place: &Place, saved: &Saved, plan: &Plan) -> Result<()> 
                 Some(oid) => Some(store::read_blob(&place.internal, oid).await?),
                 None => None,
             };
-            replace_index(&place.index_path(), content.as_deref())
+            replace_index(
+                &place.index_path(),
+                content.as_deref(),
+                saved.state.index_time,
+            )
         }
         IndexPlan::Entries(entries) => {
             let mut input = Vec::new();
@@ -682,7 +703,10 @@ async fn restore_index(place: &Place, saved: &Saved, plan: &Plan) -> Result<()> 
 }
 
 /// Replaces the index like git does: through a lock file, renamed once complete.
-fn replace_index(index: &Path, content: Option<&[u8]>) -> Result<()> {
+///
+/// `time` is when this content was written, in seconds. With the current date, git would trust what
+/// the index says about files that changed since, within the same second and with the same size.
+fn replace_index(index: &Path, content: Option<&[u8]>, time: u64) -> Result<()> {
     struct Lock(PathBuf);
     impl Drop for Lock {
         fn drop(&mut self) {
@@ -708,6 +732,8 @@ fn replace_index(index: &Path, content: Option<&[u8]>) -> Result<()> {
         };
     };
     io::Write::write_all(&mut file, content)?;
+    // For git, 0 would mean that every file can be trusted, and 1 that none can.
+    file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(time.max(1)))?;
     file.sync_all()?;
     if let Ok(data) = fs::metadata(index) {
         file.set_permissions(data.permissions())?;

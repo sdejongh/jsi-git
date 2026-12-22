@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { SettingsSection } from "@/app/settings/SettingsSection";
 import { Explain, Field, Select, Switch } from "@/components";
-import { usePreferences } from "./store";
+import { commitPreferences } from "./store";
 
 export function CommitSettings() {
   const { t } = useTranslation("commit");
-  const { whenNothingStaged, signoff, pushes, set } = usePreferences();
+  const { whenNothingStaged, signoff, pushes } = commitPreferences.use();
+  const { set } = commitPreferences;
   return (
     <SettingsSection title={t("settings.title")}>
       <div className="flex flex-col gap-5 compact:gap-3">

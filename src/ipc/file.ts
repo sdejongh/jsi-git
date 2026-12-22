@@ -28,8 +28,8 @@ export const getIndexFlags = (repoId: RepoId) => call<IndexFlags[]>("file_flags"
 export const setIndexFlags = (
   repoId: RepoId,
   paths: RepoPath[],
-  flags: { assumeUnchanged?: boolean; skipWorktree?: boolean },
-) => call<void>("file_set_flags", { repoId, paths, ...flags });
+  { assumeUnchanged, skipWorktree }: { assumeUnchanged?: boolean; skipWorktree?: boolean },
+) => call<void>("file_set_flags", { repoId, paths, assumeUnchanged, skipWorktree });
 
 /** False if the rule was there already. */
 export const addIgnoreRule = (repoId: RepoId, file: IgnoreFile, pattern: string) =>

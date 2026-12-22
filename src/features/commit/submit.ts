@@ -9,7 +9,7 @@ import type { GitError } from "@/ipc/errors";
 import { stageAll, unstageAll } from "@/ipc/stage";
 import type { RepoId } from "@/ipc/types";
 import { type Plan, toFixupKind, toOptions } from "./plan";
-import { type Draft, updateDraft, useCommitSession, useDrafts } from "./store";
+import { type Draft, useCommitSession, useDrafts } from "./store";
 
 /** The command that does the same, for the activity panel. */
 function describe(draft: Draft, options: CommitOptions): string {
@@ -79,6 +79,7 @@ export async function submit({
       success: i18n.t(`commit:done.${kind}`, { summary: draft.summary.trim() }),
       // Once pushed, taking the commit back here would only make the branches diverge.
       undoable: !pushes,
+      untilPushed: true,
       refresh: ["status", "refs", "operation", "stash"],
       onError: (error) => {
         if (!explained(error)) return false;
@@ -87,9 +88,7 @@ export async function submit({
       },
     });
     if (!result) return false;
-    useDrafts.getState().clear(repoId);
-    // The message that was being written before correcting another commit comes back.
-    if (aim.type !== "new") updateDraft(repoId, { ...aim.kept, proposed: draft.proposed });
+    useDrafts.getState().finish(repoId, result.oid, draft);
     session.setCoAuthorsOpen(repoId, false);
   } finally {
     useCommitSession.getState().setBusy(repoId, false);

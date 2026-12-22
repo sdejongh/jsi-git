@@ -5,7 +5,7 @@ set -euo pipefail
 
 if command -v dnf >/dev/null; then
   sudo dnf install -y gcc gcc-c++ make openssl-devel webkit2gtk4.1-devel librsvg2-devel \
-    libappindicator-gtk3-devel libxdo-devel git git-lfs xorg-x11-server-Xvfb webkitgtk6.0 file rpm-build
+    libappindicator-gtk3-devel libxdo-devel git git-lfs xorg-x11-server-Xvfb webkitgtk6.0 dbus-daemon file rpm-build
 elif command -v apt-get >/dev/null; then
   sudo apt-get update
   # The WebDriver package was renamed in Ubuntu 26.04.
@@ -16,7 +16,7 @@ elif command -v apt-get >/dev/null; then
     webdriver=webkitgtk-webdriver
   fi
   sudo apt-get install -y build-essential libssl-dev libwebkit2gtk-4.1-dev librsvg2-dev \
-    libayatana-appindicator3-dev libxdo-dev git git-lfs xvfb "$webdriver" curl file rpm
+    libayatana-appindicator3-dev libxdo-dev git git-lfs xvfb dbus "$webdriver" curl file rpm
 else
   echo "Unsupported distribution. See https://v2.tauri.app/start/prerequisites/" >&2
   exit 1

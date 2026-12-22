@@ -44,7 +44,7 @@ function spy(command: string) {
 // The first render of the whole application is slow in jsdom, and typing renders it at every letter.
 describe("history filters", { timeout: 20_000 }, () => {
   it("filters as typed, says the graph is gone, and removes the filter from its chip", async () => {
-    const calls = spy("log_page");
+    const calls = spy("history_page");
     const element = await open();
     expect(element.querySelector("svg[data-shape]")).not.toBeNull();
     await typeSearch("bucket");
@@ -67,7 +67,7 @@ describe("history filters", { timeout: 20_000 }, () => {
   });
 
   it("sends the filters of the panel to git", async () => {
-    const calls = spy("log_page");
+    const calls = spy("history_page");
     await open();
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     await userEvent.click(await screen.findByRole("checkbox", { name: /Without merge commits/ }));
@@ -127,7 +127,7 @@ describe("history selection and keyboard", () => {
 
 describe("history loading", () => {
   it("reads further pages until it finds the commit asked for", async () => {
-    const calls = spy("log_page");
+    const calls = spy("history_page");
     await open();
     const target = commits()[1700];
     await userEvent.click(screen.getByRole("button", { name: "Go to commit" }));
@@ -154,8 +154,8 @@ describe("history loading", () => {
   });
 
   it("shows the error of the log and tries again", async () => {
-    restore = overrideMock("log_page", () => {
-      throw { kind: "LockHeld", message: "locked" };
+    restore = overrideMock("history_page", () => {
+      throw { kind: "lockHeld", message: "locked" };
     });
     await renderApp({ tabs: ["repo-1"], viewId: "history" });
     expect(await screen.findByText("Another git process is running")).toBeInTheDocument();
@@ -165,7 +165,7 @@ describe("history loading", () => {
   });
 
   it("says when a repository has no commit", async () => {
-    restore = overrideMock("log_page", () => ({ rows: [] as LogRow[], next: null }));
+    restore = overrideMock("history_page", () => ({ rows: [] as LogRow[], next: null }));
     await renderApp({ tabs: ["repo-1"], viewId: "history" });
     expect(await screen.findByText("No commit yet")).toBeInTheDocument();
   });
@@ -180,7 +180,6 @@ describe("commit detail", () => {
     expect(await screen.findByRole("listbox", { name: "Files" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Tree" }));
     expect(screen.getByRole("tree", { name: "Files" })).toBeInTheDocument();
-    useHistory.getState().setFileLayout("list");
     const parent = head?.parents[0] as string;
     await userEvent.click(screen.getByRole("button", { name: `Go to commit ${parent.slice(0, 8)}` }));
     expect(selection()).toEqual([parent]);

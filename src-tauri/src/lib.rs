@@ -117,6 +117,7 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         commands::app::app_reveal_file,
         commands::app::app_open_terminal,
         commands::app::app_open_editor,
+        commands::app::app_installed_tools,
         commands::app::app_open_url,
         // Repositories
         commands::repo::repo_list,

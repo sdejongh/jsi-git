@@ -17,5 +17,22 @@
     "help": "Commencez à suivre un nouveau projet avec git."
   },
   "continue": "Continuer avec mes dépôts",
-  "skip": "Passer cette étape"
+  "skip": "Passer cette étape",
+  "git": {
+    "title": "Git n’est pas installé",
+    "oldTitle": "Votre version de git est trop ancienne",
+    "brokenTitle": "Git ne démarre pas",
+    "help": "JSI Git est une interface pour le programme git, qui est introuvable sur cet ordinateur.",
+    "oldHelp": "JSI Git s’appuie sur des fonctions récentes de git. Mettez-le à jour, puis vérifiez à nouveau.",
+    "installIt": "Installer git",
+    "updateIt": "Mettre git à jour",
+    "linux": "Exécutez dans un terminal la commande qui correspond à votre système.",
+    "windows": "Téléchargez Git for Windows et lancez l’installateur. Les options proposées conviennent.",
+    "macos": "Téléchargez git et suivez les instructions.",
+    "download": "Ouvrir la page de téléchargement",
+    "path": "Git se trouve ailleurs ?",
+    "pathHelp": "Laissez vide pour chercher aux emplacements habituels.",
+    "check": "Vérifier à nouveau",
+    "stillMissing": "Toujours pas de git utilisable. Si vous venez de l’installer, redémarrez JSI Git."
+  }
 }

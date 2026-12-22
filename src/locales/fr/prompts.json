@@ -1,0 +1,106 @@
+{
+  "askedBy": "Demandé par :",
+  "aServer": "le serveur",
+  "original": "Message d’origine",
+  "show": "Afficher la saisie",
+  "hide": "Masquer la saisie",
+  "refused": "La réponse n’a pas été acceptée. Réessayez.",
+  "username": {
+    "title": "Connexion à {{host}}",
+    "why": "{{host}} veut savoir qui vous êtes avant de donner accès à ce dépôt.",
+    "label": "Nom d’utilisateur",
+    "help": "Le nom de votre compte sur ce serveur.",
+    "submit": "Continuer"
+  },
+  "password": {
+    "title": "Mot de passe pour {{host}}",
+    "why": "{{host}} en a besoin pour vérifier votre compte. Il n’est envoyé qu’à ce serveur.",
+    "label": "Mot de passe ou jeton d’accès",
+    "help": "GitHub, ainsi que GitLab avec la double authentification, n’acceptent ici qu’un jeton d’accès. Créez-en un dans les réglages de votre compte.",
+    "submit": "Se connecter"
+  },
+  "passwordFor": {
+    "why": "{{host}} en a besoin pour vérifier le compte {{username}}. Il n’est envoyé qu’à ce serveur."
+  },
+  "passphrase": {
+    "title": "Phrase secrète de votre clé SSH",
+    "why": "Votre clé est protégée. La phrase secrète la déverrouille sur cet ordinateur et n’est envoyée nulle part.",
+    "label": "Phrase secrète",
+    "help": "Celle que vous avez choisie en créant la clé.",
+    "submit": "Déverrouiller"
+  },
+  "oneTimeCode": {
+    "title": "Code de vérification pour {{host}}",
+    "why": "{{host}} demande une seconde preuve de votre identité.",
+    "label": "Code",
+    "help": "Consultez votre application d’authentification ou vos messages. Le code ne sert qu’une fois.",
+    "submit": "Vérifier"
+  },
+  "other": {
+    "title": "Git pose une question",
+    "why": "Un programme lancé par git attend une réponse pour continuer. Sa question figure ci-dessous.",
+    "label": "Réponse",
+    "help": "Elle est masquée, car il peut s’agir d’un secret.",
+    "submit": "Répondre"
+  },
+  "hostKey": {
+    "title": "Faites-vous confiance à {{host}} ?",
+    "why": "C’est la première fois que vous vous connectez à ce serveur en SSH. Quelqu’un pourrait se faire passer pour lui.",
+    "fingerprint": "Empreinte de sa clé",
+    "check": "Comparez-la avec celle que le serveur publie, par exemple dans la documentation de GitHub ou de GitLab. Si vous acceptez, elle est mémorisée.",
+    "accept": "C’est la bonne, se connecter",
+    "refuse": "Ne pas se connecter"
+  },
+  "confirm": {
+    "title": "Confirmation",
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "notice": {
+    "title": "En attente de votre action"
+  },
+  "remember": {
+    "label": "Le mémoriser",
+    "no": "Non",
+    "session": "Jusqu’à la fermeture de JSI Git",
+    "keyring": "Sur cet ordinateur",
+    "noHelp": "La question sera de nouveau posée la prochaine fois.",
+    "sessionHelp": "La réponse reste en mémoire et n’est jamais écrite sur le disque.",
+    "keyringHelp": "La réponse est enregistrée dans le trousseau protégé de votre système.",
+    "noKeyring": "Aucun trousseau de clés n’est disponible sur ce système : rien ne peut être enregistré durablement."
+  },
+  "editor": {
+    "cancel": "Annuler l’opération",
+    "comments": "Les lignes qui commencent par # sont des explications de git et ne sont pas conservées.",
+    "commitMessage": {
+      "title": "Message du commit",
+      "help": "Git a besoin d’un message pour terminer. La première ligne sert de titre.",
+      "submit": "Utiliser ce message"
+    },
+    "tagMessage": {
+      "title": "Message du tag",
+      "help": "Il décrit ce que le tag marque, comme une version publiée.",
+      "submit": "Utiliser ce message"
+    },
+    "rebaseTodo": {
+      "title": "Étapes du rebase",
+      "help": "Git applique ces lignes de haut en bas.",
+      "submit": "Démarrer"
+    },
+    "branchDescription": {
+      "title": "Description de la branche",
+      "help": "Elle reste dans ce dépôt uniquement.",
+      "submit": "Enregistrer"
+    },
+    "note": {
+      "title": "Note",
+      "help": "Elle est attachée au commit sans le modifier.",
+      "submit": "Enregistrer"
+    },
+    "other": {
+      "title": "Modifier ce texte",
+      "help": "Git vous demande de vérifier ou de compléter ce fichier avant de continuer.",
+      "submit": "Enregistrer et continuer"
+    }
+  }
+}

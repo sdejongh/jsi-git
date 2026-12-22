@@ -3,18 +3,21 @@ import { Check, ChevronDown, Cloud, GitBranch, GitCommitHorizontal, Plus } from 
 import { Popover } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatCommand } from "@/components/CommandPreview";
 import { cn } from "@/components/cn";
 import { SkeletonRows } from "@/components/Feedback";
+import { nameProblem, suggestName } from "@/components/refs/names";
 import { RelativeTime } from "@/components/Text";
-import { hasCommand, runCommand, runOperation } from "@/extensions/actions";
-import { switchBranch, useBranches } from "@/ipc/branch";
-import type { Branch, RepoSummary } from "@/ipc/types";
+import { hasCommand, runCommand } from "@/extensions/actions";
+import { switchTo, switchToBranch } from "@/extensions/checkout";
+import { useBranches } from "@/ipc/branch";
+import type { Branch, Repository } from "@/ipc/types";
 import { matchText } from "../palette/match";
 
 /** The name of the branch, or the commit when HEAD is detached. */
-export function headLabel(repo: RepoSummary, detached: string): string {
-  return repo.branch ?? `${detached} ${repo.headSha?.slice(0, 8) ?? ""}`.trim();
+export function headLabel(repo: Repository, detached: string): string {
+  if (!repo.loaded) return "…";
+  // Git detaches HEAD during a rebase: the branch being moved says more.
+  return repo.branch ?? repo.operation?.branch ?? `${detached} ${repo.headSha?.slice(0, 8) ?? ""}`.trim();
 }
 
 /** A button that opens a searchable list of branches. `children` replaces the content of the button. */
@@ -23,7 +26,7 @@ export function BranchSwitcher({
   className,
   children,
 }: {
-  repo: RepoSummary;
+  repo: Repository;
   className?: string;
   children?: ReactNode;
 }) {
@@ -64,31 +67,29 @@ export function BranchSwitcher({
 const itemClass =
   "flex min-h-row items-center gap-2.5 rounded-row px-2.5 py-1 data-[selected=true]:bg-selected compact:gap-2";
 
-function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void }) {
+function BranchList({ repo, onDone }: { repo: Repository; onDone: () => void }) {
   const { t } = useTranslation("shell");
   const { data: branches, isPending } = useBranches(repo.id);
-  const checkout = (name: string) => {
+  const [search, setSearch] = useState("");
+  const checkout = (branch: Branch) => {
     onDone();
-    void runOperation({
-      repoId: repo.id,
-      title: t("branch.switching", { name }),
-      command: formatCommand("switch", name),
-      run: () => switchBranch(repo.id, name),
-      success: t("branch.switched", { name }),
-    });
+    if (!branch.current) void switchToBranch(repo.id, branch, branches ?? []);
   };
   const local = branches?.filter((branch) => branch.remote === null) ?? [];
   // Only remote branches that have no local counterpart are worth offering here.
   const remote =
     branches?.filter(
-      (branch) => branch.remote !== null && !local.some(({ upstream }) => upstream === branch.name),
+      (branch) =>
+        branch.remote !== null &&
+        !local.some(({ name, upstream }) => upstream === branch.name || name === branch.shortName),
     ) ?? [];
+  const remotes = new Set(branches?.map((branch) => branch.remote).filter(Boolean)).size;
   const item = (branch: Branch, label = branch.name) => (
     <Command.Item
       key={branch.fullName}
       value={branch.fullName}
       keywords={[branch.name]}
-      onSelect={() => (branch.current ? onDone() : checkout(label))}
+      onSelect={() => checkout(branch)}
       className={itemClass}
     >
       {branch.current ? (
@@ -99,9 +100,26 @@ function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void })
         <GitBranch className="size-icon shrink-0 text-subtle" aria-hidden />
       )}
       <span className={cn("min-w-0 flex-1 truncate", branch.current && "font-semibold")}>{label}</span>
-      <RelativeTime value={branch.committedAt} short className="text-sm text-subtle" />
+      <RelativeTime value={branch.tip.time * 1000} short className="text-sm text-subtle" />
     </Command.Item>
   );
+  // A name that is free can be used at once: the entry comes last, and Enter takes it when nothing matches.
+  const typed = suggestName(search.trim());
+  const isKnown = branches?.some((branch) => branch.name === typed || branch.shortName === typed);
+  const canCreate =
+    typed !== "" &&
+    branches !== undefined &&
+    repo.headSha !== null &&
+    !isKnown &&
+    nameProblem(
+      typed,
+      local.map((branch) => branch.name),
+    ) === null;
+  const create = () => {
+    onDone();
+    void switchTo(repo.id, { type: "newBranch", name: typed, start: "HEAD" }, typed);
+  };
+  const start = repo.branch ?? t("branch.commit", { hash: repo.headSha?.slice(0, 8) ?? "" });
   return (
     <Command
       label={t("branch.switch")}
@@ -109,19 +127,29 @@ function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void })
     >
       <Command.Input
         autoFocus
+        value={search}
+        onValueChange={setSearch}
         placeholder={t("branch.search")}
         className="h-control-lg w-full border-line border-b bg-transparent px-4 outline-none placeholder:text-subtle"
       />
       <Command.List className="max-h-[min(400px,60vh)] overflow-y-auto p-1.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-sm [&_[cmdk-group-heading]]:text-subtle">
         {isPending && <SkeletonRows count={5} />}
-        <Command.Empty className="px-3 py-8 text-center text-muted">
-          {!isPending && t("branch.none")}
-        </Command.Empty>
+        {!canCreate && (
+          <Command.Empty className="px-3 py-8 text-center text-muted">
+            {!isPending && t("branch.none")}
+          </Command.Empty>
+        )}
         <Command.Group heading={t("refs.local")}>{local.map((branch) => item(branch))}</Command.Group>
         {remote.length > 0 && (
           <Command.Group heading={t("branch.remoteOnly")}>
-            {remote.map((branch) => item(branch, branch.name.slice((branch.remote?.length ?? 0) + 1)))}
+            {remote.map((branch) => item(branch, remotes > 1 ? branch.name : branch.shortName))}
           </Command.Group>
+        )}
+        {canCreate && (
+          <Command.Item forceMount value="+" onSelect={create} className={itemClass}>
+            <Plus className="size-icon shrink-0 text-accent-text" aria-hidden />
+            <span className="wrap-anywhere min-w-0 flex-1">{t("branch.createNamed", { name: typed })}</span>
+          </Command.Item>
         )}
       </Command.List>
       {hasCommand("branch.create") && (
@@ -132,10 +160,10 @@ function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void })
               onDone();
               void runCommand("branch.create");
             }}
-            className={cn(itemClass, "w-full font-medium hover:bg-hover")}
+            className={cn(itemClass, "w-full text-left font-medium hover:bg-hover")}
           >
-            <Plus className="size-icon text-accent-text" aria-hidden />
-            {t("branch.create")}
+            <Plus className="size-icon shrink-0 text-accent-text" aria-hidden />
+            <span className="wrap-anywhere min-w-0">{t("branch.create", { name: start })}</span>
           </button>
         </div>
       )}

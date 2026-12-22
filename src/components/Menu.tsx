@@ -39,8 +39,10 @@ function Entries({ entries, parts }: { entries: readonly MenuEntry[]; parts: Par
             )
           )}
         </span>
-        <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-        {entry.hint && <span className="ml-4 max-w-40 truncate text-sm text-subtle">{entry.hint}</span>}
+        <span className="wrap-anywhere min-w-0 flex-1 text-pretty">{entry.label}</span>
+        {entry.hint && (
+          <span className="ml-4 max-w-40 shrink-0 truncate text-sm text-subtle">{entry.hint}</span>
+        )}
         {entry.shortcut && <Kbd binding={entry.shortcut} className="ml-4" />}
       </>
     );

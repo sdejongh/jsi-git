@@ -1,13 +1,13 @@
 import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GitError } from "@/ipc/errors";
 import { changed, overrideMock } from "@/ipc/mock";
 import { invalidateRepo, queryClient, repoKey, watchRepositories } from "@/ipc/queries";
-import { getRepositoryDetails } from "@/ipc/repo";
+import { getRepositoryInfo } from "@/ipc/repo";
 import type { Branch } from "@/ipc/types";
 import { useOperations } from "@/stores/operations";
 import { prepare, renderInApp } from "@/test/app";
+import { clickInToast } from "@/test/toast";
 import { availableCommands, getAppContext, runCommand, runOperation } from "./actions";
 import { dropActionsFor } from "./dnd";
 import { buildRegistry, findConflicts, getRegistry, setRegistry } from "./registry";
@@ -119,7 +119,7 @@ describe("registry", () => {
 describe("runOperation", () => {
   it("reports success and offers Undo when a restore point exists", async () => {
     await renderInApp(null);
-    const undo = vi.fn();
+    const undo = vi.fn(() => ({ type: "done", redo: null }));
     overrideMock("undo_undo", undo);
     const result = await runOperation({
       repoId: "repo-1",
@@ -130,16 +130,7 @@ describe("runOperation", () => {
     });
     expect(result).toBe(42);
     expect(await screen.findByText("Branch reset")).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Undo" });
-    // Radix ignores clicks in the toast area until the first toast has registered, one render later.
-    await vi.waitFor(
-      () => expect(button.closest("[role=region]")).not.toHaveStyle({ pointerEvents: "none" }),
-      {
-        timeout: 100,
-        interval: 1,
-      },
-    );
-    await userEvent.click(button);
+    await clickInToast("Undo");
     await vi.waitFor(() => expect(undo).toHaveBeenCalled());
   });
 
@@ -148,7 +139,7 @@ describe("runOperation", () => {
     const failing = runOperation({
       repoId: "repo-1",
       title: "Pushing",
-      run: () => Promise.reject(new GitError({ kind: "NonFastForward", message: "rejected" })),
+      run: () => Promise.reject(new GitError({ kind: "nonFastForward", message: "rejected" })),
     });
     expect(await failing).toBeUndefined();
     expect(await screen.findByText("The remote has commits you don’t have")).toBeInTheDocument();
@@ -163,16 +154,16 @@ describe("runOperation", () => {
       buildRegistry([
         defineFeature({
           id: "a",
-          errorFixes: [{ id: "a.fix", kind: "DirtyWorktree", title: "shell:tabs.reopen", run }],
+          errorFixes: [{ id: "a.fix", kind: "dirtyWorktree", title: "shell:tabs.reopen", run }],
         }),
       ]),
     );
     await runOperation({
       repoId: "repo-1",
       title: "Switching",
-      run: () => Promise.reject({ kind: "DirtyWorktree", message: "dirty" }),
+      run: () => Promise.reject({ kind: "dirtyWorktree", message: "dirty" }),
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Reopen closed tab" }));
+    await clickInToast("Reopen closed tab");
     expect(run).toHaveBeenCalled();
     setRegistry(original);
   });
@@ -182,7 +173,7 @@ describe("runOperation", () => {
     await runOperation({
       repoId: "repo-1",
       title: "Cancelled fetch",
-      run: () => Promise.reject({ kind: "Cancelled", message: "" }),
+      run: () => Promise.reject({ kind: "cancelled", message: "" }),
     });
     expect(useOperations.getState().operations[0]?.status).toBe("cancelled");
     expect(screen.queryByText("Cancelled")).not.toBeInTheDocument();
@@ -195,7 +186,7 @@ describe("queries", () => {
     const stop = watchRepositories();
     const config = repoKey("repo-1", "config", "details");
     const status = repoKey("repo-1", "status", "entries");
-    await queryClient.prefetchQuery({ queryKey: config, queryFn: () => getRepositoryDetails("repo-1") });
+    await queryClient.prefetchQuery({ queryKey: config, queryFn: () => getRepositoryInfo("repo-1") });
     queryClient.setQueryData(status, []);
     await vi.waitFor(() => {
       changed("repo-1", "status");

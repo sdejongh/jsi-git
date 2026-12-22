@@ -1,19 +1,23 @@
+import type { UndoOutcome } from "@/bindings/UndoOutcome";
 import { call } from "./client";
 import { useRepoQuery } from "./queries";
-import type { RepoId, UndoState } from "./types";
+import type { LoggedCommand, OpInfo, RepoId, UndoHistory } from "./types";
 
-/** Continue, skip or abort the merge, rebase, cherry-pick, revert, bisect or am in progress. */
-export const continueOperation = (repoId: RepoId) => call<void>("operation_continue", { repoId });
-export const skipOperation = (repoId: RepoId) => call<void>("operation_skip", { repoId });
-export const abortOperation = (repoId: RepoId) => call<void>("operation_abort", { repoId });
-
+/** Operations waiting or running. */
+export const listOperations = () => call<OpInfo[]>("op_list");
 /** Stops a running command started with this client-generated id. */
 export const cancelOperation = (opId: string) => call<void>("op_cancel", { opId });
 
-export const getUndoState = (repoId: RepoId) => call<UndoState>("undo_state", { repoId });
-/** `force` skips the check that refs did not move since the restore point. */
-export const undoLast = (repoId: RepoId, force = false) => call<void>("undo_undo", { repoId, force });
-export const redoLast = (repoId: RepoId, force = false) => call<void>("undo_redo", { repoId, force });
+/** The git commands of this session, newest first. */
+export const listCommands = () => call<LoggedCommand[]>("command_log_list");
+export const clearCommands = () => call<void>("command_log_clear");
+
+export const getUndoState = (repoId: RepoId) => call<UndoHistory>("undo_state", { repoId });
+/** Answers "changedSince" when that would lose something newer. `force` goes on anyway. */
+export const undoLast = (repoId: RepoId, force: boolean, opId: string) =>
+  call<UndoOutcome>("undo_undo", { repoId, force, opId });
+export const redoLast = (repoId: RepoId, force: boolean, opId: string) =>
+  call<UndoOutcome>("undo_redo", { repoId, force, opId });
 
 export const useUndoState = (repoId: RepoId) =>
   useRepoQuery(repoId, "refs", ["undo"], () => getUndoState(repoId));

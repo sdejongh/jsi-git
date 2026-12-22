@@ -4,6 +4,7 @@ import {
   DndContext,
   type DragEndEvent,
   DragOverlay,
+  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
@@ -14,7 +15,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import i18n from "i18next";
-import { type HTMLAttributes, type ReactNode, type Ref, useState } from "react";
+import { type HTMLAttributes, type ReactNode, type Ref, useRef, useState } from "react";
 import { Menu } from "@/components/Menu";
 import type { MenuEntry } from "@/components/types";
 import { getAppContext, guard } from "./actions";
@@ -106,19 +107,39 @@ export interface DragDropProviderProps {
 export function DragDropProvider({ onReorder, children }: DragDropProviderProps) {
   const [pending, setPending] = useState<PendingDrop | null>(null);
   const [preview, setPreview] = useState<ReactNode>(null);
+  const lastCheck = useRef<Parameters<CollisionDetection>[0]>(null);
+  const released = useRef<{ x: number; y: number }>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
   );
 
+  const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
+    setPreview((active.data.current as Partial<DragData>)?.preview ?? null);
+    released.current = null;
+    if (activatorEvent instanceof KeyboardEvent) return;
+    const onRelease = ({ clientX: x, clientY: y }: PointerEvent) => {
+      released.current = { x, y };
+    };
+    window.addEventListener("pointerup", onRelease, { capture: true, once: true });
+  };
+
+  /** What is really under the pointer: after a quick move, `event.over` is still the target of before it. */
+  const dropped = (event: DragEndEvent) => {
+    const args = lastCheck.current;
+    if (!args || !released.current) return event.over;
+    const [hit] = detectCollisions({ ...args, pointerCoordinates: released.current });
+    return args.droppableContainers.find((container) => container.id === hit?.id) ?? null;
+  };
+
   const onDragEnd = (event: DragEndEvent) => {
     setPreview(null);
     if (onReorder(event)) return;
     const source: unknown = event.active.data.current;
-    const target: unknown = event.over?.data.current;
+    const over = dropped(event);
+    const target: unknown = over?.data.current;
     if (!isTargetData(source) || !isTargetData(target)) return;
-    if (String(event.active.id).slice("drag:".length) === String(event.over?.id).slice("drop:".length))
-      return;
+    if (String(event.active.id).slice("drag:".length) === String(over?.id).slice("drop:".length)) return;
     const entries = dropActionsFor(source, target).map<MenuEntry>((action) => ({
       id: action.id,
       label: i18n.t(action.title, action.values?.(source.target, target.target) ?? {}),
@@ -133,8 +154,11 @@ export function DragDropProvider({ onReorder, children }: DragDropProviderProps)
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={detectCollisions}
-      onDragStart={({ active }) => setPreview((active.data.current as Partial<DragData>)?.preview ?? null)}
+      collisionDetection={(args) => {
+        lastCheck.current = args;
+        return detectCollisions(args);
+      }}
+      onDragStart={onDragStart}
       onDragCancel={() => setPreview(null)}
       onDragEnd={onDragEnd}
     >

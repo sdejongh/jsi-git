@@ -5,14 +5,14 @@ import type { GitError } from "@/ipc/errors";
 import type {
   Branch,
   ChangeKind,
-  GitErrorKind,
+  ErrorKind,
   OperationKind,
-  RemoteInfo,
+  Remote,
   RepoGroup,
   RepoId,
-  RepoSummary,
+  Repository,
   StashEntry,
-  TagInfo,
+  Tag,
 } from "@/ipc/types";
 import type { Mode } from "@/stores/settings";
 import type { ViewParams } from "@/stores/workspace";
@@ -22,14 +22,14 @@ import type { ViewParams } from "@/stores/workspace";
 /** What a contribution knows about the application when it runs. */
 export interface AppContext {
   /** The repository of the active tab. */
-  repo: RepoSummary | null;
+  repo: Repository | null;
   mode: Mode;
   /** The view on screen, or null when no repository is open. */
   viewId: string | null;
 }
 
 export interface RepoContext extends AppContext {
-  repo: RepoSummary;
+  repo: Repository;
 }
 
 /* -------------------------------------------------------------------- views */
@@ -91,6 +91,10 @@ interface CommandBase {
   danger?: boolean;
   /** Shows the command in the toolbar of Visual mode, in this order. */
   toolbar?: number;
+  /** Order in the menu next to the button of the header that fetches, pulls and pushes. */
+  syncMenu?: number;
+  /** One word for the toolbar, when the title is too long. */
+  toolbarTitle?: I18nKey;
 }
 
 export interface RepoCommand extends CommandBase {
@@ -127,7 +131,8 @@ export interface CommitTarget {
 
 export interface FileTarget {
   path: string;
-  origPath: string | null;
+  originalPath: string | null;
+  /** Null for an untracked file. */
   kind: ChangeKind | null;
 }
 
@@ -138,13 +143,17 @@ export interface FileTarget {
  *   declare module "@/extensions/types" { interface Targets { worktree: { repoId: RepoId; path: string } } }
  */
 export interface Targets {
-  repository: { repo: RepoSummary };
+  repository: { repo: Repository };
   repositoryGroup: { group: RepoGroup };
   /** Several commits when several rows are selected, newest first. */
   commit: { repoId: RepoId; commits: CommitTarget[] };
   branch: { repoId: RepoId; branch: Branch };
-  remote: { repoId: RepoId; remote: RemoteInfo };
-  tag: { repoId: RepoId; tag: TagInfo };
+  /** Several branches selected together, local or remote. */
+  branches: { repoId: RepoId; branches: Branch[] };
+  remote: { repoId: RepoId; remote: Remote };
+  tag: { repoId: RepoId; tag: Tag };
+  /** Several tags selected together. */
+  tags: { repoId: RepoId; tags: Tag[] };
   stash: { repoId: RepoId; stash: StashEntry };
   file: {
     repoId: RepoId;
@@ -220,19 +229,19 @@ export interface SettingsPanelContribution {
 export interface BannerContribution {
   id: string;
   order?: number;
-  component: ComponentType<{ repo: RepoSummary }>;
+  component: ComponentType<{ repo: Repository }>;
 }
 
 /** Replaces the generic banner of an operation in progress, for example to add "Edit todo list" to a rebase. */
 export interface OperationBannerContribution {
   kind: OperationKind;
-  component: ComponentType<{ repo: RepoSummary }>;
+  component: ComponentType<{ repo: Repository }>;
 }
 
 /** The action offered with an error, such as "Pull, then push" for a rejected push. */
 export interface ErrorFixContribution {
   id: string;
-  kind: GitErrorKind;
+  kind: ErrorKind;
   title: I18nKey;
   when?: (error: GitError, ctx: RepoContext) => boolean;
   run: (error: GitError, ctx: RepoContext) => unknown;
@@ -247,6 +256,8 @@ export interface Slots {
   "changes.footer": { repoId: RepoId };
   /** Under "Nothing to commit": other useful actions, as buttons. */
   "changes.clean": { repoId: RepoId };
+  /** Under the title of a commit in its details: what to do with it, as buttons. */
+  "history.commit": { repoId: RepoId; commit: CommitTarget };
 }
 
 export type SlotName = keyof Slots;
