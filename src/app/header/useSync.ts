@@ -53,7 +53,7 @@ export function useNextStep(repo: RepoSummary) {
   const { t } = useTranslation("shell");
   const step = nextStep(repo);
   const actions = {
-    resolve: () => navigate("changes"),
+    resolve: () => navigate("conflicts"),
     pull: () => runPull(repo),
     push: () => runPush(repo),
     publish: () => runPush(repo),
