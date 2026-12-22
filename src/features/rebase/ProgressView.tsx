@@ -128,7 +128,7 @@ export function ProgressView({ repo, state }: { repo: Repository; state: RebaseS
         }
         actions={<OrderButton />}
       />
-      <section className="flex shrink-0 items-start gap-3 border-line border-b bg-modified-soft px-pad py-3 compact:py-2">
+      <section className="flex max-h-[65%] shrink-0 items-start gap-3 overflow-y-auto border-line border-b bg-modified-soft px-pad py-3 compact:py-2">
         {state.reason === "conflicts" ? (
           <TriangleAlert className="mt-0.5 size-icon shrink-0 text-conflict" aria-hidden />
         ) : ["execFailed", "commitRefused", "blocked"].includes(state.reason) ? (
