@@ -1,0 +1,41 @@
+# JSI Git: instructions for AI agents
+
+JSI Git is a cross-platform (Windows, Linux) desktop GUI covering all of git. MIT, public.
+Everything needed to resume development is in this repository. Do not rely on local agent memory.
+
+## Read first
+1. `docs/STATUS.md`: what is done, in progress, next. **Update it at the end of every work session.**
+2. `docs/DECISIONS.md`: choices made by the maintainer. Do not reopen them without asking.
+3. `docs/ARCHITECTURE.md`: layers, contracts, extension points.
+4. `docs/UX.md`: interface rules and the three modes.
+5. `docs/FEATURES.md`: coverage matrix of git, with status per feature.
+
+## Working agreements (from the maintainer)
+- Talk to the maintainer in **French**. Code, comments, commits and docs are in **English**.
+- Ask all necessary questions up front before a large piece of work.
+- Delegate whatever can be delegated to sub-agents, choosing Opus, Sonnet or Haiku by task complexity. **Never more than 5 in parallel.**
+- Commit coherent steps on a work branch. The maintainer reviews and merges to `master`.
+- Push the work branch only (it triggers Windows and Linux CI). Never push `master`, never force-push.
+- All of git, daily and advanced, must be complete before presenting the app as ready.
+
+## Setup and commands
+`scripts/setup-dev.sh` installs the prerequisites on Fedora or Debian/Ubuntu. Windows: see `docs/DEVELOPMENT.md`.
+
+| Task | Command |
+|---|---|
+| Run the app | `npm run tauri dev` |
+| All checks | `npm run check` |
+| Rust tests | `cargo test --workspace` |
+| Frontend tests | `npm test` |
+| Regenerate TS types | `npm run bindings` |
+| End-to-end tests | `npm run e2e` |
+
+## Hard rules
+- Git is only run through `git_core::runner`. No shell strings, no libgit2.
+- User-supplied refs and paths never become options: validate refs, use `--end-of-options` where supported, and `--` before paths.
+- Every destructive operation takes a restore point first (see ARCHITECTURE, Undo).
+- Never edit `src/bindings/` by hand; it is generated.
+- No user-visible string outside `src/locales/{en,fr}/`. Both languages in the same change.
+- Tests run real git on temporary repositories, isolated from the user's git config. Never run tests against a real repository.
+- Tokens and passwords go to the OS keyring, never to logs, settings files or the command log.
+- Paths can contain spaces, non-ASCII characters and newlines: parse `-z` output, never split on whitespace.

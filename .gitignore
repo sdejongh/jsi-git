@@ -1,0 +1,9 @@
+node_modules/
+dist/
+target/
+*.log
+.env*
+.DS_Store
+.claude/worktrees/
+.claude/settings.local.json
+e2e/artifacts/
