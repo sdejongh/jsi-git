@@ -8,6 +8,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - UI foundation: shell, three modes, two themes, two languages, design system, feature manifests ("Adding a feature" in ARCHITECTURE.md), mock backend for the browser. Not connected to the real backend yet (`agent/ui-connect`).
 - UI graph and history view (100,000 commits), on mock data.
 - UI conflict resolution `src/features/conflicts`: file list, text editor, non-text cases, banner for merge/rebase/cherry-pick/revert/am. On mock data.
+- UI staging and commit `src/features/{changes,commit}`: by file, block and line, commit form with drafts, hooks, signing, identity. Every commit can be undone. On mock data.
 - UI diff viewer `src/components/diff`: unified/split, word level, syntax colours, line selection, images. On mock data.
 - `crates/git-core` foundation: runner, errors, validation, testkit, `repo`, `status`, `refs`, `log`, `graph`, `diff`, `stage`. New modules follow "Adding a domain module" in ARCHITECTURE.md.
 - git-core domains `branch`, `remote`, `sync` (fetch, pull, push, ls-remote), `clone`, `tag`, `stash`, `reset`, `file_ops`, `ignore`. Backend only.
@@ -20,7 +21,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 
 ## In progress
 - Connect the UI to the real commands, settings and tabs from the backend, prompts, end-to-end tests (`agent/ui-connect`).
-- Staging and commit (`agent/ui-commit`).
+- Interactive rebase, cherry-pick, revert, reset, reflog, patches (`agent/ui-rebase`).
 - Branches, merge, remotes, stash, tags (`agent/ui-refs`).
 - Independent review of the `rewrite` engine (`agent/rewrite-review`).
 - Next: one frontend feature for each remaining domain, forge commands and UI, settings.
@@ -58,6 +59,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - Single instance needs D-Bus on Linux; without it two apps write the same config files. Installers were never built.
 - Conflicts: no syntax colours; LFS files look like other binaries; unsaved choices are lost on restart; the cherry-pick, revert and `am` banners were never looked at nor tested. The `am` banner is registered as `am`, the bindings say `applyMailbox`. Undoing a stash conflict relies on journal names (`conflict*`, `stashApply`, `stashPop`).
 - Frontend tests time out when the machine is overloaded (clone, history filter, background colouring): run them again alone before looking for a bug.
+- Commit: drafts and preferences are in local storage, to move to the backend settings. Renaming is only offered for tracked files. The labels of submodules, symlinks and permissions were not looked at in a browser.
 - Diff viewer: fast scrolling of 100,000 lines in split view without wrapping drops frames, more so in WebKitGTK; measure again on an idle machine. One blank grid seen once in WebKitGTK. Images need the `diff_sides` command.
 - History: a `refs` change reloads every loaded page; keep `LogCursor` in the host for repositories with thousands of refs.
 - `npm run e2e` is a placeholder, so the e2e CI job fails until it is written.
