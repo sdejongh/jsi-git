@@ -3,8 +3,11 @@
 //! See `docs/ARCHITECTURE.md`, "Adding a domain module", before extending it.
 
 pub mod error;
+mod parse;
 pub mod path;
+pub mod repo;
 pub mod runner;
+pub mod status;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod text;

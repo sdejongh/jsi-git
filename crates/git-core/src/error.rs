@@ -274,6 +274,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["has changes staged in the index"], DirtyWorktree),
         (&["has staged content different from both"], DirtyWorktree),
         (&["because you have unmerged files"], UnmergedFiles),
+        (&["error: path '", "is unmerged"], UnmergedFiles),
         (
             &["you need to resolve your current index first"],
             UnmergedFiles,
