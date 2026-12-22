@@ -29,7 +29,7 @@ export { RadioList, type RadioListProps, type RadioOption } from "./RadioList";
 export { Select, type SelectOption } from "./Select";
 export { type TabItem, Tabs } from "./Tabs";
 export { FilePath, formatRelative, RelativeTime, Sha } from "./Text";
-export { type ToastOptions, toast } from "./Toast";
+export { retireUndo, type ToastOptions, toast } from "./Toast";
 export { Checkbox, Segmented, type SegmentedOption, Switch } from "./Toggle";
 export { Tooltip } from "./Tooltip";
 export type { IconType, MenuEntry } from "./types";

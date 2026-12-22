@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import type { DeleteBranchOutcome } from "@/bindings/DeleteBranchOutcome";
 import type { PushRef } from "@/bindings/PushRef";
-import { confirmDestructive, formatCommand, openDialog, toast } from "@/components";
+import { confirmDestructive, formatCommand, openDialog, retireUndo, toast } from "@/components";
 import { shortRef } from "@/components/refs";
 import { runOperation, switchToBranch } from "@/extensions";
 import { accepted, pushCommand } from "@/extensions/push";
@@ -91,6 +91,7 @@ export async function deleteBranches(repoId: RepoId, branches: readonly Branch[]
     }
     return [];
   }
+  retireUndo();
   const names = wanted.map((branch) => branch.name);
   if (useSettings.getState().confirmations.deleteBranch) {
     const confirmed = await confirmDestructive({

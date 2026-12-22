@@ -2,7 +2,7 @@ import i18n from "i18next";
 import type { CreateTagOptions } from "@/bindings/CreateTagOptions";
 import type { PushOptions } from "@/bindings/PushOptions";
 import type { PushRef } from "@/bindings/PushRef";
-import { chooseAction, confirmDestructive, formatCommand, openDialog, toast } from "@/components";
+import { chooseAction, confirmDestructive, formatCommand, openDialog, retireUndo, toast } from "@/components";
 import { runOperation } from "@/extensions";
 import { guard } from "@/extensions/actions";
 import { accepted, pushCommand } from "@/extensions/push";
@@ -82,6 +82,8 @@ export async function create(
 export async function deleteTags(repoId: RepoId, tags: readonly Tag[]): Promise<void> {
   const [first] = tags;
   if (!first) return;
+  // That of "Tag created" would delete it again.
+  retireUndo();
   let count = 0;
   await runOperation({
     repoId,
