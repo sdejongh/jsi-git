@@ -143,7 +143,7 @@ export function PushTagsDialog({
               getKey={keyOf}
               getText={keyOf}
               getLabel={(item) =>
-                `${item.tag.name}, ${t(`push.state.${item.presence.type}`)}${isTicked(item) ? `, ${t("push.ticked")}` : ""}`
+                `${item.tag.name}, ${t(`push.state.${item.presence.type}`, { remote })}${isTicked(item) ? `, ${t("push.ticked")}` : ""}`
               }
               label={t("title")}
               selectionMode="multiple"
@@ -167,7 +167,7 @@ export function PushTagsDialog({
                       <TriangleAlert className="size-3.5 text-conflict" aria-hidden />
                     )}
                     {item.presence.type === "missing" && <Upload className="size-3.5" aria-hidden />}
-                    {t(`push.state.${item.presence.type}`)}
+                    {t(`push.state.${item.presence.type}`, { remote })}
                   </span>
                 </>
               )}

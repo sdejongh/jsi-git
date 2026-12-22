@@ -36,10 +36,12 @@ export function CreateTagDialog({
   const [name, setName] = useState(move?.name ?? "");
   const [typed, setTarget] = useState(initial ?? "HEAD");
   const target = findRef(refs, typed)?.name ?? typed;
-  const [kind, setKind] = useState<Kind>(move ? kindOf(move) : "annotated");
+  const [chosen, setKind] = useState<Kind>();
   const [draft, setMessage] = useState<string>();
   const [key, setKey] = useState("");
   const existing = tags.find((tag) => tag.name === name);
+  const replaced = existing ?? move;
+  const kind = chosen ?? (replaced ? kindOf(replaced) : "annotated");
   const problem =
     name === ""
       ? null
@@ -49,7 +51,7 @@ export function CreateTagDialog({
         );
   const isBad = problem !== null && problem !== "taken";
   // Moving a tag should not lose what it says.
-  const old = useTag(repoId, move?.name ?? "", move !== undefined).data?.annotation?.message;
+  const old = useTag(repoId, replaced?.name ?? "", replaced !== undefined).data?.annotation?.message;
   const message = draft ?? old?.trimEnd() ?? "";
   const hasMessage = kind !== "lightweight";
   const ready = name !== "" && !isBad && target.trim() !== "" && (!hasMessage || message.trim() !== "");

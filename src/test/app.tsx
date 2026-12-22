@@ -3,8 +3,8 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { App } from "@/app/App";
 import { start } from "@/app/start";
-import { OverlayHost } from "@/components/overlays";
-import { Toaster } from "@/components/Toast";
+import { closeDialogs, OverlayHost } from "@/components/overlays";
+import { clearToasts, Toaster } from "@/components/Toast";
 import { TooltipProvider } from "@/components/Tooltip";
 import { changeLanguage, type Language } from "@/i18n";
 import { configureMock, resetMockState } from "@/ipc/mock";
@@ -37,6 +37,8 @@ export async function prepare({
   // What the previous test changed must not come back in this one.
   await settingsSaved();
   resetMockState();
+  closeDialogs();
+  clearToasts();
   const [active] = tabs;
   configureMock({
     settings: { interface: { mode, language } },

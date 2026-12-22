@@ -116,13 +116,13 @@
     "to": "Vers",
     "asking": "Recherche des tags de {{name}}",
     "state": {
-      "missing": "nouveau là-bas",
-      "same": "déjà là-bas",
-      "different": "ailleurs là-bas"
+      "missing": "pas encore sur {{remote}}",
+      "same": "déjà sur {{remote}}",
+      "different": "différent sur {{remote}}"
     },
     "ticked": "choisi",
     "nothing": "{{remote}} a déjà tous vos tags",
-    "differs": "Les tags marqués « ailleurs » désignent autre chose sur {{remote}}. Cochez-les pour les y remplacer.",
+    "differs": "Sur {{remote}}, les tags signalés désignent autre chose. Cochez-les pour les y remplacer.",
     "submit_one": "Pousser {{count}} tag",
     "submit_many": "Pousser {{count}} tags",
     "submit_other": "Pousser {{count}} tags",

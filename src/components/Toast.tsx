@@ -51,6 +51,9 @@ function defaultDuration({ onUndo, action, tone }: ToastOptions): number {
   return tone === "danger" ? 10_000 : 4_500;
 }
 
+/** Removes them all. For tests: they outlive what showed them. */
+export const clearToasts = () => useToasts.setState({ items: [] });
+
 /** Rendered once by the shell. */
 export function Toaster() {
   const { t } = useTranslation("components");

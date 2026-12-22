@@ -40,7 +40,7 @@ export function createCommand(name: string, target: string, { kind, force }: Cre
     force && "--force",
     kind?.type === "annotated" && "--annotate",
     kind?.type === "signed" && (kind.key ? `--local-user=${kind.key}` : "--sign"),
-    message !== undefined && `--message=${message}`,
+    message && `--message=${message}`,
     name,
     target,
   );

@@ -105,14 +105,14 @@ export async function deleteBranches(repoId: RepoId, branches: readonly Branch[]
   }
   const deleted: string[] = [];
   const refused: { branch: Branch; outcome: NotMerged }[] = [];
-  const attempt = (targets: readonly Branch[], isForced: (branch: Branch) => boolean) =>
+  const attempt = (targets: readonly Branch[], isForced: boolean) =>
     runOperation({
       repoId,
       title: text("delete.running", { count: targets.length, name: targets[0]?.name }),
-      command: formatCommand("branch", "--delete", ...targets.map((branch) => branch.name)),
+      command: formatCommand("branch", isForced ? "-D" : "--delete", ...targets.map((branch) => branch.name)),
       run: async () => {
         for (const branch of targets) {
-          let outcome = await deleteBranch(repoId, branch.name, isForced(branch));
+          let outcome = await deleteBranch(repoId, branch.name, isForced);
           // Not merged, but its commits are in another branch or tag: nothing is lost.
           if (outcome.type === "notMerged" && outcome.onlyHere === 0) {
             outcome = await deleteBranch(repoId, branch.name, true);
@@ -122,13 +122,13 @@ export async function deleteBranches(repoId: RepoId, branches: readonly Branch[]
         }
       },
     });
-  await attempt(wanted, () => false);
+  await attempt(wanted, false);
   if (refused.length > 0) {
     const asked = [...refused];
     if (await confirmUnmerged(asked))
       await attempt(
         asked.map((item) => item.branch),
-        () => true,
+        true,
       );
   }
   if (deleted.length > 0) {

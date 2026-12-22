@@ -114,7 +114,11 @@ function One({ repoId, tag }: { repoId: RepoId; tag: Tag }) {
           className="mt-2 flex w-full min-w-0 items-center gap-2.5 rounded-control border border-line bg-raised px-2.5 py-1.5 text-left hover:bg-hover"
         >
           <span className="min-w-0 flex-1 truncate">
-            {data && data.targetType !== "commit" ? t(`target.${data.targetType}`) : t("target.commit")}
+            {data && data.targetType !== "commit"
+              ? t(`target.${data.targetType}`)
+              : tag.annotation
+                ? t("target.commit")
+                : tag.subject}
           </span>
           <code className="shrink-0 text-subtle text-xs">{tag.target.slice(0, 8)}</code>
         </button>

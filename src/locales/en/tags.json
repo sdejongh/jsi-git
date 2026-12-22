@@ -108,13 +108,13 @@
     "to": "To",
     "asking": "Asking {{name}} which tags it has",
     "state": {
-      "missing": "new there",
-      "same": "already there",
-      "different": "elsewhere there"
+      "missing": "not on {{remote}} yet",
+      "same": "already on {{remote}}",
+      "different": "different on {{remote}}"
     },
     "ticked": "chosen",
     "nothing": "{{remote}} already has all your tags",
-    "differs": "The tags marked as elsewhere are on something else on {{remote}}. Tick them to replace them there.",
+    "differs": "{{remote}} has the marked tags on something else. Tick them to replace them there.",
     "submit_one": "Push {{count}} tag",
     "submit_other": "Push {{count}} tags",
     "submit_zero": "Push",
