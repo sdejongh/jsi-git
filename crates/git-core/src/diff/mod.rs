@@ -4,6 +4,8 @@
 //! what [`file()`] returned, see [`crate::stage`].
 
 pub(crate) mod patch;
+mod sides;
+mod tool;
 mod words;
 
 use std::{
@@ -25,6 +27,8 @@ use crate::{
     validate::Revision,
 };
 use patch::FilePatch;
+pub use sides::{DiffSides, SidesOptions, sides};
+pub use tool::{DiffToolName, configured_tool, external};
 
 /// What is compared.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -81,6 +85,17 @@ pub enum DiffAlgorithm {
     Minimal,
     Patience,
     Histogram,
+}
+
+impl DiffAlgorithm {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Myers => "myers",
+            Self::Minimal => "minimal",
+            Self::Patience => "patience",
+            Self::Histogram => "histogram",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -472,7 +487,7 @@ fn content(patches: &[FilePatch<'_>], words: bool) -> DiffContent {
     }
 }
 
-fn text_hunk(hunk: &patch::Hunk<'_>, words: bool) -> DiffHunk {
+pub(crate) fn text_hunk(hunk: &patch::Hunk<'_>, words: bool) -> DiffHunk {
     let old = hunk.old[0];
     let mut old_line = old.start;
     let mut new_line = hunk.new.start;
@@ -734,11 +749,6 @@ fn diff_options(cmd: Cmd, options: &DiffOptions) -> Cmd {
     })
     .opt(
         "--diff-algorithm=",
-        options.algorithm.map(|algorithm| match algorithm {
-            DiffAlgorithm::Myers => "myers",
-            DiffAlgorithm::Minimal => "minimal",
-            DiffAlgorithm::Patience => "patience",
-            DiffAlgorithm::Histogram => "histogram",
-        }),
+        options.algorithm.map(DiffAlgorithm::as_str),
     )
 }

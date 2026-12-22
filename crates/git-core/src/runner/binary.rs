@@ -39,6 +39,8 @@ pub enum Feature {
     Replay,
     /// `init --ref-format=reftable`.
     Reftable,
+    /// `cherry-pick --empty`.
+    CherryPickEmpty,
     /// `git refs migrate`.
     RefsMigrate,
     /// `git backfill`.
@@ -49,6 +51,8 @@ pub enum Feature {
     LastModified,
     /// `git history`.
     History,
+    /// `worktree add --orphan`.
+    WorktreeOrphan,
 }
 
 impl Feature {
@@ -57,11 +61,13 @@ impl Feature {
             Self::AheadBehindFormat => (2, 41),
             Self::Replay => (2, 44),
             Self::Reftable => (2, 45),
+            Self::CherryPickEmpty => (2, 45),
             Self::RefsMigrate => (2, 46),
             Self::Backfill => (2, 49),
             Self::StashExport => (2, 51),
             Self::LastModified => (2, 52),
             Self::History => (2, 54),
+            Self::WorktreeOrphan => (2, 42),
         }
     }
 }

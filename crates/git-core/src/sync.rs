@@ -537,7 +537,11 @@ pub async fn push(
     }
     for option in &options.push_options {
         let option = no_nul("a push option", option)?;
-        flags.push(format!("--push-option={option}"));
+        // Only the hooks of the server read them, and a dry run does not run any. Git (seen with
+        // 2.54) sometimes dies from SIGPIPE when it sends them in a dry run.
+        if !options.dry_run {
+            flags.push(format!("--push-option={option}"));
+        }
     }
     flags.extend(
         [

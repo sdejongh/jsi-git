@@ -293,6 +293,44 @@ impl TestRepo {
         fs::remove_file(self.path.join(path)).expect("delete a file");
     }
 
+    /// Installs a hook, given as the lines of a shell script. Git for Windows runs hooks with the
+    /// shell it comes with.
+    pub fn hook(&self, name: &str, script: &str) {
+        let hooks = self
+            .path
+            .join(self.run(&["rev-parse", "--git-path", "hooks"]).trim());
+        fs::create_dir_all(&hooks).expect("create the hooks directory");
+        let file = hooks.join(name);
+        fs::write(&file, format!("#!/bin/sh\n{script}\n")).expect("write a hook");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o755))
+                .expect("make a hook executable");
+        }
+    }
+
+    /// The whole message of a commit.
+    pub fn message(&self, revision: &str) -> String {
+        self.run(&[
+            "log",
+            "--no-walk",
+            "--encoding=UTF-8",
+            "--format=%B",
+            revision,
+        ])
+        .trim_end()
+        .to_owned()
+    }
+
+    /// The subjects of the commits of a range, oldest first.
+    pub fn subjects(&self, range: &str) -> Vec<String> {
+        self.run(&["log", "--reverse", "--topo-order", "--format=%s", range])
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    }
+
     pub fn stage_all(&self) {
         self.run(&["add", "--all"]);
     }

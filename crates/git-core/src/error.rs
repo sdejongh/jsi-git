@@ -46,6 +46,8 @@ pub enum GitErrorKind {
     BranchCheckedOut,
     BranchNotMerged,
     UnrelatedHistories,
+    /// Picking or reverting a merge needs to know which parent to compare it with.
+    MainlineRequired,
     PatchFailed,
     /// The content changed since the UI displayed it: refresh and try again.
     StaleDiff,
@@ -165,6 +167,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["cannot lock ref", "File exists"], LockHeld),
         (&["No space left on device"], DiskFull),
         (&["Disk quota exceeded"], DiskFull),
+        (&["cannot lock ref", "but expected"], StaleDiff),
         // Remotes, most specific first: "Could not read from remote repository" ends most of them
         (&["Host key verification failed"], HostKeyVerification),
         (
@@ -241,9 +244,22 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["nothing to commit"], NothingToCommit),
         (&["no changes added to commit"], NothingToCommit),
         (&["nothing added to commit"], NothingToCommit),
+        (&["would make\nit empty"], NothingToCommit),
+        (&["You have nothing to amend"], NothingToCommit),
+        (&["is now empty, possibly due to"], NothingToCommit),
+        (&["due to empty commit message"], InvalidInput),
+        (&["is a merge but no -m option"], MainlineRequired),
         // Operations in progress
         (&["You have not concluded your merge"], OperationInProgress),
         (&["You are in the middle of"], OperationInProgress),
+        (
+            &["cannot do a partial commit during a"],
+            OperationInProgress,
+        ),
+        (
+            &["You have not concluded your cherry-pick"],
+            OperationInProgress,
+        ),
         (&["there is already a rebase-"], OperationInProgress),
         (
             &["cherry-pick or revert is already in progress"],
@@ -273,6 +289,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["would be overwritten by"], DirtyWorktree),
         (&["not uptodate. Cannot merge"], DirtyWorktree),
         (&["You have unstaged changes"], DirtyWorktree),
+        (&["You have uncommitted changes"], DirtyWorktree),
         (&["your index contains uncommitted changes"], DirtyWorktree),
         (&["Your index contains uncommitted changes"], DirtyWorktree),
         (&["contains modified or untracked files"], DirtyWorktree),
@@ -291,6 +308,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         ),
         (&["CONFLICT ("], Conflict),
         (&["Automatic merge failed"], Conflict),
+        (&["Should not be doing an octopus"], Conflict),
         (&["after resolving the conflicts"], Conflict),
         (&["patch does not apply"], PatchFailed),
         (&["patch failed"], PatchFailed),
@@ -309,6 +327,13 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["already exists"], AlreadyExists),
         (&["destination exists"], AlreadyExists),
         (&["not under version control"], PathNotFound),
+        // Blame, tree and search
+        (&["no such path"], PathNotFound),
+        (&["not a tree object"], PathNotFound),
+        (&["fatal: file ", " has only "], InvalidInput),
+        (&["fatal: -e option, "], InvalidInput),
+        (&["fatal: command line, '"], InvalidInput),
+        (&["cannot use Perl-compatible regexes"], Unsupported),
         (&["did not match any file"], PathNotFound),
         (&["does not exist in"], PathNotFound),
         (&["is outside repository"], PathNotFound),
@@ -357,6 +382,8 @@ fn classify(subcommand: &str, exit_code: Option<i32>, stdout: &str, stderr: &str
                 contains("nothing to commit")
                     || contains("no changes added to commit")
                     || contains("nothing added to commit")
+                    || contains("would make\nit empty")
+                    || contains("is now empty, possibly due to")
                     || contains("Aborting commit")
                     || contains("did not match any file")
             }
