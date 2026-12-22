@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use git_core::rebase::PLAN_WORKTREE_PREFIX;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -96,6 +97,14 @@ fn first(path: &Path) -> std::borrow::Cow<'_, str> {
     first.map_or("".into(), |part| part.as_os_str().to_string_lossy())
 }
 
+fn is_plan_worktree(path: &Path) -> bool {
+    let name = path.components().nth(1);
+    name.is_some_and(|name| {
+        let name = name.as_os_str().to_string_lossy();
+        name.starts_with(PLAN_WORKTREE_PREFIX)
+    })
+}
+
 /// Files that each worktree has.
 fn private_scopes(path: &Path) -> &'static [Scope] {
     use Scope::{Config, Operation, Refs, Status};
@@ -141,6 +150,8 @@ fn shared_scopes(path: &Path) -> &'static [Scope] {
         "config" => &[Config, Refs],
         // `info/exclude`, `info/attributes`
         "info" => &[Status, Config],
+        // The temporary worktree of a rebase plan is nobody's business.
+        "worktrees" if is_plan_worktree(path) => &[],
         // Another worktree was added, removed, or switched to another branch.
         "worktrees" => match path.components().count() {
             1 | 2 => &[Refs],
@@ -216,5 +227,17 @@ mod tests {
         assert_eq!(change("/w/file"), Change::None);
         assert_eq!(change("/other/file"), Change::Worktree("file".into()));
         assert_eq!(change("/w/.git/worktrees/third"), Change::Scopes(&[Refs]));
+    }
+
+    #[test]
+    fn rebase_plans_are_not_reported() {
+        let layout = layout("/r", "/r/.git", "/r/.git");
+        for path in [
+            "/r/.git/worktrees/jsi-git-plan-1-0",
+            "/r/.git/worktrees/jsi-git-plan-1-0/HEAD",
+            "/r/.git/jsi-git-plan-1-0/.git",
+        ] {
+            assert_eq!(layout.classify(Path::new(path)), Change::None, "{path}");
+        }
     }
 }

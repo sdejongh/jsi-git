@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 use git_core::{
     clone::{self, CloneOptions},
+    config::{self, GitIdentity},
+    maint,
     repo::{self, InitOptions, Operation, RepoInfo},
     status::{BranchStatus, StatusOptions, status},
     validate::{BranchName, RemoteUrl},
@@ -252,5 +254,43 @@ pub async fn repo_info(state: State<'_>, repo_id: RepoId) -> AppResult<RepoInfo>
     state
         .read(&repo_id, "repo_info")
         .run(|git| async move { Ok(repo::open(&git).await?.info) })
+        .await
+}
+
+/// Figures about a repository, too slow or too changeable for `repo_info`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RepoStatistics {
+    /// Commits reachable from the branches, tags and HEAD.
+    pub commit_count: u32,
+    /// What the objects take on disk, in bytes.
+    pub size_bytes: u64,
+    /// Who commits are made as here.
+    pub identity: GitIdentity,
+}
+
+#[tauri::command]
+pub async fn repo_statistics(
+    state: State<'_>,
+    repo_id: RepoId,
+    op_id: Option<OpId>,
+) -> AppResult<RepoStatistics> {
+    state
+        .read(&repo_id, "repo_statistics")
+        .op(op_id)
+        .run(|git| async move {
+            let (commit_count, objects, identity) = tokio::try_join!(
+                repo::commit_count(&git),
+                maint::count_objects(&git),
+                config::identity(&git)
+            )?;
+            let kib = objects.loose_size_kib + objects.pack_size_kib;
+            Ok(RepoStatistics {
+                commit_count,
+                size_bytes: kib * 1024,
+                identity,
+            })
+        })
         .await
 }

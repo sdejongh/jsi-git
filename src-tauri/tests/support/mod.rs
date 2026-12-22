@@ -8,6 +8,8 @@ use std::{
     time::Duration,
 };
 
+pub mod page;
+
 use git_core::testkit::{Sandbox, TestRepo};
 use jsi_git_app::{
     events::AppEvent,
@@ -36,6 +38,8 @@ pub struct App {
 pub struct Options {
     pub limits: Limits,
     pub watch: WatchOptions,
+    /// More variables for git.
+    pub git_env: Vec<(String, String)>,
 }
 
 impl App {
@@ -63,6 +67,12 @@ impl App {
                 .env()
                 .into_iter()
                 .map(|(key, value)| (key.into(), value.into()))
+                .chain(
+                    options
+                        .git_env
+                        .into_iter()
+                        .map(|(key, value)| (key.into(), value.into())),
+                )
                 .collect(),
         };
         Self {
