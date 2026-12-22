@@ -8,6 +8,7 @@ use url::Url;
 use crate::auth::Credential;
 use crate::error::{ForgeError, Result};
 use crate::forge::Forge;
+use crate::gitea::Gitea;
 use crate::github::GitHub;
 use crate::http::{build_client, parse_base_url, transport_error};
 use crate::model::PlatformKind;
@@ -71,6 +72,8 @@ pub fn connect(config: &ForgeConfig, credential: Credential) -> Result<Box<dyn F
     let base = config.api_base()?;
     Ok(match config.kind {
         PlatformKind::GitHub => Box::new(GitHub::new(base, credential)?),
+        PlatformKind::Gitea => Box::new(Gitea::new(base, false, credential)?),
+        PlatformKind::Forgejo => Box::new(Gitea::new(base, true, credential)?),
         _ => return Err(ForgeError::unsupported("this platform")),
     })
 }

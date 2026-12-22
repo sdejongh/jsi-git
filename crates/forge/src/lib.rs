@@ -6,6 +6,7 @@ mod common;
 mod connect;
 mod error;
 mod forge;
+mod gitea;
 mod github;
 mod http;
 pub mod model;
