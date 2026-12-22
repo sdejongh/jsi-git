@@ -1,0 +1,38 @@
+{
+  "AuthFailed": {
+    "title": "Le serveur a refusé la connexion",
+    "help": "Le jeton, le mot de passe ou la clé SSH n’a pas été accepté. Vérifiez le compte utilisé pour ce serveur, puis réessayez."
+  },
+  "Cancelled": {
+    "title": "Opération annulée",
+    "help": "L’opération a été arrêtée avant la fin."
+  },
+  "Conflict": {
+    "title": "Des fichiers sont en conflit",
+    "help": "Les deux côtés ont modifié les mêmes lignes. Choisissez ce qu’il faut garder dans chaque fichier, puis continuez."
+  },
+  "DirtyWorktree": {
+    "title": "Vos modifications bloquent l’opération",
+    "help": "Des fichiers que vous avez modifiés seraient écrasés. Validez-les ou mettez-les d’abord de côté dans un stash."
+  },
+  "HookFailed": {
+    "title": "Un hook a interrompu l’opération",
+    "help": "Un script de ce dépôt a effectué une vérification qui a échoué. Son message se trouve dans le panneau d’activité."
+  },
+  "LockHeld": {
+    "title": "Un autre processus git est en cours",
+    "help": "Git verrouille le dépôt pendant qu’il travaille. Attendez que l’autre programme ait terminé, puis réessayez."
+  },
+  "NonFastForward": {
+    "title": "Le dépôt distant contient des commits que vous n’avez pas",
+    "help": "Récupérez-les avec un pull, puis poussez de nouveau. Rien n’a été envoyé."
+  },
+  "NotARepository": {
+    "title": "Ce dossier n’est pas un dépôt git",
+    "help": "Il a peut-être été déplacé, renommé ou supprimé, ou son disque est débranché."
+  },
+  "Unknown": {
+    "title": "Git a signalé une erreur",
+    "help": "Voici le message de git. La commande complète se trouve dans le panneau d’activité."
+  }
+}

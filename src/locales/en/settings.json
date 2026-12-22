@@ -1,0 +1,52 @@
+{
+  "about": {
+    "label": "About",
+    "description": "A free desktop application for all of git, on Windows and Linux.",
+    "git": "Git",
+    "license": "License",
+    "version": "Version"
+  },
+  "appearance": "Appearance",
+  "comfort": "Comfort",
+  "language": {
+    "label": "Language",
+    "field": "Interface language",
+    "help": "Messages printed by git itself stay in English.",
+    "system": "Same as the system"
+  },
+  "mode": {
+    "label": "Mode",
+    "help": "The same features in three layouts. Switch whenever you like.",
+    "guided": {
+      "title": "Guided",
+      "help": "Roomy, one thing at a time, with explanations."
+    },
+    "compact": {
+      "title": "Compact",
+      "help": "Dense and sober. Everything on one screen, made for the keyboard."
+    },
+    "visual": {
+      "title": "Visual",
+      "help": "The graph in colour, branches always in view, drag and drop."
+    }
+  },
+  "motion": {
+    "label": "Reduce motion",
+    "help": "Turns off animations. The system setting is always respected."
+  },
+  "shortcuts": {
+    "label": "Shortcuts",
+    "help": "Press ? anywhere to see this list."
+  },
+  "theme": {
+    "label": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "system": "System"
+  },
+  "tips": {
+    "label": "Tips",
+    "help": "Show again the tips you have closed. They appear in Guided mode.",
+    "reset": "Show tips again"
+  }
+}

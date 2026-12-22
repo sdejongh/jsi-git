@@ -1,0 +1,37 @@
+{
+  "browse": "Browse…",
+  "chooseFolder": "Choose a folder",
+  "folder": "Folder",
+  "add": {
+    "title": "Open a repository",
+    "description": "Adds a project that is already on this computer. Its files are not moved.",
+    "folderHelp": "The project folder, the one that contains .git.",
+    "running": "Opening the repository",
+    "submit": "Open"
+  },
+  "clone": {
+    "title": "Clone a repository",
+    "description": "Copies a project and its whole history from a server to this computer.",
+    "done": "{{name}} is ready",
+    "into": "It will be placed in {{path}}",
+    "parent": "Where to put it",
+    "parentHelp": "A new folder named after the project is created inside.",
+    "running": "Cloning {{name}}",
+    "submit": "Clone",
+    "url": "Address",
+    "urlHelp": "Copy it from the project’s page. HTTPS and SSH both work."
+  },
+  "create": {
+    "title": "Create a repository",
+    "description": "Makes a new folder and starts following its history.",
+    "bare": "Bare repository",
+    "bareHelp": "Without working files, to be shared as a server.",
+    "bareExplain": "Leave this off if you want to edit files in the folder.",
+    "branch": "First branch",
+    "done": "{{name}} is ready",
+    "name": "Name",
+    "parent": "Where to put it",
+    "running": "Creating {{name}}",
+    "submit": "Create"
+  }
+}

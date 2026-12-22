@@ -1,0 +1,52 @@
+{
+  "about": {
+    "label": "À propos",
+    "description": "Une application de bureau libre pour tout git, sous Windows et Linux.",
+    "git": "Git",
+    "license": "Licence",
+    "version": "Version"
+  },
+  "appearance": "Apparence",
+  "comfort": "Confort",
+  "language": {
+    "label": "Langue",
+    "field": "Langue de l’interface",
+    "help": "Les messages affichés par git lui-même restent en anglais.",
+    "system": "Celle du système"
+  },
+  "mode": {
+    "label": "Mode",
+    "help": "Les mêmes fonctions, trois présentations. Changez quand vous voulez.",
+    "guided": {
+      "title": "Guidé",
+      "help": "Aéré, une chose à la fois, avec des explications."
+    },
+    "compact": {
+      "title": "Compact",
+      "help": "Dense et sobre. Tout sur un écran, pensé pour le clavier."
+    },
+    "visual": {
+      "title": "Visuel",
+      "help": "Le graphe en couleurs, les branches toujours visibles, le glisser-déposer."
+    }
+  },
+  "motion": {
+    "label": "Réduire les animations",
+    "help": "Désactive les animations. Le réglage du système est toujours respecté."
+  },
+  "shortcuts": {
+    "label": "Raccourcis",
+    "help": "Appuyez sur ? à tout moment pour afficher cette liste."
+  },
+  "theme": {
+    "label": "Thème",
+    "dark": "Sombre",
+    "light": "Clair",
+    "system": "Système"
+  },
+  "tips": {
+    "label": "Conseils",
+    "help": "Affiche de nouveau les conseils que vous avez fermés. Ils apparaissent en mode guidé.",
+    "reset": "Réafficher les conseils"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Bienvenue dans JSI Git",
+  "intro": "Tout git, dans une interface claire et des mots simples. Deux choix et vous êtes prêt.",
+  "look": "Comment aimez-vous travailler ?",
+  "lookHelp": "Vous pourrez changer d’avis à tout moment dans les paramètres.",
+  "start": "Ajoutez un premier dépôt",
+  "open": {
+    "title": "Ouvrir un dossier",
+    "help": "Un projet déjà présent sur cet ordinateur."
+  },
+  "clone": {
+    "title": "Cloner",
+    "help": "Copiez un projet depuis GitHub, GitLab ou un autre serveur."
+  },
+  "create": {
+    "title": "Créer",
+    "help": "Commencez à suivre un nouveau projet avec git."
+  },
+  "continue": "Continuer avec mes dépôts",
+  "skip": "Passer cette étape"
+}

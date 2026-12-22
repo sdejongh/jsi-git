@@ -1,0 +1,38 @@
+{
+  "AuthFailed": {
+    "title": "The server refused the sign-in",
+    "help": "The token, password or SSH key was not accepted. Check the account used for this server, then try again."
+  },
+  "Cancelled": {
+    "title": "Cancelled",
+    "help": "The operation was stopped before it finished."
+  },
+  "Conflict": {
+    "title": "Some files are in conflict",
+    "help": "Both sides changed the same lines. Choose what to keep in each file, then continue."
+  },
+  "DirtyWorktree": {
+    "title": "Your changes are in the way",
+    "help": "This would overwrite files you have changed. Commit them or put them in a stash first."
+  },
+  "HookFailed": {
+    "title": "A hook stopped the operation",
+    "help": "A script of this repository ran a check that failed. Its message is in the activity panel."
+  },
+  "LockHeld": {
+    "title": "Another git process is running",
+    "help": "Git locks the repository while it works. Wait for the other program to finish, then try again."
+  },
+  "NonFastForward": {
+    "title": "The remote has commits you don’t have",
+    "help": "Pull to bring them in, then push again. Nothing was sent."
+  },
+  "NotARepository": {
+    "title": "This folder is not a git repository",
+    "help": "It may have been moved, renamed or deleted, or its drive may be disconnected."
+  },
+  "Unknown": {
+    "title": "Git reported an error",
+    "help": "This is the message from git. The full command is in the activity panel."
+  }
+}

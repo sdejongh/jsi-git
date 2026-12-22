@@ -1,0 +1,21 @@
+{
+  "title": "Repository details",
+  "description": "Where the repository is, its remotes, and the identity used for commits.",
+  "branchCopied": "{{name}} copied",
+  "commits": "Commits",
+  "copyBranch": "Copy branch name",
+  "defaultBranch": "Default branch",
+  "format": "Object format",
+  "identity": "Identity",
+  "identityHelp": "Recorded as the author of your commits in this repository.",
+  "none": "None",
+  "openFolder": "Open folder",
+  "openTerminal": "Open in terminal",
+  "path": "Folder",
+  "remotes": "Remotes",
+  "shallow": {
+    "title": "Partial history",
+    "help": "This repository was cloned without its oldest commits."
+  },
+  "size": "Size of the history"
+}

@@ -1,0 +1,11 @@
+{
+  "title": "History",
+  "commit": "Commit",
+  "details": "Commit details",
+  "empty": "No commit yet",
+  "emptyHelp": "The first commit you make will appear here.",
+  "files": "Files",
+  "lines": "{{additions}} lines added, {{deletions}} removed",
+  "several_one": "{{count}} commit selected",
+  "several_other": "{{count}} commits selected"
+}

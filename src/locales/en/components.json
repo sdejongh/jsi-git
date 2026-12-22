@@ -1,0 +1,29 @@
+{
+  "cancel": "Cancel",
+  "clearSearch": "Clear search",
+  "close": "Close",
+  "closePanel": "Close panel",
+  "commandThatRuns": "Git command that will run",
+  "copied": "Copied",
+  "copy": "Copy",
+  "dismiss": "Dismiss",
+  "dismissTip": "Got it, don’t show again",
+  "keys": {
+    "alt": "Alt",
+    "ctrl": "Ctrl",
+    "delete": "Del",
+    "escape": "Esc",
+    "f10": "F10",
+    "shift": "Shift",
+    "space": "Space",
+    "tab": "Tab"
+  },
+  "noActions": "No action available here",
+  "notification": "Notification",
+  "optional": "optional",
+  "retry": "Try again",
+  "showDetails": "Show details",
+  "undo": "Undo",
+  "willBeLost_one": "This will be lost",
+  "willBeLost_other": "These {{count}} items will be lost"
+}
