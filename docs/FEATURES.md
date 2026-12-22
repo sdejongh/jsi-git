@@ -33,7 +33,7 @@ IDs are stable; use them in commits and in `STATUS.md`.
 - [x] **BUNDLE** Create, verify, clone/fetch from bundle
 - [ ] **NOTES** Add, edit, remove, merge, namespaces
 - [ ] **REPLACE** Replace refs, grafts
-- [~] **SPARSE** Sparse checkout (cone and pattern), partial clone `backfill`, shallow deepen/unshallow (missing: `backfill` was only seen on the mock)
+- [x] **SPARSE** Sparse checkout (cone and pattern), partial clone `backfill`, shallow deepen/unshallow
 - [ ] **REWRITE** Remove file from history, change authors, split commit; `git history`/`replay` when available, `filter-repo` when installed, `filter-branch` fallback
 - [ ] **CONFIG** Graphical editor by scope with origin, includes, aliases, `mailmap`, attributes, identity profiles per repository
 - [ ] **HOOKS** List, enable, edit, create from sample, run, `core.hooksPath`
