@@ -2,39 +2,40 @@ import i18n from "i18next";
 import { formatCommand } from "@/components/CommandPreview";
 import { toast } from "@/components/Toast";
 import { normalizeError } from "@/ipc/errors";
-import { appKey, queryClient } from "@/ipc/queries";
+import { invalidateRepo } from "@/ipc/queries";
 import { fetchRemote } from "@/ipc/remote";
-import type { Registry, RepoSummary } from "@/ipc/types";
+import { getRepositories } from "@/ipc/repo";
+import type { Repository } from "@/ipc/types";
 import { useOperations } from "@/stores/operations";
 
 const parallel = 4;
 
 /** Fetches every repository that has a remote, or those of one group, and reports once at the end. */
 export async function fetchAll(groupId?: string): Promise<void> {
-  const registry = queryClient.getQueryData<Registry>(appKey("registry"));
-  const queue = (registry?.repos ?? []).filter(
-    (repo) => !repo.missing && repo.lastFetch !== null && (groupId === undefined || repo.groupId === groupId),
+  const queue = getRepositories().filter(
+    (repo) => !repo.missing && !repo.error && (groupId === undefined || repo.groupId === groupId),
   );
   const total = queue.length;
   if (total === 0) return;
   const failed: string[] = [];
   const { start, finish } = useOperations.getState();
 
-  const fetchOne = async (repo: RepoSummary) => {
+  const fetchOne = async (repo: Repository) => {
     const opId = crypto.randomUUID();
     start({
       opId,
       repoId: repo.id,
       title: i18n.t("shell:sync.fetching", { name: repo.name }),
-      command: formatCommand("fetch", "--prune"),
+      command: formatCommand("fetch", "--all"),
     });
     try {
       await fetchRemote(repo.id, opId);
       finish(opId, "done");
+      invalidateRepo(repo.id, ["refs"]);
     } catch (cause) {
       const error = normalizeError(cause);
-      finish(opId, error.kind === "Cancelled" ? "cancelled" : "failed", error);
-      if (error.kind !== "Cancelled") failed.push(repo.name);
+      finish(opId, error.kind === "cancelled" ? "cancelled" : "failed", error);
+      if (error.kind !== "cancelled") failed.push(repo.name);
     }
   };
   const worker = async () => {

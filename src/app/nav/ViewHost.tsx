@@ -7,7 +7,7 @@ import { PanelCloseContext } from "@/components/PanelHeader";
 import { Pane, PaneGroup, PaneSeparator } from "@/components/Panes";
 import { ErrorBoundary } from "@/extensions/ErrorBoundary";
 import type { ListDetailView, ViewProps } from "@/extensions/types";
-import type { RepoSummary } from "@/ipc/types";
+import type { Repository } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { useViewSelection, useWorkspace, type ViewParams } from "@/stores/workspace";
 import { isListDetail, type NavView, useNavigation, workbench } from "./views";
@@ -15,7 +15,7 @@ import { isListDetail, type NavView, useNavigation, workbench } from "./views";
 const noParams: ViewParams = {};
 
 /** Shows the current view of a repository, arranged for the current mode. */
-export function ViewHost({ repo }: { repo: RepoSummary }) {
+export function ViewHost({ repo }: { repo: Repository }) {
   const mode = useSettings((state) => state.mode);
   const params = useWorkspace((state) => state.repos[repo.id]?.params ?? noParams);
   const { current, views } = useNavigation(repo);

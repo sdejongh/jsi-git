@@ -50,7 +50,8 @@ export function RelativeTime({
   short,
   className,
 }: {
-  value: string;
+  /** Milliseconds since the Unix epoch. Git gives seconds: multiply them. */
+  value: number;
   short?: boolean;
   className?: string;
 }) {
@@ -66,7 +67,11 @@ export function RelativeTime({
     () => new Intl.DateTimeFormat(i18n.language, { dateStyle: "full", timeStyle: "medium" }),
   );
   return (
-    <time dateTime={value} title={full.format(date)} className={cn("whitespace-nowrap", className)}>
+    <time
+      dateTime={date.toISOString()}
+      title={full.format(date)}
+      className={cn("whitespace-nowrap", className)}
+    >
       {formatRelative(date, now, i18n.language, short)}
     </time>
   );

@@ -6,8 +6,9 @@ import {
   navigate,
   type OperationBannerContribution,
   type RepoContext,
+  redoOperation,
+  undoOperation,
 } from "@/extensions";
-import { redoOperation, undoOperation } from "@/extensions/actions";
 import { selectFile, viewId } from "./actions";
 import { LooseConflictsBanner, OperationBanner } from "./banner/OperationBanner";
 import { ConflictsBadge } from "./ConflictsBadge";
@@ -38,7 +39,7 @@ const choiceCommands = choices.map(
   }),
 );
 
-const operationBanners = (["merge", "rebase", "cherryPick", "revert", "am"] as const).map(
+const operationBanners = (["merge", "rebase", "cherryPick", "revert", "applyMailbox"] as const).map(
   (kind): OperationBannerContribution => ({ kind, component: OperationBanner }),
 );
 

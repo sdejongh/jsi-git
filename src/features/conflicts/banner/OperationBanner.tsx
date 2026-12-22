@@ -14,7 +14,7 @@ import {
   Tooltip,
 } from "@/components";
 import { navigate } from "@/extensions";
-import type { RepoSummary } from "@/ipc/types";
+import type { Repository } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
 import { viewId } from "../actions";
@@ -36,7 +36,7 @@ import {
 type Action = "continue" | "skip" | "abort" | "quit";
 
 /** The merge, rebase, cherry-pick, revert or series of patches in progress, and the ways out of it. */
-export function OperationBanner({ repo }: { repo: RepoSummary }) {
+export function OperationBanner({ repo }: { repo: Repository }) {
   const { t } = useTranslation("conflicts");
   const mode = useSettings((state) => state.mode);
   const operation = useOperation(repo.id);
@@ -158,7 +158,7 @@ function ActionButton({ hint, ...props }: ButtonProps & { hint: string }) {
 }
 
 /** Leads to the view, unless it is on screen or the header already offers it, as it does in Guided. */
-function ResolveButton({ repo, isBlocked }: { repo: RepoSummary; isBlocked: boolean }) {
+function ResolveButton({ repo, isBlocked }: { repo: Repository; isBlocked: boolean }) {
   const { t } = useTranslation("conflicts");
   const mode = useSettings((state) => state.mode);
   const isShown = useWorkspace((state) => state.repos[repo.id]?.viewId === viewId);
@@ -171,7 +171,7 @@ function ResolveButton({ repo, isBlocked }: { repo: RepoSummary; isBlocked: bool
 }
 
 /** How far the resolution is, or why the operation waits. */
-function StateText({ repo, operation }: { repo: RepoSummary; operation: OperationView }): ReactNode {
+function StateText({ repo, operation }: { repo: Repository; operation: OperationView }): ReactNode {
   const { t } = useTranslation("conflicts");
   const { files, rebase, info } = operation;
   const resolved = useResolvedPaths(repo.id, files);
@@ -184,12 +184,12 @@ function StateText({ repo, operation }: { repo: RepoSummary; operation: Operatio
 }
 
 /** Conflicts without an operation to continue, as after applying a stash. */
-export function LooseConflictsBanner({ repo }: { repo: RepoSummary }) {
+export function LooseConflictsBanner({ repo }: { repo: Repository }) {
   if (repo.operation !== null || repo.conflicts === 0) return null;
   return <LooseConflicts repo={repo} />;
 }
 
-function LooseConflicts({ repo }: { repo: RepoSummary }) {
+function LooseConflicts({ repo }: { repo: Repository }) {
   const { t } = useTranslation("conflicts");
   const operation = useOperation(repo.id);
   const { situation } = operation.info;

@@ -7,7 +7,22 @@
     "description": "Ajoute un projet déjà présent sur cet ordinateur. Ses fichiers ne sont pas déplacés.",
     "folderHelp": "Le dossier du projet, celui qui contient .git.",
     "running": "Ouverture du dépôt",
-    "submit": "Ouvrir"
+    "submit": "Ouvrir",
+    "opened": "{{name}} est dans la liste",
+    "scan": "Chercher des dépôts dans les sous-dossiers",
+    "scanHelp": "Pour ajouter plusieurs projets en une fois.",
+    "scanning": "Recherche en cours…",
+    "found_one": "{{count}} dépôt trouvé",
+    "found_many": "{{count}} dépôts trouvés",
+    "found_other": "{{count}} dépôts trouvés",
+    "nothing": "Aucun dépôt dans ce dossier.",
+    "known": "Déjà dans la liste",
+    "submitMany_one": "Ajouter {{count}} dépôt",
+    "submitMany_many": "Ajouter {{count}} dépôts",
+    "submitMany_other": "Ajouter {{count}} dépôts",
+    "added_one": "{{count}} dépôt ajouté",
+    "added_many": "{{count}} dépôts ajoutés",
+    "added_other": "{{count}} dépôts ajoutés"
   },
   "clone": {
     "title": "Cloner un dépôt",
@@ -19,7 +34,19 @@
     "running": "Clonage de {{name}}",
     "submit": "Cloner",
     "url": "Adresse",
-    "urlHelp": "Copiez-la depuis la page du projet. HTTPS et SSH conviennent tous les deux."
+    "urlHelp": "Copiez-la depuis la page du projet. HTTPS et SSH conviennent tous les deux.",
+    "branch": "Branche",
+    "branchHelp": "Laissez vide pour la branche principale.",
+    "history": "Historique",
+    "full": "Complet",
+    "fullHelp": "Tout est présent, même hors ligne.",
+    "blobless": "Télécharger les anciens contenus à la demande",
+    "bloblessHelp": "Tous les commits, bien plus rapide pour un gros projet. Consulter les anciens fichiers nécessite le serveur.",
+    "shallow": "Dernier commit uniquement",
+    "shallowHelp": "Le plus rapide, sans le passé du projet.",
+    "singleBranch": "Cette branche uniquement",
+    "submodules": "Inclure les sous-modules",
+    "submodulesHelp": "Les autres dépôts que ce projet contient."
   },
   "create": {
     "title": "Créer un dépôt",
@@ -33,5 +60,8 @@
     "parent": "Emplacement",
     "running": "Création de {{name}}",
     "submit": "Créer"
-  }
+  },
+  "group": "Groupe",
+  "noGroup": "Aucun groupe",
+  "options": "Autres options"
 }

@@ -1,13 +1,13 @@
 import { FolderOpen, FolderX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
-import { EmptyState } from "@/components/Feedback";
+import { EmptyState, ErrorState } from "@/components/Feedback";
 import { Menu } from "@/components/Menu";
 import { guard } from "@/extensions/actions";
-import { appKey, queryClient } from "@/ipc/queries";
-import { forgetRepository, useRegistry } from "@/ipc/repo";
-import type { RepoSummary } from "@/ipc/types";
-import { useWorkspace } from "@/stores/workspace";
+import { pickDirectory } from "@/ipc/app";
+import { invalidateRepo } from "@/ipc/queries";
+import { forgetRepository, refreshRegistry, relocateRepository, useRegistry } from "@/ipc/repo";
+import type { Repository } from "@/ipc/types";
 import { useAddEntries } from "../sidebar/Sidebar";
 
 /** Shown when no repository is open. */
@@ -20,8 +20,8 @@ export function Home() {
     <main className="min-h-0 flex-1">
       <EmptyState
         icon={FolderOpen}
-        title={data.repos.length === 0 ? t("home.none") : t("home.choose")}
-        description={data.repos.length === 0 ? t("home.noneHelp") : t("home.chooseHelp")}
+        title={data.repositories.length === 0 ? t("home.none") : t("home.choose")}
+        description={data.repositories.length === 0 ? t("home.noneHelp") : t("home.chooseHelp")}
         actions={
           <Menu
             align="center"
@@ -34,11 +34,27 @@ export function Home() {
   );
 }
 
-/** Shown instead of the views when the folder of a repository cannot be found. */
-export function MissingRepository({ repo }: { repo: RepoSummary }) {
+/** Shown instead of the views when a repository cannot be read. */
+export function UnreadableRepository({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
-  const closeTab = useWorkspace((state) => state.closeTab);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: appKey("registry") });
+  const retry = () => {
+    invalidateRepo(repo.id, []);
+    void refreshRegistry();
+  };
+  if (!repo.missing) {
+    return (
+      <main className="min-h-0 flex-1">
+        <ErrorState error={repo.error} onRetry={retry} />
+      </main>
+    );
+  }
+  const relocate = () =>
+    guard(repo.id, async () => {
+      const path = await pickDirectory(t("missing.locateTitle", { name: repo.name }));
+      if (path === null) return;
+      await relocateRepository(repo.id, path);
+      retry();
+    });
   return (
     <main className="min-h-0 flex-1">
       <EmptyState
@@ -52,18 +68,11 @@ export function MissingRepository({ repo }: { repo: RepoSummary }) {
         }
         actions={
           <>
-            <Button variant="primary" onClick={() => void refresh()}>
-              {t("missing.retry")}
+            <Button variant="primary" onClick={() => void relocate()}>
+              {t("missing.locate")}
             </Button>
-            <Button
-              onClick={() =>
-                void guard(repo.id, async () => {
-                  await forgetRepository(repo.id);
-                  closeTab(repo.id);
-                  await refresh();
-                })
-              }
-            >
+            <Button onClick={retry}>{t("missing.retry")}</Button>
+            <Button onClick={() => void guard(repo.id, () => forgetRepository(repo.id))}>
               {t("sidebar.forget")}
             </Button>
           </>

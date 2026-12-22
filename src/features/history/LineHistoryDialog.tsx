@@ -101,7 +101,7 @@ export function LineHistoryDialog({
                 <Sha value={entry.commit.oid} />
                 <span className="min-w-0 flex-1 truncate font-medium">{entry.commit.subject}</span>
                 <span className="max-w-[30%] shrink-0 truncate text-subtle">{entry.commit.author.name}</span>
-                <RelativeTime value={new Date(entry.commit.author.time * 1000).toISOString()} short />
+                <RelativeTime value={entry.commit.author.time * 1000} short />
               </header>
               <div className="overflow-x-auto">
                 <Hunks hunks={entry.hunks} />

@@ -58,3 +58,8 @@ export async function changeLanguage(setting: LanguageSetting): Promise<void> {
   await i18n.changeLanguage(language);
   document.documentElement.lang = language;
 }
+
+/** The text of a key made from data of the backend, or another text when there is none for that value. */
+export function translateOr(key: string, fallback: I18nKey): string {
+  return i18n.t(i18n.exists(key) ? key : fallback, "");
+}

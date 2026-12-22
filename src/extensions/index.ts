@@ -7,9 +7,11 @@ export {
   reportError,
   runCommand,
   runOperation,
-  undoOperation,
+  showConflicts,
 } from "./actions";
+export { switchTo, switchToBranch } from "./checkout";
 export { useDragSource, useDropTarget } from "./dnd";
 export { Decorations, TargetMenu, targetMenuEntries, useDetailTabs } from "./targets";
 export type * from "./types";
 export { defineDropAction, defineFeature } from "./types";
+export { redoOperation, undoLabel, undoOperation } from "./undo";

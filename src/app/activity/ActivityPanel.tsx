@@ -1,25 +1,36 @@
-import { Ban, CircleAlert, CircleCheck, CircleSlash, LoaderCircle, SquareTerminal, X } from "lucide-react";
+import {
+  Ban,
+  CircleAlert,
+  CircleCheck,
+  CircleSlash,
+  Clock,
+  LoaderCircle,
+  SquareTerminal,
+  X,
+} from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/Button";
-import { CommandText, formatCommand } from "@/components/CommandPreview";
+import { CommandText } from "@/components/CommandPreview";
 import { cn } from "@/components/cn";
 import { EmptyState, Progress } from "@/components/Feedback";
 import { Tabs } from "@/components/Tabs";
+import { Checkbox } from "@/components/Toggle";
 import { VirtualList } from "@/components/VirtualList";
 import { describeError } from "@/ipc/errors";
 import { cancelOperation } from "@/ipc/operation";
 import { useRegistry } from "@/ipc/repo";
-import type { GitCommandEvent } from "@/ipc/types";
-import { type Operation, useOperations } from "@/stores/operations";
+import type { LoggedCommand } from "@/ipc/types";
+import { isActive, isWrite, type Operation, useOperations } from "@/stores/operations";
 import { useUi } from "@/stores/ui";
+import { phaseLabel } from "./phase";
 
 /** Running and past operations, and every git command the application ran. */
 export function ActivityPanel() {
   const { t } = useTranslation("shell");
   const { operations, commands, clear } = useOperations();
   const set = useUi((state) => state.set);
-  const running = operations.filter((operation) => operation.status === "running").length;
+  const running = operations.filter(isActive).length;
   return (
     <section aria-label={t("activity.title")} className="relative flex min-h-0 flex-1 flex-col bg-surface">
       <div className="absolute top-0 right-2 z-10 flex h-control items-center gap-1">
@@ -51,6 +62,7 @@ export function ActivityPanel() {
 }
 
 const statusIcon: Record<Operation["status"], ReactNode> = {
+  queued: <Clock className="size-icon shrink-0 text-subtle" aria-hidden />,
   running: <LoaderCircle className="size-icon shrink-0 animate-spin text-accent-text" aria-hidden />,
   done: <CircleCheck className="size-icon shrink-0 text-added" aria-hidden />,
   failed: <CircleAlert className="size-icon shrink-0 text-removed" aria-hidden />,
@@ -59,7 +71,7 @@ const statusIcon: Record<Operation["status"], ReactNode> = {
 
 function useRepoName() {
   const { data } = useRegistry();
-  return (repoId: string | null) => data.repos.find((repo) => repo.id === repoId)?.name ?? "";
+  return (repoId: string | null) => data.repositories.find((repo) => repo.id === repoId)?.name ?? "";
 }
 
 function useDuration() {
@@ -91,10 +103,12 @@ function Operations({ operations }: { operations: Operation[] }) {
             <span className="min-w-0 truncate font-medium">{operation.title}</span>
             <span className="truncate text-muted text-sm">{repoName(operation.repoId)}</span>
             <span className="tabular ml-auto shrink-0 text-muted text-sm">
-              {operation.status === "running" ? operation.phase : t(`activity.${operation.status}`)}
+              {operation.status === "running"
+                ? [phaseLabel(operation), operation.throughput].filter(Boolean).join(" · ")
+                : t(`activity.${operation.status}`)}
               {operation.endedAt !== null && ` · ${duration(operation.endedAt - operation.startedAt)}`}
             </span>
-            {operation.status === "running" && (
+            {isActive(operation) && (
               <Button size="sm" icon={Ban} onClick={() => void cancelOperation(operation.opId)}>
                 {t("components:cancel")}
               </Button>
@@ -122,15 +136,16 @@ function Operations({ operations }: { operations: Operation[] }) {
   );
 }
 
-const keyOf = (command: GitCommandEvent) => command.id;
+const keyOf = (command: LoggedCommand) => String(command.record.id);
 
-function Commands({ commands }: { commands: GitCommandEvent[] }) {
+function Commands({ commands: all }: { commands: LoggedCommand[] }) {
   const { t, i18n } = useTranslation("shell");
   const repoName = useRepoName();
   const duration = useDuration();
   const [selected, setSelected] = useState<string | null>(null);
-  const current = commands.find((command) => command.id === selected);
-  const copy = (command: GitCommandEvent) => navigator.clipboard.writeText(formatCommand(...command.args));
+  const [showReads, setShowReads] = useState(false);
+  const commands = useMemo(() => (showReads ? all : all.filter(isWrite)), [all, showReads]);
+  const stderr = commands.find((command) => keyOf(command) === selected)?.record.result?.stderr;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <VirtualList
@@ -141,39 +156,59 @@ function Commands({ commands }: { commands: GitCommandEvent[] }) {
         onSelectionChange={(_, key) => setSelected(key)}
         contextMenu={([command]) =>
           command
-            ? [{ id: "copy", label: t("activity.copyCommand"), onSelect: () => void copy(command) }]
+            ? [
+                {
+                  id: "copy",
+                  label: t("activity.copyCommand"),
+                  onSelect: () => void navigator.clipboard.writeText(command.record.command),
+                },
+              ]
             : []
         }
         empty={<EmptyState icon={SquareTerminal} title={t("activity.noCommands")} />}
-        renderRow={(command) => (
-          <div className="flex min-w-0 flex-1 items-center gap-3 text-sm">
-            <span className="tabular w-16 shrink-0 text-subtle">
-              {new Date(command.startedAt).toLocaleTimeString(i18n.language)}
-            </span>
-            <span
-              className={cn(
-                "w-4 shrink-0 text-center",
-                command.exitCode === 0 ? "text-added" : "text-removed",
-              )}
-              title={t("activity.exitCode", { code: command.exitCode ?? "?" })}
-            >
-              {command.exitCode === 0 ? "✓" : "✕"}
-            </span>
-            <code className="min-w-0 flex-1 truncate text-muted">
-              <CommandText command={formatCommand(...command.args)} />
-            </code>
-            <span className="max-w-40 truncate text-subtle">{repoName(command.repoId)}</span>
-            <span className="tabular w-16 shrink-0 text-right text-subtle">
-              {duration(command.durationMs)}
-            </span>
-          </div>
-        )}
+        renderRow={({ repoId, record: { command, startedAt, result } }) => {
+          const ok = result?.exitCode === 0;
+          const status =
+            result === null
+              ? t("activity.running")
+              : result.cancelled
+                ? t("activity.cancelled")
+                : t("activity.exitCode", { code: result.exitCode ?? "?" });
+          return (
+            <div className="flex min-w-0 flex-1 items-center gap-3 text-sm">
+              <span className="tabular w-16 shrink-0 text-subtle">
+                {new Date(startedAt).toLocaleTimeString(i18n.language)}
+              </span>
+              <span
+                role="img"
+                aria-label={status}
+                title={status}
+                className={cn(
+                  "w-4 shrink-0 text-center",
+                  result === null ? "text-subtle" : ok ? "text-added" : "text-removed",
+                )}
+              >
+                {result === null ? "…" : ok ? "✓" : "✕"}
+              </span>
+              <code className="min-w-0 flex-1 truncate text-muted">
+                <CommandText command={command} />
+              </code>
+              <span className="max-w-40 truncate text-subtle">{repoName(repoId)}</span>
+              <span className="tabular w-16 shrink-0 text-right text-subtle">
+                {result && duration(result.durationMs)}
+              </span>
+            </div>
+          );
+        }}
       />
-      {current?.stderr && (
-        <code className="block max-h-32 shrink-0 select-text overflow-auto whitespace-pre-wrap border-line border-t bg-sunken px-pad py-2 text-removed">
-          {current.stderr}
+      {stderr && (
+        <code className="block max-h-32 shrink-0 select-text overflow-auto whitespace-pre-wrap border-line border-t bg-sunken px-pad py-2 text-muted">
+          {stderr}
         </code>
       )}
+      <div className="flex shrink-0 items-center border-line border-t px-pad py-1.5 text-sm compact:py-0.5">
+        <Checkbox checked={showReads} onCheckedChange={setShowReads} label={t("activity.showInternal")} />
+      </div>
     </div>
   );
 }

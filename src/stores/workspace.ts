@@ -1,6 +1,9 @@
+import { hashKey } from "@tanstack/react-query";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import type { RepoId } from "@/ipc/types";
+import { queryClient } from "@/ipc/queries";
+import { closeRepository, loadRegistry, moveTab, openRepository, registryKey, saveView } from "@/ipc/repo";
+import type { Registry, RepoId } from "@/ipc/types";
+import { createWriter } from "./writer";
 
 export type ViewParams = Readonly<Record<string, unknown>>;
 
@@ -13,12 +16,11 @@ interface RepoWorkspace {
 interface WorkspaceState {
   tabs: RepoId[];
   activeTab: RepoId | null;
-  /** Most recent last, for "Reopen closed tab". */
+  /** Most recent last, for "Reopen closed tab". Not saved between sessions, like the selections. */
   closedTabs: RepoId[];
   repos: Record<RepoId, RepoWorkspace>;
-  /** Selected keys by repository and view. Not saved between sessions. */
+  /** Selected keys by repository and view. */
   selections: Record<string, string[]>;
-  collapsedSections: string[];
   openTab: (repoId: RepoId) => void;
   closeTab: (repoId: RepoId) => void;
   reopenTab: () => void;
@@ -26,95 +28,99 @@ interface WorkspaceState {
   cycleTab: (step: 1 | -1) => void;
   setView: (repoId: RepoId, viewId: string | null, params?: ViewParams) => void;
   setSelection: (repoId: RepoId, viewId: string, keys: string[]) => void;
-  toggleSection: (id: string) => void;
-  /** Forgets repositories that are no longer registered. */
-  prune: (known: readonly RepoId[]) => void;
 }
 
-/** Which repositories are open, what each shows, and what is selected. */
-export const useWorkspace = create<WorkspaceState>()(
-  persist(
-    (set) => ({
-      tabs: [],
-      activeTab: null,
-      closedTabs: [],
-      repos: {},
-      selections: {},
-      collapsedSections: [],
-      openTab: (repoId) =>
-        set((state) => ({
-          tabs: state.tabs.includes(repoId) ? state.tabs : [...state.tabs, repoId],
-          closedTabs: state.closedTabs.filter((id) => id !== repoId),
-          activeTab: repoId,
-        })),
-      closeTab: (repoId) =>
-        set((state) => {
-          const index = state.tabs.indexOf(repoId);
-          if (index === -1) return state;
-          const tabs = state.tabs.filter((id) => id !== repoId);
-          return {
-            tabs,
-            activeTab:
-              state.activeTab === repoId ? (tabs[index] ?? tabs[index - 1] ?? null) : state.activeTab,
-            closedTabs: [...state.closedTabs.filter((id) => id !== repoId), repoId].slice(-20),
-          };
-        }),
-      reopenTab: () =>
-        set((state) => {
-          const repoId = state.closedTabs.at(-1);
-          if (repoId === undefined) return state;
-          return {
-            tabs: [...state.tabs, repoId],
-            activeTab: repoId,
-            closedTabs: state.closedTabs.slice(0, -1),
-          };
-        }),
-      moveTab: (repoId, overId) =>
-        set((state) => {
-          const from = state.tabs.indexOf(repoId);
-          const to = state.tabs.indexOf(overId);
-          if (from === -1 || to === -1) return state;
-          const tabs = state.tabs.filter((id) => id !== repoId);
-          tabs.splice(to, 0, repoId);
-          return { tabs };
-        }),
-      cycleTab: (step) =>
-        set((state) => {
-          if (state.tabs.length === 0) return state;
-          const index = state.tabs.indexOf(state.activeTab ?? "");
-          return { activeTab: state.tabs[(index + step + state.tabs.length) % state.tabs.length] ?? null };
-        }),
-      setView: (repoId, viewId, params = {}) =>
-        set((state) => ({ repos: { ...state.repos, [repoId]: { viewId, params } } })),
-      setSelection: (repoId, viewId, keys) =>
-        set((state) => ({ selections: { ...state.selections, [`${repoId}/${viewId}`]: keys } })),
-      toggleSection: (id) =>
-        set((state) => ({
-          collapsedSections: state.collapsedSections.includes(id)
-            ? state.collapsedSections.filter((section) => section !== id)
-            : [...state.collapsedSections, id],
-        })),
-      prune: (known) =>
-        set((state) => {
-          const tabs = state.tabs.filter((id) => known.includes(id));
-          if (tabs.length === state.tabs.length) return state;
-          const activeTab = tabs.includes(state.activeTab ?? "") ? state.activeTab : (tabs[0] ?? null);
-          return { tabs, activeTab, closedTabs: state.closedTabs.filter((id) => known.includes(id)) };
-        }),
-    }),
-    {
-      name: "workspace",
-      version: 1,
-      partialize: ({ tabs, activeTab, closedTabs, repos, collapsedSections }) => ({
-        tabs,
-        activeTab,
-        closedTabs,
-        repos,
-        collapsedSections,
-      }),
+/** The list can still hold what the user has just changed: it is read again before being followed. */
+const writer = createWriter(loadRegistry);
+
+/**
+ * Which repositories are open, what each shows, and what is selected. The tabs and the views belong to the
+ * backend: they change here at once, then there.
+ */
+export const useWorkspace = create<WorkspaceState>()((set, get) => {
+  const show = (repoId: RepoId) => {
+    set(({ tabs, closedTabs }) => ({
+      tabs: tabs.includes(repoId) ? tabs : [...tabs, repoId],
+      closedTabs: closedTabs.filter((id) => id !== repoId),
+      activeTab: repoId,
+    }));
+    void writer.write(() => openRepository(repoId));
+  };
+  return {
+    tabs: [],
+    activeTab: null,
+    closedTabs: [],
+    repos: {},
+    selections: {},
+    openTab: (repoId) => {
+      if (get().activeTab !== repoId) show(repoId);
     },
-  ),
-);
+    closeTab: (repoId) => {
+      const { tabs, activeTab, closedTabs } = get();
+      const index = tabs.indexOf(repoId);
+      if (index === -1) return;
+      const remaining = tabs.filter((id) => id !== repoId);
+      set({
+        tabs: remaining,
+        // The neighbour that the backend chooses too.
+        activeTab: activeTab === repoId ? (remaining[index] ?? remaining.at(-1) ?? null) : activeTab,
+        closedTabs: [...closedTabs.filter((id) => id !== repoId), repoId].slice(-20),
+      });
+      void writer.write(() => closeRepository(repoId));
+    },
+    reopenTab: () => {
+      const repoId = get().closedTabs.at(-1);
+      if (repoId !== undefined) show(repoId);
+    },
+    moveTab: (repoId, overId) => {
+      const { tabs } = get();
+      const to = tabs.indexOf(overId);
+      if (!tabs.includes(repoId) || to === -1) return;
+      const moved = tabs.filter((id) => id !== repoId);
+      moved.splice(to, 0, repoId);
+      set({ tabs: moved });
+      void writer.write(() => moveTab(repoId, moved[to + 1] ?? null));
+    },
+    cycleTab: (step) => {
+      const { tabs, activeTab } = get();
+      const index = tabs.indexOf(activeTab ?? "");
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      if (next !== undefined && next !== activeTab) show(next);
+    },
+    setView: (repoId, viewId, params = {}) => {
+      const previous = get().repos[repoId]?.viewId ?? null;
+      set((state) => ({ repos: { ...state.repos, [repoId]: { viewId, params } } }));
+      if (previous !== viewId) void writer.write(() => saveView(repoId, viewId));
+    },
+    setSelection: (repoId, viewId, keys) =>
+      set((state) => ({ selections: { ...state.selections, [`${repoId}/${viewId}`]: keys } })),
+  };
+});
+
+/** Takes the tabs, and the last view of repositories not seen yet, from the list of the backend. */
+function follow(registry: Registry): void {
+  const known = new Set(registry.repositories.map((repo) => repo.id));
+  useWorkspace.setState((state) => {
+    const repos = { ...state.repos };
+    for (const { id, lastView } of registry.repositories) repos[id] ??= { viewId: lastView, params: {} };
+    return {
+      tabs: registry.openTabs,
+      activeTab: registry.activeTab,
+      closedTabs: state.closedTabs.filter((id) => known.has(id) && !registry.openTabs.includes(id)),
+      repos,
+    };
+  });
+}
+
+/** Reads the list of repositories, and follows it from then on. Called once, before rendering. */
+export async function loadWorkspace(): Promise<void> {
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success") return;
+    if (event.query.queryHash !== hashKey(registryKey) || writer.isBusy()) return;
+    follow(event.query.state.data as Registry);
+  });
+  await loadRegistry();
+}
 
 const noKeys: string[] = [];
 

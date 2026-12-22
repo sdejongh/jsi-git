@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import type { StatusEntry } from "@/ipc/types";
+import type { FileStatus } from "@/ipc/types";
 import { toRows } from "./entries";
 
-const entry = (path: string, values: Partial<StatusEntry>): StatusEntry => ({
+const entry = (path: string, values: Partial<FileStatus>): FileStatus => ({
   path,
-  origPath: null,
-  index: null,
-  worktree: null,
-  conflicted: false,
-  additions: null,
-  deletions: null,
+  originalPath: null,
+  kind: "tracked",
+  staged: null,
+  unstaged: null,
+  conflict: null,
+  submodule: null,
   ...values,
 });
 
 describe("changes", () => {
   it("lists a file twice when it is staged and changed again, conflicts first", () => {
     const rows = toRows([
-      entry("b", { index: "modified", worktree: "modified" }),
-      entry("a", { worktree: "untracked" }),
-      entry("c", { worktree: "modified", conflicted: true }),
+      entry("b", { staged: "modified", unstaged: "modified" }),
+      entry("a", { kind: "untracked" }),
+      entry("c", { kind: "conflicted", conflict: "bothModified" }),
     ]);
     expect(rows.map((row) => row.key)).toEqual(["conflicted:c", "staged:b", "unstaged:a", "unstaged:b"]);
   });
