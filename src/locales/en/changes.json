@@ -20,6 +20,7 @@
   },
   "several_one": "{{count}} file selected",
   "several_other": "{{count}} files selected",
+  "noDifference": "No difference left in this file",
   "choose": "No file selected",
   "chooseGuidance": "Click a file to see what changed in it."
 }
