@@ -67,6 +67,7 @@ const CONFIG: &[(&str, &str)] = &[
     ("diff.mnemonicPrefix", "false"),
     ("diff.noprefix", "false"),
     ("diff.suppressBlankEmpty", "false"),
+    ("log.follow", "false"),
     ("log.showSignature", "false"),
 ];
 
