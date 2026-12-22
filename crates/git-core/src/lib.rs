@@ -2,6 +2,7 @@
 //!
 //! See `docs/ARCHITECTURE.md`, "Adding a domain module", before extending it.
 
+pub mod bisect;
 pub mod diff;
 pub mod error;
 pub mod files;
@@ -10,6 +11,7 @@ pub mod lfs;
 pub mod log;
 mod parse;
 pub mod path;
+pub mod reflog;
 pub mod refs;
 pub mod repo;
 pub mod runner;
