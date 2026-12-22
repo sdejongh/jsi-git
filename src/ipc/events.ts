@@ -16,9 +16,10 @@ export function subscribe<E extends keyof BackendEvents>(
 ): () => void {
   let stopped = false;
   let stop: (() => void) | undefined;
-  const start = usesMock
-    ? import("./mock").then(({ mockListen }) => mockListen(event, handler as (payload: unknown) => void))
-    : listen<BackendEvents[E]>(event, ({ payload }) => handler(payload));
+  const start =
+    __BROWSER_MOCK__ && usesMock
+      ? import("./mock").then(({ mockListen }) => mockListen(event, handler as (payload: unknown) => void))
+      : listen<BackendEvents[E]>(event, ({ payload }) => handler(payload));
   void start.then((unlisten) => {
     if (stopped) unlisten();
     else stop = unlisten;
