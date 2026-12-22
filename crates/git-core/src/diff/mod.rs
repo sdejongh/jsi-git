@@ -83,6 +83,17 @@ pub enum DiffAlgorithm {
     Histogram,
 }
 
+impl DiffAlgorithm {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Myers => "myers",
+            Self::Minimal => "minimal",
+            Self::Patience => "patience",
+            Self::Histogram => "histogram",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(export, optional_fields)]
@@ -734,11 +745,6 @@ fn diff_options(cmd: Cmd, options: &DiffOptions) -> Cmd {
     })
     .opt(
         "--diff-algorithm=",
-        options.algorithm.map(|algorithm| match algorithm {
-            DiffAlgorithm::Myers => "myers",
-            DiffAlgorithm::Minimal => "minimal",
-            DiffAlgorithm::Patience => "patience",
-            DiffAlgorithm::Histogram => "histogram",
-        }),
+        options.algorithm.map(DiffAlgorithm::as_str),
     )
 }

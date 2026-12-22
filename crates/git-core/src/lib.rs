@@ -2,10 +2,12 @@
 //!
 //! See `docs/ARCHITECTURE.md`, "Adding a domain module", before extending it.
 
+pub mod commit;
 pub mod diff;
 pub mod error;
 pub mod graph;
 pub mod log;
+mod message;
 mod parse;
 pub mod path;
 pub mod refs;

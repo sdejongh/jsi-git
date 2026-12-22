@@ -46,6 +46,8 @@ pub enum GitErrorKind {
     BranchCheckedOut,
     BranchNotMerged,
     UnrelatedHistories,
+    /// Picking or reverting a merge needs to know which parent to compare it with.
+    MainlineRequired,
     PatchFailed,
     /// The content changed since the UI displayed it: refresh and try again.
     StaleDiff,
@@ -236,9 +238,22 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["nothing to commit"], NothingToCommit),
         (&["no changes added to commit"], NothingToCommit),
         (&["nothing added to commit"], NothingToCommit),
+        (&["would make\nit empty"], NothingToCommit),
+        (&["You have nothing to amend"], NothingToCommit),
+        (&["is now empty, possibly due to"], NothingToCommit),
+        (&["due to empty commit message"], InvalidInput),
+        (&["is a merge but no -m option"], MainlineRequired),
         // Operations in progress
         (&["You have not concluded your merge"], OperationInProgress),
         (&["You are in the middle of"], OperationInProgress),
+        (
+            &["cannot do a partial commit during a"],
+            OperationInProgress,
+        ),
+        (
+            &["You have not concluded your cherry-pick"],
+            OperationInProgress,
+        ),
         (&["there is already a rebase-"], OperationInProgress),
         (
             &["cherry-pick or revert is already in progress"],
@@ -267,6 +282,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         // Working tree
         (&["would be overwritten by"], DirtyWorktree),
         (&["You have unstaged changes"], DirtyWorktree),
+        (&["You have uncommitted changes"], DirtyWorktree),
         (&["your index contains uncommitted changes"], DirtyWorktree),
         (&["Your index contains uncommitted changes"], DirtyWorktree),
         (&["contains modified or untracked files"], DirtyWorktree),
@@ -285,6 +301,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         ),
         (&["CONFLICT ("], Conflict),
         (&["Automatic merge failed"], Conflict),
+        (&["Should not be doing an octopus"], Conflict),
         (&["after resolving the conflicts"], Conflict),
         (&["patch does not apply"], PatchFailed),
         (&["patch failed"], PatchFailed),
@@ -342,6 +359,8 @@ fn classify(subcommand: &str, exit_code: Option<i32>, stdout: &str, stderr: &str
                 contains("nothing to commit")
                     || contains("no changes added to commit")
                     || contains("nothing added to commit")
+                    || contains("would make\nit empty")
+                    || contains("is now empty, possibly due to")
                     || contains("Aborting commit")
                     || contains("did not match any file")
             }
