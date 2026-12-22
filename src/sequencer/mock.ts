@@ -169,18 +169,28 @@ export interface NewCommit {
   parents: string[];
   message: string;
   files: FileChange[];
-  /** Keeps its author. */
+  /** Keeps its author and its changes. */
   from?: Commit;
+  /** Other commits whose changes it takes. */
+  content?: readonly string[];
+}
+
+function hunksFrom(oids: readonly string[]): Map<string, DiffHunk[]> {
+  const hunks = new Map<string, DiffHunk[]>();
+  for (const oid of oids) for (const { path } of filesOf(oid)) hunks.set(path, hunksOf(oid, path));
+  return hunks;
 }
 
 /** Writes a commit that no branch leads to yet. */
-export function writeCommit(repo: MockRepo, { parents, message, files, from }: NewCommit): Commit {
+export function writeCommit(
+  repo: MockRepo,
+  { parents, message, files, from, content = [] }: NewCommit,
+): Commit {
   const [subject = "", ...rest] = message.trim().split("\n");
   const now = { ...me, time: Math.floor(Date.now() / 1000) };
   const oid = createOid(createRandom(800_000 + ++made));
   const commit: Commit = { oid, parents, author: from?.author ?? now, committer: now, subject, refs: [] };
-  const hunks = new Map<string, DiffHunk[]>();
-  if (from) for (const { path } of filesOf(from.oid)) hunks.set(path, hunksOf(from.oid, path));
+  const hunks = hunksFrom(from ? [from.oid, ...content] : content);
   recordCommit(oid, { body: rest.join("\n").trim(), files, hunks });
   known.get(repo)?.set(oid, commit);
   looseCommits.set(oid, commit);
@@ -542,6 +552,7 @@ export function advance(repoId: RepoId): OperationResult {
           message: meldMessage(messageOf(before), item, message),
           files: joinFiles(filesOf(before.oid), filesOf(commit.oid)),
           from: before,
+          content: [commit.oid],
         }).oid;
         break;
       }
@@ -754,7 +765,7 @@ function lose(repo: MockRepo, model: Commit, subject: string, time: number): Com
   const oid = createOid(createRandom(700_000 + ++made));
   const committer = { ...model.committer, time };
   const commit: Commit = { oid, parents: model.parents, author: committer, committer, subject, refs: [] };
-  recordCommit(oid, { body: "", files: filesOf(model.oid), hunks: new Map() });
+  recordCommit(oid, { body: "", files: filesOf(model.oid), hunks: hunksFrom([model.oid]) });
   known.get(repo)?.set(oid, commit);
   looseCommits.set(oid, commit);
   return commit;

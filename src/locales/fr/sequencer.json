@@ -33,6 +33,8 @@
   },
   "version": {
     "title": "Il faut git {{version}} ou plus récent",
-    "help": "Git {{version}} est installé. Mettez-le à jour pour utiliser cette fonction."
+    "help": "Git {{version}} est installé. Mettez-le à jour pour utiliser cette fonction.",
+    "command": "{{command}} n’est pas installé",
+    "commandHelp": "Certains systèmes le fournissent dans un paquet séparé, comme git-email."
   }
 }

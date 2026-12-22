@@ -6,8 +6,17 @@ import type { GitError } from "@/ipc/errors";
 /** The backend says which version a feature needs only in the text of the error. */
 const pattern = /needs git (\d+\.\d+) or later, and git (\S+) is installed/;
 
-/** Says which version of git is needed. False for any other error. */
+/** Says which version of git is needed, or which part of it is missing. False for any other error. */
 export function explainVersion(error: GitError): boolean {
+  const [, command] = /'git ([\w-]+)' is not installed/.exec(error.message) ?? [];
+  if (error.kind === "unsupported" && command) {
+    toast({
+      tone: "danger",
+      title: i18n.t("sequencer:version.command", { command: `git ${command}` }),
+      description: i18n.t("sequencer:version.commandHelp"),
+    });
+    return true;
+  }
   const [, needed, installed] = pattern.exec(error.message) ?? [];
   if (error.kind !== "unsupported" || !needed) return false;
   toast({

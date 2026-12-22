@@ -50,7 +50,7 @@ export function StateDetail({ repo, oid, title, meta, shows, canGoBack, entries 
           <h3 className="text-pretty font-semibold text-lg compact:text-base">{title}</h3>
           <p className="mt-0.5 flex min-w-0 items-center gap-2 text-muted text-sm">
             <Sha value={oid} className="text-xs" />
-            <span className="min-w-0 truncate">{commit?.subject}</span>
+            {shows === "now" && <span className="min-w-0 truncate">{commit?.subject}</span>}
           </p>
           {meta}
         </div>

@@ -30,6 +30,8 @@
   },
   "version": {
     "title": "This needs git {{version}} or later",
-    "help": "Git {{version}} is installed. Update it to use this feature."
+    "help": "Git {{version}} is installed. Update it to use this feature.",
+    "command": "{{command}} is not installed",
+    "commandHelp": "Some systems ship it in a separate package, such as git-email."
   }
 }

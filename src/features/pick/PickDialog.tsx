@@ -103,7 +103,7 @@ export function PickDialog({ repoId, kind, commits, initialBranch }: PickDialogP
           {branches.length > 0 && current ? (
             <Select
               className="w-72"
-              value={chosen?.fullName}
+              value={chosen?.fullName ?? ""}
               onValueChange={setName}
               options={branches.map((branch) => ({
                 value: branch.fullName,
