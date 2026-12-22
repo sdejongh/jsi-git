@@ -7,7 +7,7 @@
   "goingBack": "Retour avant le rebase",
   "wentBack": "{{branch}} est revenue où elle était",
   "title": "{{branch}} avant et après",
-  "explain": "Chaque ligne est un commit tel qu’il était, puis tel qu’il est maintenant. Ouvrez-en un pour voir ce qui distingue les deux versions.",
+  "explain": "Chaque ligne est un commit tel qu’il était, puis tel qu’il est maintenant. Ouvrez-en un pour voir ce qui distingue les deux versions. Un commit combiné avec un autre compte comme disparu.",
   "close": "Fermer",
   "onlyChanged": "Seulement ce qui a changé",
   "same": "Chaque commit apporte les mêmes changements qu’avant",

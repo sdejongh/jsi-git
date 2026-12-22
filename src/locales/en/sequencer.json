@@ -27,5 +27,9 @@
     "help_other": "{{count}} commits will be replaced by new ones. People who have them must be told, and the next push will have to replace the branch on the server.",
     "confirm": "Rewrite them anyway",
     "confirmHelp": "Undo stays available in this repository."
+  },
+  "version": {
+    "title": "This needs git {{version}} or later",
+    "help": "Git {{version}} is installed. Update it to use this feature."
   }
 }

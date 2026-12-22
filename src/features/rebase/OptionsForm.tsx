@@ -1,9 +1,7 @@
-import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EmptyCommits } from "@/bindings/EmptyCommits";
 import type { RebaseOptions } from "@/bindings/RebaseOptions";
-import { Checkbox, Field, Input, Select } from "@/components";
+import { Checkbox, Disclosure, Field, Input, Select } from "@/components";
 
 type Dates = "keep" | "author" | "now";
 const datesOf = ({ committerDateIsAuthorDate, resetAuthorDate }: RebaseOptions): Dates =>
@@ -43,7 +41,7 @@ export function OptionsForm({ value, onChange, isPlan }: OptionsFormProps) {
   return (
     <div className="flex flex-col gap-3">
       {(["autostash", "updateRefs", "rebaseMerges", "autosquash"] as const).map(flag)}
-      <Fold title={t("option.more")}>
+      <Disclosure title={t("option.more")}>
         <Field label={t("option.dates")} inline>
           <Select<Dates>
             value={datesOf(value)}
@@ -80,23 +78,7 @@ export function OptionsForm({ value, onChange, isPlan }: OptionsFormProps) {
             />
           </Field>
         )}
-      </Fold>
+      </Disclosure>
     </div>
-  );
-}
-
-/** Rare options, one click away. */
-export function Fold({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <details className="group/fold rounded-control border border-line">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 font-medium text-sm hover:bg-hover compact:py-1">
-        <ChevronRight
-          className="size-4 shrink-0 text-subtle transition-transform group-open/fold:rotate-90"
-          aria-hidden
-        />
-        {title}
-      </summary>
-      <div className="flex flex-col gap-3 border-line border-t px-3 py-3">{children}</div>
-    </details>
   );
 }

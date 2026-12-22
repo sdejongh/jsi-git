@@ -24,6 +24,7 @@
   },
   "behind_one": "A rebase does this behind the scenes: the {{count}} commit made since is applied again.",
   "behind_other": "A rebase does this behind the scenes: the {{count}} commits made since are applied again.",
+  "alone": "A rebase does this behind the scenes. No other commit changes.",
   "startFrom": "Start from",
   "ownMessage": "My own text",
   "allMessages": "All the messages",

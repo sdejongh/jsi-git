@@ -208,6 +208,9 @@ export interface MadeCommit {
 const made = new Map<string, MadeCommit>();
 export const recordCommit = (oid: string, commit: MadeCommit) => made.set(oid, commit);
 
+/** Commits that may have left the history. Git still finds them by their id. */
+export const looseCommits = new Map<string, Commit>();
+
 /** The files a commit changed, always the same for a commit. */
 export function filesOf(oid: string): FileChange[] {
   const own = made.get(oid);

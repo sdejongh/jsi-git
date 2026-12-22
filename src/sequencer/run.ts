@@ -11,8 +11,10 @@ import { startRebase } from "@/ipc/rebase";
 import { getRepository } from "@/ipc/repo";
 import type { RepoId, Scope } from "@/ipc/types";
 import { useUi } from "@/stores/ui";
+import { useWorkspace } from "@/stores/workspace";
 import { type Commits, type PlanItem, toSteps } from "./plan";
 import { type RebaseRecord, useRebaseHistory } from "./rebases";
+import { explainVersion } from "./version";
 
 export const everything: Scope[] = ["status", "refs", "stash", "operation"];
 
@@ -37,7 +39,8 @@ export interface HistoryRun {
 
 /** Runs an operation, says how it ended with a way back, and leads to what it needs when it stops. */
 export async function runOnHistory(options: HistoryRun): Promise<OperationResult | undefined> {
-  const { repoId, title, command, run, onError } = options;
+  const { repoId, title, command, run } = options;
+  const onError = (error: GitError) => (options.onError?.(error) ?? false) || explainVersion(error);
   const result = await runOperation({ repoId, title, command, run, onError, refresh: everything });
   if (!result) return undefined;
   const { outcome, output } = result;
@@ -141,10 +144,10 @@ export interface PlanRun {
 }
 
 /** Runs a plan. The commits of before can be compared with the new ones once it is over. */
-export function runPlan(run: PlanRun): Promise<OperationResult | undefined> {
+export async function runPlan(run: PlanRun): Promise<OperationResult | undefined> {
   const { repoId, target, options, head, base, onto, items, commits, title, done, onError } = run;
   const branch = target.branch ?? getRepository(repoId)?.branch ?? null;
-  return runRecorded(repoId, { branch, before: head, from: base, onto }, () =>
+  const result = await runRecorded(repoId, { branch, before: head, from: base, onto }, () =>
     runOnHistory({
       repoId,
       title,
@@ -154,6 +157,11 @@ export function runPlan(run: PlanRun): Promise<OperationResult | undefined> {
       onError,
     }),
   );
+  // What the history shows was replaced.
+  const { selections, setSelection } = useWorkspace.getState();
+  const isGone = selections[`${repoId}/history`]?.some((oid) => commits.has(oid));
+  if (result?.outcome.type === "completed" && isGone) setSelection(repoId, "history", [result.outcome.head]);
+  return result;
 }
 
 /** Remembers where the branch was, to compare it with what it becomes, now or after a few stops. */

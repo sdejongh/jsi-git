@@ -1,0 +1,82 @@
+{
+  "cancel": "Cancel",
+  "menu": {
+    "pick_one": "Copy to the current branch (cherry-pick)",
+    "pick_other": "Copy {{count}} commits to the current branch (cherry-pick)",
+    "pickOptions": "Copy to a branch, with options…",
+    "revert_one": "Undo with a new commit (revert)",
+    "revert_other": "Undo {{count}} commits with new ones (revert)",
+    "revertOptions": "Undo with a new commit, with options…",
+    "drop_one": "Copy the commit to {{branch}} (cherry-pick)",
+    "drop_other": "Copy {{count}} commits to {{branch}} (cherry-pick)"
+  },
+  "pick": {
+    "title_one": "Copy a commit to a branch",
+    "title_other": "Copy {{count}} commits to a branch",
+    "explain": "A new commit with the same changes is added to the branch. The original stays where it is.",
+    "confirm_one": "Copy the commit",
+    "confirm_other": "Copy {{count}} commits",
+    "running_one": "Cherry-picking a commit",
+    "running_other": "Cherry-picking {{count}} commits",
+    "done_one": "Commit copied to {{branch}}",
+    "done_other": "{{count}} commits copied to {{branch}}",
+    "ready": "The changes are staged, ready to commit"
+  },
+  "revert": {
+    "title_one": "Undo a commit with a new one",
+    "title_other": "Undo {{count}} commits with new ones",
+    "explain": "A new commit does the opposite. Nothing is erased from the history, so it is safe on commits already pushed.",
+    "confirm_one": "Undo the commit",
+    "confirm_other": "Undo {{count}} commits",
+    "running_one": "Reverting a commit",
+    "running_other": "Reverting {{count}} commits",
+    "done_one": "Commit undone by a new one on {{branch}}",
+    "done_other": "{{count}} commits undone by new ones on {{branch}}",
+    "ready": "The opposite changes are staged, ready to commit"
+  },
+  "nothing": "The branch already has these changes",
+  "order": "Commits, in the order they are applied",
+  "merge": "merge",
+  "onto": "On the branch",
+  "current": "Current branch",
+  "switches": "The application switches to {{branch}} first.",
+  "option": {
+    "noCommit": "Do not commit yet",
+    "noCommitHelp": "The changes wait in the staged files, to be completed or combined.",
+    "recordOrigin": "Mention the original commit in the message",
+    "recordOriginHelp": "Useful when the original is on a branch other people can see.",
+    "signoff": "Add my signature line (Signed-off-by)",
+    "signoffHelp": "Some projects ask for it.",
+    "fastForward": "Reuse the commit itself when it directly follows the branch",
+    "fastForwardHelp": "No copy is made in that case."
+  },
+  "message": "Another message",
+  "messageHelp": "Empty keeps the message git proposes.",
+  "empty": {
+    "label": "If a commit changes nothing any more",
+    "help": "It happens when the branch already has the same changes.",
+    "version": "Leaving them out needs git {{version}} or later.",
+    "stop": "Stop and ask me",
+    "skip": "Leave it out",
+    "keep": "Keep an empty commit"
+  },
+  "favor": {
+    "label": "If the same lines changed on both sides",
+    "help": "Choosing a side avoids the conflicts, without looking at them.",
+    "none": "Let me resolve them",
+    "ours": "Keep those of the branch",
+    "theirs": "Take those of the commit"
+  },
+  "parent": {
+    "title_one": "This commit is a merge: compared to what?",
+    "title_other": "These commits include merges: compared to what?",
+    "pickHelp": "A merge joins several lines. Choose the one to compare it to: what the merge added to it is copied.",
+    "revertHelp": "A merge joins several lines. Choose the one to go back to: what the merge added to it is undone.",
+    "first": "The branch that received the merge",
+    "other": "The branch that was merged (parent {{number}})",
+    "firstHelp": "The usual choice: it takes everything the merged branch brought.",
+    "otherHelp": "Rare: it takes what the receiving branch had on its own.",
+    "is": "Parent {{number}} is {{sha}}, “{{subject}}”.",
+    "needed": "Choose what the merge is compared to first"
+  }
+}

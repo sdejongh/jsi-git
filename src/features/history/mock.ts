@@ -18,7 +18,7 @@ import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import { logCommand, type MockHandlers, mockError, mockRepo } from "@/ipc/mock";
 import type { DiffRequest } from "@/ipc/mock/diffs";
-import { bodyOf, filesOf, hunksOf, pushGraph, seedOf } from "@/ipc/mock/history";
+import { bodyOf, filesOf, hunksOf, looseCommits, pushGraph, seedOf } from "@/ipc/mock/history";
 import { worktreeChanges, worktreeDiff } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 import { keepsGraph } from "./query";
@@ -49,7 +49,7 @@ function resolve(repoId: RepoId, revision: string): Commit {
     const parent = index.get(stash.base) as Commit;
     return { ...parent, oid: stash.oid, parents: [stash.base], subject: stash.message, refs: [] };
   }
-  let commit = index.get(base);
+  let commit = index.get(base) ?? looseCommits.get(base);
   commit ??=
     base === "HEAD" || base === "@"
       ? repo.commits.find((item) => item.refs.some((ref) => ref.isHead))
@@ -63,7 +63,7 @@ function resolve(repoId: RepoId, revision: string): Commit {
     commit = repo.commits.find((item) => item.oid.startsWith(base.toLowerCase()));
   }
   for (let i = Number(steps ?? (caret ? 1 : 0)); commit && i > 0; i--)
-    commit = index.get(commit.parents[0] ?? "");
+    commit = index.get(commit.parents[0] ?? "") ?? looseCommits.get(commit.parents[0] ?? "");
   if (!commit) {
     throw mockError("revisionNotFound", `fatal: ambiguous argument '${revision}': unknown revision`);
   }
@@ -80,7 +80,7 @@ function reachable(repoId: RepoId, tips: readonly Commit[], firstParent = false)
     const oid = queue.pop() as string;
     if (seen.has(oid)) continue;
     seen.add(oid);
-    const parents = (index.get(oid) ?? extra.get(oid))?.parents ?? [];
+    const parents = (index.get(oid) ?? extra.get(oid) ?? looseCommits.get(oid))?.parents ?? [];
     queue.push(...(firstParent ? parents.slice(0, 1) : parents));
   }
   return seen;
@@ -342,8 +342,10 @@ function compare({ repoId, left, right }: { repoId: RepoId; left: string; right:
   const ofLeft = reachable(repoId, [a]);
   const ofRight = reachable(repoId, [b]);
   const { commits } = mockRepo(repoId);
+  const listed = byOid(repoId);
+  const all = [...[...looseCommits.values()].filter(({ oid }) => !listed.has(oid)), ...commits];
   const only = (own: Set<string>, other: Set<string>) =>
-    commits.filter((commit) => own.has(commit.oid) && !other.has(commit.oid));
+    all.filter((commit) => own.has(commit.oid) && !other.has(commit.oid));
   const summary = (commit: Commit) => ({
     oid: commit.oid,
     subject: commit.subject,

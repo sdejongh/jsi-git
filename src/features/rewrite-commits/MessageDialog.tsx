@@ -42,7 +42,7 @@ export function MessageDialog(props: MessageDialogProps) {
       open={open}
       onOpenChange={(next) => !next && close()}
       title={title}
-      description={t("behind", { count: followers })}
+      description={followers > 0 ? t("behind", { count: followers }) : t("alone")}
       onSubmit={() => !isEmpty && close(message)}
       footer={
         <>

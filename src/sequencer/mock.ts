@@ -19,6 +19,7 @@ import {
   createRandom,
   filesOf,
   hunksOf,
+  looseCommits,
   recordCommit,
   refLabel,
 } from "@/ipc/mock/history";
@@ -48,15 +49,18 @@ export function openRepo(repoId: RepoId): MockRepo {
       branches: { value: branches, writable: true, enumerable: true, configurable: true },
     });
     known.set(repo, new Map());
+    // The summary of the examples has an id of its own, to not make their history at startup.
+    if (repo.summary.branch.name !== null) {
+      const tip = repo.branches.local.find((branch) => branch.isHead)?.tip.oid;
+      if (tip) updateSummary(repoId, { branch: { oid: tip } }, "status");
+    }
   }
   // Other features make commits too.
   if (lastList.get(repo) !== repo.commits) {
     lastList.set(repo, repo.commits);
     for (const commit of repo.commits) known.get(repo)?.set(commit.oid, commit);
-    // The summary of the examples has an id of its own, to not make their history at startup.
-    const { name, oid } = repo.summary.branch;
-    if (name !== null && oid !== headOid(repo))
-      updateSummary(repoId, { branch: { oid: headOid(repo) } }, "status");
+    // Not all of them: they are what a rewrite can leave behind.
+    for (const commit of repo.commits.slice(0, 500)) looseCommits.set(commit.oid, commit);
   }
   return repo;
 }
@@ -94,12 +98,13 @@ export function compareState(repoId: RepoId, target: UndoEntry): { refs: string[
   const before = seen.get(target.id);
   if (!before) return { refs: [], files: [] };
   const tips = new Map(repo.branches.local.map(({ fullName, tip }) => [fullName, tip.oid]));
-  const refs = before.branches.local.filter(({ fullName, tip }) => tips.get(fullName) !== tip.oid);
+  const old = new Map(before.branches.local.map(({ fullName, tip }) => [fullName, tip.oid]));
+  const names = [...new Set([...old.keys(), ...tips.keys()])];
   const paths = (files: FileStatus[]) => new Set(files.map((file) => JSON.stringify(file)));
   const [then, now] = [paths(before.files), paths(repo.files)];
   const changed = [...then, ...now].filter((file) => !then.has(file) || !now.has(file));
   return {
-    refs: refs.map(({ fullName }) => fullName),
+    refs: names.filter((name) => tips.get(name) !== old.get(name)),
     files: [...new Set(changed.map((file) => (JSON.parse(file) as FileStatus).path))],
   };
 }
@@ -178,6 +183,7 @@ export function writeCommit(repo: MockRepo, { parents, message, files, from }: N
   if (from) for (const { path } of filesOf(from.oid)) hunks.set(path, hunksOf(from.oid, path));
   recordCommit(oid, { body: rest.join("\n").trim(), files, hunks });
   known.get(repo)?.set(oid, commit);
+  looseCommits.set(oid, commit);
   // Newer than its parents, so it comes first.
   repo.commits = [commit, ...repo.commits];
   return commit;
@@ -721,7 +727,7 @@ function inventPast(repo: MockRepo, tip: string, isHead: boolean): Move[] {
     const isMerge = commit.parents.length > 1;
     add(
       commit.oid,
-      isMerge ? "merge" : "commit",
+      isMerge ? `merge ${/'(.+?)'/.exec(commit.subject)?.[1] ?? "develop"}` : "commit",
       isMerge ? "Merge made by the 'ort' strategy." : commit.subject,
     );
     if (isHead && i === 1) {
@@ -750,6 +756,7 @@ function lose(repo: MockRepo, model: Commit, subject: string, time: number): Com
   const commit: Commit = { oid, parents: model.parents, author: committer, committer, subject, refs: [] };
   recordCommit(oid, { body: "", files: filesOf(model.oid), hunks: new Map() });
   known.get(repo)?.set(oid, commit);
+  looseCommits.set(oid, commit);
   return commit;
 }
 

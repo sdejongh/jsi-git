@@ -28,6 +28,7 @@
   "behind_one": "Un rebase s’en charge en coulisses : le {{count}} commit fait depuis est réappliqué.",
   "behind_many": "Un rebase s’en charge en coulisses : les {{count}} commits faits depuis sont réappliqués.",
   "behind_other": "Un rebase s’en charge en coulisses : les {{count}} commits faits depuis sont réappliqués.",
+  "alone": "Un rebase s’en charge en coulisses. Aucun autre commit ne change.",
   "startFrom": "Partir de",
   "ownMessage": "Mon propre texte",
   "allMessages": "Tous les messages",

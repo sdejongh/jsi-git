@@ -37,7 +37,7 @@ export default defineFeature({
   ],
   commands: [
     {
-      id: "rebase.open",
+      id: "rebase.plan",
       scope: "repo",
       title: "rebase:command.open",
       keywords: ["rebase", "interactive", "squash", "reorder", "clean", "réorganiser", "nettoyer", "ranger"],

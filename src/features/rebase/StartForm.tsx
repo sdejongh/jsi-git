@@ -7,6 +7,7 @@ import {
   Banner,
   Button,
   CommandPreview,
+  Disclosure,
   EmptyState,
   Explain,
   Field,
@@ -21,7 +22,7 @@ import { runRebase } from "@/ipc/rebase";
 import type { Branch, Repository } from "@/ipc/types";
 import { loadPlan, planOptions, useDrafts } from "@/sequencer/draft";
 import { rebaseCommand, runOnHistory, runRecorded } from "@/sequencer/run";
-import { Fold, OptionsForm } from "./OptionsForm";
+import { OptionsForm } from "./OptionsForm";
 
 const maxCount = 500;
 
@@ -214,9 +215,9 @@ function Replay({
           {t("replay.publishedHelp")}
         </Banner>
       )}
-      <Fold title={t("options.title")}>
+      <Disclosure defaultOpen={false} title={t("options.title")}>
         <OptionsForm value={options} onChange={setOptions} isPlan={false} />
-      </Fold>
+      </Disclosure>
       <CommandPreview command={rebaseCommand(target, options, false)} />
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" loading={isRunning} onClick={() => void now()}>

@@ -25,5 +25,22 @@
   "showDetails": "Show details",
   "undo": "Undo",
   "willBeLost_one": "This will be lost",
-  "willBeLost_other": "These {{count}} items will be lost"
+  "willBeLost_other": "These {{count}} items will be lost",
+  "files": {
+    "label": "Changed files",
+    "none": "No file changed",
+    "noDifference": "No difference in this file",
+    "binary": "binary",
+    "choose": "Choose {{path}}",
+    "change": {
+      "added": "Added",
+      "modified": "Modified",
+      "deleted": "Deleted",
+      "renamed": "Renamed",
+      "copied": "Copied",
+      "typeChanged": "Type changed",
+      "unmerged": "In conflict"
+    }
+  },
+  "moreOptions": "More options"
 }

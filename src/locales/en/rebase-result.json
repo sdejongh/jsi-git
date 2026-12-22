@@ -7,7 +7,7 @@
   "goingBack": "Going back to before the rebase",
   "wentBack": "{{branch}} is back where it was",
   "title": "{{branch}} before and after",
-  "explain": "Each line is a commit as it was, then as it is now. Open one to see how the two versions differ.",
+  "explain": "Each line is a commit as it was, then as it is now. Open one to see how the two versions differ. A commit combined into another counts as gone.",
   "close": "Close",
   "onlyChanged": "Only what changed",
   "same": "Every commit brings the same changes as before",

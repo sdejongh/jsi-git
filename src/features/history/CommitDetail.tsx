@@ -1,6 +1,15 @@
-import { Copy, GitCommitVertical, ShieldAlert, ShieldCheck, ShieldQuestion, ShieldX } from "lucide-react";
+import {
+  ChevronDown,
+  Copy,
+  GitCommitVertical,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  ShieldX,
+} from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import type { Commit } from "@/bindings/Commit";
 import type { CommitDetail as Detail } from "@/bindings/CommitDetail";
 import type { CommitSignatureStatus } from "@/bindings/CommitSignatureStatus";
 import type { Person } from "@/bindings/Person";
@@ -8,9 +17,11 @@ import type { StashEntry } from "@/bindings/StashEntry";
 import {
   Avatar,
   Badge,
+  Button,
   EmptyState,
   ErrorState,
   IconButton,
+  Menu,
   PanelHeader,
   RelativeTime,
   Sha,
@@ -19,7 +30,7 @@ import {
   type Tone,
 } from "@/components";
 import { commitTarget, RefBadges } from "@/components/graph";
-import { useDetailTabs, type ViewProps } from "@/extensions";
+import { targetMenuEntries, useDetailTabs, type ViewProps } from "@/extensions";
 import { useCommit, useLog, useLogStashes, useSignature } from "@/ipc/history";
 import type { RepoId } from "@/ipc/types";
 import { useViewSelection } from "@/stores/workspace";
@@ -37,14 +48,23 @@ export default function CommitDetail({ repoId, viewId }: ViewProps) {
   if (selected.length === 2 && first && second) {
     return (
       <>
-        <PanelHeader title={t("compare.title")} />
+        <PanelHeader
+          title={t("compare.title")}
+          actions={<SeveralActions repoId={repoId} oids={selected} />}
+        />
         {/* The list keeps the newest first: the comparison goes from the older to the newer. */}
         <CompareView key={`${second}..${first}`} repoId={repoId} from={second} to={first} />
       </>
     );
   }
   if (selected.length > 2) {
-    return <EmptyState title={t("several", { count: selected.length })} description={t("severalHelp")} />;
+    return (
+      <EmptyState
+        title={t("several", { count: selected.length })}
+        description={t("severalHelp")}
+        actions={<SeveralActions repoId={repoId} oids={selected} />}
+      />
+    );
   }
   const stash = stashes?.find((item) => item.oid === first);
   if (stash) return <Stash repoId={repoId} stash={stash} />;
@@ -61,7 +81,15 @@ function Single({ repoId, oid }: { repoId: RepoId; oid: string | null }) {
         meta={oid && <Sha value={oid} />}
         actions={
           oid && (
-            <IconButton icon={Copy} size="sm" label={t("menu.copyHash")} onClick={() => void copyText(oid)} />
+            <>
+              <IconButton
+                icon={Copy}
+                size="sm"
+                label={t("menu.copyHash")}
+                onClick={() => void copyText(oid)}
+              />
+              {data && <CommitActions repoId={repoId} commits={[data.commit]} />}
+            </>
           )
         }
       />
@@ -74,6 +102,38 @@ function Single({ repoId, oid }: { repoId: RepoId; oid: string | null }) {
       )}
     </>
   );
+}
+
+/** The menu of the list, for those who do not think of a right click. */
+function CommitActions({ repoId, commits }: { repoId: RepoId; commits: readonly Commit[] }) {
+  const { t } = useTranslation("history");
+  const target = {
+    repoId,
+    commits: commits.map(({ oid, subject, parents }) => ({ sha: oid, subject, parents })),
+  };
+  return (
+    <Menu
+      align="end"
+      trigger={
+        <Button size="sm">
+          {t("actions")}
+          <ChevronDown className="size-4 text-subtle" aria-hidden />
+        </Button>
+      }
+      entries={targetMenuEntries("commit", target)}
+    />
+  );
+}
+
+/** What can be done with several commits together, those of the list. */
+function SeveralActions({ repoId, oids }: { repoId: RepoId; oids: readonly string[] }) {
+  const filters = useFilters(repoId);
+  const { data } = useLog(repoId, toQuery(filters));
+  const loaded = new Map(
+    data?.pages.flatMap(({ rows }) => rows.map(({ commit }) => [commit.oid, commit] as const)),
+  );
+  const commits = oids.flatMap((oid) => loaded.get(oid) ?? []);
+  return commits.length === oids.length && <CommitActions repoId={repoId} commits={commits} />;
 }
 
 function Stash({ repoId, stash }: { repoId: RepoId; stash: StashEntry }) {

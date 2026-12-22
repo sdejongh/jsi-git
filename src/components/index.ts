@@ -6,6 +6,7 @@ export { CommandPreview, CommandText, formatCommand, quoteArgument } from "./Com
 export { type ConfirmDestructiveOptions, confirmDestructive } from "./ConfirmDialog";
 export { cn } from "./cn";
 export { Dialog, type DialogProps, Drawer, type DrawerProps } from "./Dialog";
+export { Disclosure, type DisclosureProps } from "./Disclosure";
 export { Explain, type ExplainProps } from "./Explain";
 export {
   Banner,
@@ -24,6 +25,7 @@ export { openDialog, useDialogHandle } from "./overlays";
 export { PanelHeader } from "./PanelHeader";
 export { Pane, PaneGroup, PaneSeparator } from "./Panes";
 export { displayPath } from "./path";
+export { RadioList, type RadioListProps, type RadioOption } from "./RadioList";
 export { Select, type SelectOption } from "./Select";
 export { type TabItem, Tabs } from "./Tabs";
 export { FilePath, formatRelative, RelativeTime, Sha } from "./Text";

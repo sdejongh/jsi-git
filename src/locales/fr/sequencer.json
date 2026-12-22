@@ -30,5 +30,9 @@
     "help_other": "{{count}} commits seront remplacés par de nouveaux. Prévenez les personnes qui les ont déjà ; le prochain push devra remplacer la branche sur le serveur.",
     "confirm": "Les réécrire quand même",
     "confirmHelp": "L’annulation reste possible dans ce dépôt."
+  },
+  "version": {
+    "title": "Il faut git {{version}} ou plus récent",
+    "help": "Git {{version}} est installé. Mettez-le à jour pour utiliser cette fonction."
   }
 }
