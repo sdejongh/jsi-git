@@ -1,0 +1,49 @@
+{
+  "what": "the issues",
+  "one": "Issue #{{number}}",
+  "search": "Search",
+  "none": "No issue matches",
+  "empty": "No open issue",
+  "emptyHelp": "Write down a bug or an idea here, so that nobody forgets it.",
+  "state": { "open": "Open", "closed": "Closed" },
+  "filter": {
+    "state": "State",
+    "open": "Open",
+    "closed": "Closed",
+    "all": "All",
+    "labels": "Filter by label",
+    "more": "Other filters",
+    "assignee": "Assigned to me",
+    "author": "Created by me",
+    "reset": "Remove the filters"
+  },
+  "create": {
+    "open": "New",
+    "title": "Create an issue",
+    "help": "Everyone who can see {{name}} will see it.",
+    "name": "Title",
+    "body": "Description",
+    "bodyHelp": "For a bug: what you did, what you expected, what happened. Markdown is accepted.",
+    "submit": "Create the issue",
+    "running": "Creating the issue",
+    "done": "Issue #{{number}} was created"
+  },
+  "close": { "action": "Close", "running": "Closing #{{number}}", "done": "#{{number}} is closed" },
+  "reopen": { "action": "Reopen", "running": "Reopening #{{number}}", "done": "#{{number}} is open again" },
+  "comment": {
+    "label": "Comment",
+    "placeholder": "Comment on this issue",
+    "send": "Send",
+    "sending": "Sending the comment"
+  },
+  "branch": {
+    "action": "Create a branch",
+    "title": "Create a branch for #{{number}}",
+    "name": "Name of the branch",
+    "taken": "Another branch has this name.",
+    "invalid": "This name cannot be used.",
+    "start": "Starting point",
+    "startHelp": "Usually the main branch of the server.",
+    "submit": "Create and switch"
+  }
+}

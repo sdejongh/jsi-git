@@ -1,0 +1,60 @@
+{
+  "what": "les tickets",
+  "one": "Ticket #{{number}}",
+  "search": "Rechercher",
+  "none": "Aucun ticket ne correspond",
+  "empty": "Aucun ticket ouvert",
+  "emptyHelp": "Notez ici un bug ou une idée, pour que personne ne l’oublie.",
+  "state": {
+    "open": "Ouvert",
+    "closed": "Fermé"
+  },
+  "filter": {
+    "state": "État",
+    "open": "Ouverts",
+    "closed": "Fermés",
+    "all": "Tous",
+    "labels": "Filtrer par étiquette",
+    "more": "Autres filtres",
+    "assignee": "Qui me sont confiés",
+    "author": "Créés par moi",
+    "reset": "Retirer les filtres"
+  },
+  "create": {
+    "open": "Nouveau",
+    "title": "Créer un ticket",
+    "help": "Toutes les personnes qui voient {{name}} le verront.",
+    "name": "Titre",
+    "body": "Description",
+    "bodyHelp": "Pour un bug : ce que vous avez fait, ce que vous attendiez, ce qui s’est passé. Le Markdown est accepté.",
+    "submit": "Créer le ticket",
+    "running": "Création du ticket",
+    "done": "Le ticket #{{number}} a été créé"
+  },
+  "close": {
+    "action": "Fermer",
+    "running": "Fermeture de #{{number}}",
+    "done": "#{{number}} est fermé"
+  },
+  "reopen": {
+    "action": "Rouvrir",
+    "running": "Réouverture de #{{number}}",
+    "done": "#{{number}} est de nouveau ouvert"
+  },
+  "comment": {
+    "label": "Commentaire",
+    "placeholder": "Commenter ce ticket",
+    "send": "Envoyer",
+    "sending": "Envoi du commentaire"
+  },
+  "branch": {
+    "action": "Créer une branche",
+    "title": "Créer une branche pour #{{number}}",
+    "name": "Nom de la branche",
+    "taken": "Une autre branche porte ce nom.",
+    "invalid": "Ce nom ne peut pas être utilisé.",
+    "start": "Point de départ",
+    "startHelp": "En général, la branche principale du serveur.",
+    "submit": "Créer et basculer"
+  }
+}

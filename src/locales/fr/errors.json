@@ -51,6 +51,58 @@
     "help": "Attendez qu’elle se termine.",
     "title": "Cette opération est déjà en cours"
   },
+  "forgeAddress": {
+    "help": "Indiquez l’adresse du site web, par exemple https://git.example.org.",
+    "title": "Cette adresse ne peut pas être utilisée"
+  },
+  "forgeCertificate": {
+    "help": "La connexion est peut-être surveillée, ou votre organisation utilise son propre certificat : ajoutez-le à ceux de votre système.",
+    "title": "Le certificat du serveur n’est pas reconnu"
+  },
+  "forgeConflict": {
+    "help": "Quelque chose a changé entre-temps, ou il y a des conflits. Actualisez, puis réessayez.",
+    "title": "La plateforme ne peut pas le faire maintenant"
+  },
+  "forgeForbidden": {
+    "help": "Votre compte n’a peut-être pas ce droit sur le dépôt, ou il manque une permission au jeton.",
+    "title": "Le jeton ne permet pas cette action"
+  },
+  "forgeInvalid": {
+    "help": "Quelque chose manque ou existe déjà. Les détails le précisent.",
+    "title": "La plateforme a refusé cet envoi"
+  },
+  "forgeNetwork": {
+    "help": "Vérifiez votre connexion internet et l’adresse du serveur. Le reste de l’application fonctionne toujours.",
+    "title": "La plateforme est injoignable"
+  },
+  "forgeNoToken": {
+    "help": "Il n’est plus dans le trousseau du système. Donnez un nouveau jeton au compte.",
+    "title": "Le jeton de ce compte est absent"
+  },
+  "forgeNotFound": {
+    "help": "L’élément a été supprimé ou renommé, ou ce compte n’a pas le droit de le voir.",
+    "title": "Introuvable sur la plateforme"
+  },
+  "forgeOtherUser": {
+    "help": "Utilisez un jeton du même utilisateur, ou ajoutez un autre compte.",
+    "title": "Ce jeton appartient à quelqu’un d’autre"
+  },
+  "forgeRateLimited": {
+    "help": "Elle limite les demandes de chaque compte. Attendez un peu, puis réessayez.",
+    "title": "Trop de demandes à la plateforme"
+  },
+  "forgeUnauthorized": {
+    "help": "Il a peut-être expiré ou été révoqué, ou n’a pas été copié en entier. Créez-en un nouveau.",
+    "title": "La plateforme a refusé le jeton"
+  },
+  "forgeUnexpected": {
+    "help": "Le serveur a peut-être un problème, ou l’adresse n’est pas celle d’une plateforme d’hébergement.",
+    "title": "La plateforme a donné une réponse inattendue"
+  },
+  "forgeUnsupported": {
+    "help": "Faites-le plutôt sur son site web.",
+    "title": "Cette plateforme ne le permet pas"
+  },
   "gitNotFound": {
     "help": "Installez git, ou indiquez son emplacement dans les paramètres.",
     "title": "Git est introuvable"

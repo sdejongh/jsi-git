@@ -264,6 +264,7 @@ const defaults: Settings = {
     dropStash: false,
   },
   tools: { gitPath: null, editor: null, terminal: null, diffTool: null, mergeTool: null },
+  forge: { accounts: [], hosts: {} },
 };
 
 const mainBranches = ["main", "develop", "release/4.2"];

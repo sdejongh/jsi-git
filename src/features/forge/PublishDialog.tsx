@@ -135,7 +135,7 @@ export function PublishDialog({ repo }: { repo: Pick<Repository, "id" | "name" |
           >
             <Input mono className="max-w-60" value={remote} onChange={(event) => setRemote(event.target.value)} />
           </Field>
-          <Explain>{t("publish.explain")}</Explain>
+          <Explain>{t("publish.explain", { branch: repo.branch ?? "HEAD" })}</Explain>
           <CommandPreview
             command={formatCommand(
               "remote",

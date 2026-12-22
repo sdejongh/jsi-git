@@ -51,6 +51,58 @@
     "help": "Wait for it to finish.",
     "title": "This operation is already running"
   },
+  "forgeAddress": {
+    "help": "Give the address of the web site, such as https://git.example.org.",
+    "title": "This address cannot be used"
+  },
+  "forgeCertificate": {
+    "help": "The connection may be watched, or your organisation uses its own certificate: add it to those of your system.",
+    "title": "The certificate of the server is not trusted"
+  },
+  "forgeConflict": {
+    "help": "Something changed in the meantime, or there are conflicts. Refresh, then try again.",
+    "title": "The platform cannot do this now"
+  },
+  "forgeForbidden": {
+    "help": "Your account may not have this right on the repository, or the token lacks a permission.",
+    "title": "The token does not allow this"
+  },
+  "forgeInvalid": {
+    "help": "Something is missing, or already exists. The details say what.",
+    "title": "The platform refused what was sent"
+  },
+  "forgeNetwork": {
+    "help": "Check your internet connection and the address of the server. The rest of the application still works.",
+    "title": "The platform cannot be reached"
+  },
+  "forgeNoToken": {
+    "help": "It is no longer in the keyring of the system. Give the account a new one.",
+    "title": "The token of this account is missing"
+  },
+  "forgeNotFound": {
+    "help": "It was deleted or renamed, or this account is not allowed to see it.",
+    "title": "Not found on the platform"
+  },
+  "forgeOtherUser": {
+    "help": "Use a token of the same user, or add another account.",
+    "title": "This token belongs to someone else"
+  },
+  "forgeRateLimited": {
+    "help": "It limits the requests of each account. Wait a little, then try again.",
+    "title": "Too many requests to the platform"
+  },
+  "forgeUnauthorized": {
+    "help": "It may have expired or been revoked, or was not copied entirely. Create a new one.",
+    "title": "The platform refused the token"
+  },
+  "forgeUnexpected": {
+    "help": "The server may be in trouble, or the address may not be that of a hosting platform.",
+    "title": "The platform gave an unexpected answer"
+  },
+  "forgeUnsupported": {
+    "help": "Do it on its web site instead.",
+    "title": "This platform cannot do this"
+  },
   "gitNotFound": {
     "help": "Install git, or give its location in Settings.",
     "title": "Git was not found"

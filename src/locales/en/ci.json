@@ -1,0 +1,26 @@
+{
+  "title": "Builds",
+  "command": "Show the builds and tests",
+  "description": "What the platform builds and tests for each push, with its result.",
+  "checks": "Checks",
+  "what": "the builds and tests",
+  "branch": "Branch",
+  "allBranches": "All branches",
+  "empty": "No run yet",
+  "emptyHelp": "Runs appear here once the project has automatic builds or tests on its platform.",
+  "jobs": "Jobs",
+  "noJobs": "This run has no job",
+  "log": "Log",
+  "showCommit": "Show the commit",
+  "rerun": {
+    "all": "Run everything again",
+    "failed": "Run the failed jobs again",
+    "job": "Run this job again",
+    "confirm": "Run {{name}} again?",
+    "help": "The platform starts the same work again, on the same commit.",
+    "submit": "Run again",
+    "submitHelp": "It uses build time, and repeats all that the job does, including a deployment if there is one.",
+    "running": "Starting {{name}} again",
+    "done": "{{name}} was started again"
+  }
+}
