@@ -6,7 +6,8 @@ use git_core::{
     GitErrorKind, RepoPath,
     files::{
         ArchiveFormat, ArchiveOptions, BlobData, DiskPath, SaveOptions, TreeEntryKind, archive,
-        attributes, check_ignore, last_changes, read, save, tree,
+        attributes, check_ignore, last_changes, list, read, read_worktree, save, tree,
+        worktree_tree,
     },
     testkit::Sandbox,
     validate::Revision,
@@ -238,4 +239,66 @@ async fn attributes_and_ignore_rules() {
     assert!(check_ignore(&git, &paths, true).await.unwrap()[3].ignored);
     let none = check_ignore(&git, &[path("plain")], false).await.unwrap();
     assert!(!none[0].ignored);
+}
+
+#[tokio::test]
+async fn the_worktree_as_it_is_on_disk() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.write("dir é/a b.txt", "a\n");
+    repo.write("dir é/gone", "x\n");
+    repo.write("kept", "committed\n");
+    repo.commit_file(".gitignore", "*.log\n", "one");
+    repo.delete("dir é/gone");
+    repo.write("dir é/new dir/n", "n\n");
+    repo.write("debug.log", "ignored\n");
+    // Git stops looking at the file, its content on disk is still what is shown.
+    repo.run(&["update-index", "--assume-unchanged", "kept"]);
+    repo.write("kept", "on disk\n");
+    let git = repo.git().await;
+
+    let names = |entries: Vec<git_core::files::TreeEntry>| {
+        entries
+            .into_iter()
+            .map(|entry| (entry.path.display(), entry.kind))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        names(worktree_tree(&git, None).await.unwrap()),
+        [
+            ("dir é".to_owned(), TreeEntryKind::Directory),
+            (".gitignore".to_owned(), TreeEntryKind::File),
+            ("kept".to_owned(), TreeEntryKind::File),
+        ]
+    );
+    assert_eq!(
+        names(worktree_tree(&git, Some(&path("dir é"))).await.unwrap()),
+        [
+            ("dir é/new dir".to_owned(), TreeEntryKind::Directory),
+            ("dir é/a b.txt".to_owned(), TreeEntryKind::File),
+        ]
+    );
+    let content = read_worktree(&git, &path("kept"), None).await.unwrap();
+    assert!(matches!(content.data, BlobData::Text { text, .. } if text == "on disk\n"));
+    assert_eq!(
+        read_worktree(&git, &path("dir é/gone"), None)
+            .await
+            .unwrap_err()
+            .kind,
+        GitErrorKind::PathNotFound
+    );
+
+    let paths = |list: git_core::files::FileList| {
+        list.paths.iter().map(RepoPath::display).collect::<Vec<_>>()
+    };
+    let mut here = paths(list(&git, None).await.unwrap());
+    here.sort();
+    assert_eq!(
+        here,
+        [".gitignore", "dir é/a b.txt", "dir é/new dir/n", "kept"]
+    );
+    assert_eq!(
+        paths(list(&git, Some(&head())).await.unwrap()),
+        [".gitignore", "dir é/a b.txt", "dir é/gone", "kept"]
+    );
 }

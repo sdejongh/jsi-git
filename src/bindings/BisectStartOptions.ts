@@ -11,4 +11,9 @@ badTerm?: BisectTerm, goodTerm?: BisectTerm, paths?: Array<RepoPath>, firstParen
 /**
  * Leaves the worktree alone. The only way in a bare repository.
  */
-noCheckout?: boolean, };
+noCheckout?: boolean, 
+/**
+ * Stashes the uncommitted changes of tracked files, and brings them back at the end. Without
+ * it, a bisection does not start over them.
+ */
+setAside?: boolean, };

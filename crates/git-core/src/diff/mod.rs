@@ -5,6 +5,7 @@
 
 pub(crate) mod patch;
 mod sides;
+pub(crate) use sides::worktree_file;
 mod tool;
 mod words;
 

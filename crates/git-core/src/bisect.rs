@@ -1,6 +1,6 @@
 //! Finding the commit that introduced a change, by halving the history.
 
-use std::{fs, ops::ControlFlow};
+use std::{collections::BTreeSet, fs, ops::ControlFlow};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -11,6 +11,7 @@ use crate::{
     path::RepoPath,
     repo,
     runner::{Git, StreamEvent},
+    stash::{self, StashApplyOutcome, StashPushOptions, StashRef},
     text,
     validate::{Revision, checked_string, no_nul},
 };
@@ -96,9 +97,15 @@ pub struct BisectState {
     pub first_parent: bool,
     /// HEAD does not move: the commit to test is `BISECT_HEAD`.
     pub no_checkout: bool,
+    /// Changes not committed were stashed at the start. [`reset`] brings them back.
+    pub set_aside: bool,
 }
 
 const LITERAL: &str = ":(literal)";
+
+/// In the git directory: the id of the stash that holds what the bisection set aside.
+const SET_ASIDE: &str = "JSI_BISECT_STASH";
+const SET_ASIDE_MESSAGE: &str = "Set aside for a bisection";
 
 /// The bisection in progress, if any.
 pub async fn state(git: &Git) -> Result<Option<BisectState>> {
@@ -171,6 +178,7 @@ pub async fn state(git: &Git) -> Result<Option<BisectState>> {
         steps: None,
         first_parent,
         no_checkout,
+        set_aside: git_dir.join(SET_ASIDE).exists(),
     };
     if state.bad.is_some() && !state.good.is_empty() {
         let candidates = candidates_of(git, &state).await?;
@@ -256,6 +264,10 @@ pub struct BisectStartOptions {
     /// Leaves the worktree alone. The only way in a bare repository.
     #[ts(as = "Option<_>", optional)]
     pub no_checkout: bool,
+    /// Stashes the uncommitted changes of tracked files, and brings them back at the end. Without
+    /// it, a bisection does not start over them.
+    #[ts(as = "Option<_>", optional)]
+    pub set_aside: bool,
 }
 
 /// Starts a bisection. Once a bad and a good commit are known, git checks out the one to test, and
@@ -289,6 +301,13 @@ pub async fn start(git: &Git, options: &BisectStartOptions) -> Result<BisectStat
     cmd = cmd
         .arg_if(options.first_parent, "--first-parent")
         .arg_if(options.no_checkout, "--no-checkout");
+    let mut set_aside = None;
+    if !options.no_checkout {
+        if let Some(bad) = &bad {
+            protect_ignored(git, Some(bad), &good).await?;
+        }
+        set_aside = set_changes_aside(git, options.set_aside).await?;
+    }
     // Positionally, the first revision is the bad one.
     if let Some(bad) = &bad {
         cmd = cmd.rev(bad).revs(&good);
@@ -304,11 +323,159 @@ pub async fn start(git: &Git, options: &BisectStartOptions) -> Result<BisectStat
         })
         .collect::<Result<Vec<_>>>()?;
     // 2: there is nothing but skipped commits to test.
-    cmd.pathspecs(pathspecs).ok_codes(&[0, 2]).run().await?;
+    let started = cmd.pathspecs(pathspecs).ok_codes(&[0, 2]).run().await;
+    if let Err(error) = started {
+        // Leave things as they were found.
+        if state(git).await?.is_some() {
+            git.write("bisect").arg("reset").run().await?;
+        }
+        if let Some(stash) = &set_aside {
+            stash::pop(git, stash, true).await?;
+        }
+        return Err(error);
+    }
+    if let Some(stash) = &set_aside {
+        fs::write(repo::git_dir(git).await?.join(SET_ASIDE), &stash.oid)?;
+    }
     if bad.is_none() && !good.is_empty() {
         mark(git, BisectVerdict::Good, &options.good).await?;
     }
     current(git).await
+}
+
+/// Stashes what is not committed, if asked to. Refuses to go on over it otherwise: an old version
+/// would be tested with these changes on top, and git could stop halfway.
+async fn set_changes_aside(git: &Git, allowed: bool) -> Result<Option<StashRef>> {
+    // A file left by an earlier bisection that was ended elsewhere. Its stash stays in the list.
+    let _ = fs::remove_file(repo::git_dir(git).await?.join(SET_ASIDE));
+    let changes = git
+        .read("status")
+        .args([
+            "--porcelain=v1",
+            "-z",
+            "--untracked-files=no",
+            "--ignore-submodules",
+        ])
+        .run()
+        .await?;
+    if changes.stdout.is_empty() {
+        return Ok(None);
+    }
+    if !allowed {
+        return Err(GitError::new(
+            GitErrorKind::DirtyWorktree,
+            "commit or stash your changes before searching the history",
+        ));
+    }
+    let options = StashPushOptions {
+        message: Some(SET_ASIDE_MESSAGE.to_owned()),
+        ..StashPushOptions::default()
+    };
+    stash::push(git, &options).await
+}
+
+/// Checking out an old commit replaces an ignored file that the commit tracked, without a word, and
+/// no restore point holds it. `bad` of `None` stands for any commit of any branch.
+async fn protect_ignored(git: &Git, bad: Option<&str>, good: &[String]) -> Result<()> {
+    let ignored = git
+        .read("ls-files")
+        .args([
+            "-z",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--directory",
+        ])
+        .run()
+        .await?;
+    let ignored = ignored
+        .nul_fields()
+        .map(RepoPath::from_git)
+        .collect::<Vec<_>>();
+    if ignored.is_empty() {
+        return Ok(());
+    }
+    // The commits whose whole tree may be checked out, besides those between them.
+    let mut ends: Vec<String> = good.to_vec();
+    if let Some(bad) = bad {
+        ends.push(bad.to_owned());
+        // Git tests where they separated first.
+        for good in good {
+            let base = git
+                .read("merge-base")
+                .rev(bad)
+                .rev(good)
+                .ok_codes(&[0, 1])
+                .run()
+                .await?
+                .text();
+            if !base.is_empty() {
+                ends.push(base);
+            }
+        }
+    }
+    let mut found = BTreeSet::new();
+    // In pieces: the length of a command line is limited.
+    for paths in ignored.chunks(200) {
+        let log = git
+            .read("log")
+            .args(["-z", "-m", "--format=", "--name-only", "--no-renames"]);
+        let log = match bad {
+            Some(bad) => log
+                .rev(bad)
+                .revs(good.iter().map(|good| format!("^{good}"))),
+            None => log.arg("--all"),
+        };
+        let changed = log.paths(paths).run().await?;
+        let names = |output: &[u8]| {
+            output
+                .split(|byte| *byte == 0)
+                .map(|name| name.strip_prefix(b"\n").unwrap_or(name).to_vec())
+                .filter(|name| !name.is_empty())
+                .collect::<Vec<_>>()
+        };
+        found.extend(names(&changed.stdout));
+        for commit in &ends {
+            let tree = git
+                .read("ls-tree")
+                .args(["-r", "-z", "--name-only"])
+                .rev(commit)
+                .paths(paths)
+                .run()
+                .await?;
+            found.extend(names(&tree.stdout));
+        }
+    }
+    // Only what is on disk and not tracked now can be lost.
+    let mut present = Vec::new();
+    for name in found {
+        let path = RepoPath::from_git(name);
+        if path.under(git.cwd())?.symlink_metadata().is_ok() {
+            present.push(path);
+        }
+    }
+    let mut lost = Vec::new();
+    for paths in present.chunks(200) {
+        let tracked = git.read("ls-files").arg("-z").paths(paths).run().await?;
+        let tracked = tracked.nul_fields().collect::<BTreeSet<_>>();
+        lost.extend(
+            paths
+                .iter()
+                .filter(|path| !tracked.contains(path.as_bytes()))
+                .map(RepoPath::display),
+        );
+    }
+    if lost.is_empty() {
+        return Ok(());
+    }
+    lost.truncate(20);
+    Err(GitError::new(
+        GitErrorKind::DirtyWorktree,
+        format!(
+            "ignored files would be overwritten by old versions, move them away first: {}",
+            lost.join(", ")
+        ),
+    ))
 }
 
 async fn current(git: &Git) -> Result<BisectState> {
@@ -337,7 +504,8 @@ pub async fn mark(
     verdict: BisectVerdict,
     revisions: &[Revision],
 ) -> Result<BisectState> {
-    let terms = current(git).await?.terms;
+    let before = current(git).await?;
+    let terms = &before.terms;
     let word = match verdict {
         BisectVerdict::Good => &terms.good,
         BisectVerdict::Bad => &terms.bad,
@@ -346,6 +514,23 @@ pub async fn mark(
     let mut oids = Vec::new();
     for revision in revisions {
         oids.push(repo::resolve(git, revision).await?);
+    }
+    // Once both ends are known, git checks out commits.
+    if !before.no_checkout && verdict != BisectVerdict::Skip {
+        let mut bad = before.bad.clone();
+        let mut good = before.good.clone();
+        match verdict {
+            BisectVerdict::Bad => bad = oids.first().cloned().or_else(|| before.current.clone()),
+            _ if oids.is_empty() => good.extend(before.current.clone()),
+            _ => good.extend(oids.iter().cloned()),
+        }
+        let widens = before.remaining.is_none() || !oids.is_empty();
+        if let Some(bad) = bad
+            && !good.is_empty()
+            && widens
+        {
+            protect_ignored(git, Some(&bad), &good).await?;
+        }
     }
     // The word comes from a file of the git directory, which only git writes.
     git.write("bisect")
@@ -357,15 +542,50 @@ pub async fn mark(
     current(git).await
 }
 
-/// Ends the bisection and returns to where it started, or to `revision`. Does nothing if there is
-/// none.
-pub async fn reset(git: &Git, revision: Option<&Revision>) -> Result<()> {
+/// What [`reset`] did with the changes set aside at the start.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BisectResetResult {
+    /// The uncommitted changes are back.
+    pub restored: bool,
+    /// They could not be brought back as they were: the stash is kept.
+    pub kept_in_stash: bool,
+}
+
+/// Ends the bisection and returns to where it started, or to `revision`, with the changes set aside
+/// at the start. Does nothing if there is none. Fails, leaving the bisection, when local changes
+/// are in the way of the checkout.
+pub async fn reset(git: &Git, revision: Option<&Revision>) -> Result<BisectResetResult> {
+    let file = repo::git_dir(git).await?.join(SET_ASIDE);
+    let set_aside = fs::read_to_string(&file).ok();
     let mut cmd = git.write("bisect").arg("reset");
     if let Some(revision) = revision {
         cmd = cmd.rev(repo::resolve(git, revision).await?);
     }
     cmd.run().await?;
-    Ok(())
+    let mut result = BisectResetResult::default();
+    let Some(oid) = set_aside else {
+        return Ok(result);
+    };
+    let oid = oid.trim().to_owned();
+    // Dropped by hand in the meantime: there is nothing to bring back.
+    if let Some(entry) = stash::list(git)
+        .await?
+        .into_iter()
+        .find(|entry| entry.oid == oid)
+    {
+        let stash = StashRef {
+            index: entry.index,
+            oid,
+        };
+        match stash::pop(git, &stash, true).await {
+            Ok(StashApplyOutcome::Applied) => result.restored = true,
+            _ => result.kept_in_stash = true,
+        }
+    }
+    fs::remove_file(&file)?;
+    Ok(result)
 }
 
 /// The verdicts so far, in the format [`replay`] reads.
@@ -380,6 +600,14 @@ pub async fn log(git: &Git) -> Result<String> {
 /// commands of the log: nothing in it is executed.
 pub async fn replay(git: &Git, log: &str) -> Result<BisectState> {
     let log = no_nul("the log", log)?;
+    // The log can name any commit.
+    let no_checkout = state(git).await?.is_some_and(|state| state.no_checkout);
+    if !no_checkout {
+        protect_ignored(git, None, &[]).await?;
+        if state(git).await?.is_none() {
+            set_changes_aside(git, false).await?;
+        }
+    }
     let file = repo::git_dir(git).await?.join("JSI_BISECT_REPLAY");
     fs::write(&file, log)?;
     let result = git

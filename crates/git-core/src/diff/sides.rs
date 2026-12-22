@@ -103,7 +103,7 @@ async fn is_untracked(git: &Git, path: &RepoPath) -> Result<bool> {
 }
 
 /// Reads a file of the worktree, never following a link out of it.
-fn worktree_file(git: &Git, path: &RepoPath, max: u32) -> Result<Option<BlobContent>> {
+pub(crate) fn worktree_file(git: &Git, path: &RepoPath, max: u32) -> Result<Option<BlobContent>> {
     let full = path.under(git.cwd())?;
     let Ok(metadata) = full.symlink_metadata() else {
         return Ok(None);

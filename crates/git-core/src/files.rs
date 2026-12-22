@@ -2,7 +2,7 @@
 //! rules.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     ffi::OsString,
     fs,
     io::Write as _,
@@ -18,7 +18,7 @@ use crate::{
     parse::{Fields, split_once},
     path::{RepoPath, os_string_from_bytes},
     repo,
-    runner::{Git, StreamEvent},
+    runner::{Cmd, Git, StreamEvent},
     text,
     validate::{Revision, no_nul},
 };
@@ -151,13 +151,18 @@ pub async fn tree(
             })
         })
         .collect::<Result<Vec<_>>>()?;
+    sort(&mut entries);
+    Ok(entries)
+}
+
+/// Directories and submodules first, then by name.
+fn sort(entries: &mut [TreeEntry]) {
     let rank = |kind| match kind {
         TreeEntryKind::Directory | TreeEntryKind::Submodule => 0,
         _ => 1,
     };
     entries
         .sort_by(|a, b| (rank(a.kind), a.path.as_bytes()).cmp(&(rank(b.kind), b.path.as_bytes())));
-    Ok(entries)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -207,6 +212,190 @@ pub async fn read(
 ) -> Result<BlobContent> {
     let oid = blob_id(git, revision, path).await?;
     read_blob(git, &oid, path, max_bytes.unwrap_or(DEFAULT_MAX_BYTES)).await
+}
+
+/// Reads a file as it is on disk. A link is not followed: its content is its target, as git stores
+/// it. Also shows what `git status` hides, such as the changes of an `assume-unchanged` file.
+pub async fn read_worktree(
+    git: &Git,
+    path: &RepoPath,
+    max_bytes: Option<u32>,
+) -> Result<BlobContent> {
+    crate::diff::worktree_file(git, path, max_bytes.unwrap_or(DEFAULT_MAX_BYTES))?.ok_or_else(
+        || {
+            GitError::new(
+                GitErrorKind::PathNotFound,
+                format!("'{}' is not a file of the worktree", path.display()),
+            )
+        },
+    )
+}
+
+/// The entries of one directory of the worktree, in the order of [`tree`]: tracked files that are
+/// on disk and new files that are not ignored. `oid` is what the index holds, empty for a new file.
+pub async fn worktree_tree(git: &Git, directory: Option<&RepoPath>) -> Result<Vec<TreeEntry>> {
+    let mut prefix = Vec::new();
+    if let Some(directory) = directory {
+        let bytes = directory.as_bytes();
+        prefix = [bytes.strip_suffix(b"/").unwrap_or(bytes), b"/"].concat();
+        inside_worktree(git, directory)?;
+    }
+    let spec = directory.into_iter().collect::<Vec<_>>();
+    let limited = |cmd: Cmd| match spec.is_empty() {
+        true => cmd,
+        false => cmd.paths(spec.iter().copied()),
+    };
+    let tracked = limited(git.read("ls-files").args(["-z", "--stage"]))
+        .run()
+        .await?;
+    let new = limited(
+        git.read("ls-files")
+            .args(["-z", "--others", "--exclude-standard"]),
+    )
+    .run()
+    .await?;
+
+    // `<mode> <id> <stage>\t<path>`, or only the path of a new file.
+    let tracked = tracked.nul_fields().map(|record| {
+        let (info, path) = split_once(record, b'\t')
+            .ok_or_else(|| GitError::parse("the index", record.escape_ascii()))?;
+        let info = text::lossy(info);
+        let mut words = info.split(' ');
+        let mode = words.next().unwrap_or_default().to_owned();
+        Ok((path, mode, words.next().unwrap_or_default().to_owned()))
+    });
+    let new = new
+        .nul_fields()
+        .map(|path| Ok::<_, GitError>((path, String::new(), String::new())));
+
+    let mut entries = BTreeMap::new();
+    for item in tracked.chain(new) {
+        let (path, mode, oid) = item?;
+        let Some(rest) = path.strip_prefix(prefix.as_slice()) else {
+            continue;
+        };
+        let (name, nested) = match split_once(rest, b'/') {
+            Some((name, _)) => (name, true),
+            None => (rest, false),
+        };
+        if name.is_empty() || entries.contains_key(name) {
+            continue;
+        }
+        let path = RepoPath::from_git([prefix.as_slice(), name].concat());
+        // Deleted, or left out by a sparse checkout.
+        let Ok(metadata) = path.under(git.cwd())?.symlink_metadata() else {
+            continue;
+        };
+        let (kind, mode, size) = if metadata.is_symlink() {
+            (TreeEntryKind::Symlink, "120000", Some(metadata.len()))
+        } else if metadata.is_dir() {
+            // A nested repository that git does not track is listed with a final slash.
+            match mode == "160000" || (nested && rest.len() == name.len() + 1) {
+                true => (TreeEntryKind::Submodule, "160000", None),
+                false => (TreeEntryKind::Directory, "040000", None),
+            }
+        } else if is_executable(&metadata, &mode) {
+            (TreeEntryKind::Executable, "100755", Some(metadata.len()))
+        } else {
+            (TreeEntryKind::File, "100644", Some(metadata.len()))
+        };
+        let entry = TreeEntry {
+            name: text::escape(name),
+            path,
+            kind,
+            mode: mode.to_owned(),
+            oid: match kind {
+                TreeEntryKind::Directory => String::new(),
+                _ => oid,
+            },
+            size,
+        };
+        entries.insert(name.to_vec(), entry);
+    }
+    let mut entries: Vec<TreeEntry> = entries.into_values().collect();
+    sort(&mut entries);
+    Ok(entries)
+}
+
+/// A directory asked for must not lead outside through a link.
+fn inside_worktree(git: &Git, directory: &RepoPath) -> Result<()> {
+    let full = directory.under(git.cwd())?;
+    let missing = || {
+        GitError::new(
+            GitErrorKind::PathNotFound,
+            format!(
+                "'{}' is not a directory of the worktree",
+                directory.display()
+            ),
+        )
+    };
+    let real = full.canonicalize().map_err(|_| missing())?;
+    if !real.is_dir() || !real.starts_with(git.cwd().canonicalize()?) {
+        return Err(missing());
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn is_executable(metadata: &fs::Metadata, _mode: &str) -> bool {
+    use std::os::unix::fs::PermissionsExt as _;
+    metadata.permissions().mode() & 0o100 != 0
+}
+
+/// Windows has no such permission: what the index says.
+#[cfg(not(unix))]
+fn is_executable(_metadata: &fs::Metadata, mode: &str) -> bool {
+    mode == "100755"
+}
+
+/// All the files of a revision, or of the worktree.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FileList {
+    pub paths: Vec<RepoPath>,
+    /// There are more files than were returned.
+    pub truncated: bool,
+}
+
+const MAX_LISTED: usize = 50_000;
+
+/// The path of every file of a revision, or of the worktree if `None`, to find one by its name.
+pub async fn list(git: &Git, revision: Option<&Revision>) -> Result<FileList> {
+    let mut deleted = HashSet::new();
+    let output = match revision {
+        Some(revision) => {
+            let commit = repo::resolve(git, revision).await?;
+            git.read("ls-tree")
+                .args(["-r", "-z", "--name-only"])
+                .rev(commit)
+                .run()
+                .await?
+        }
+        None => {
+            let gone = git.read("ls-files").args(["-z", "--deleted"]).run().await?;
+            deleted.extend(gone.nul_fields().map(<[u8]>::to_vec));
+            git.read("ls-files")
+                .args(["-z", "--cached", "--others", "--exclude-standard"])
+                .run()
+                .await?
+        }
+    };
+    let mut list = FileList::default();
+    let mut previous: &[u8] = b"";
+    for path in output.nul_fields() {
+        // A file in conflict is listed once by side.
+        if path == previous || deleted.contains(path) {
+            continue;
+        }
+        previous = path;
+        if list.paths.len() == MAX_LISTED {
+            list.truncated = true;
+            break;
+        }
+        list.paths.push(RepoPath::from_git(path));
+    }
+    Ok(list)
 }
 
 /// The id of the file at `path` in a revision.

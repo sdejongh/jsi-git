@@ -31,4 +31,8 @@ steps: number | null, outcome: BisectOutcome | null, firstParent: boolean,
 /**
  * HEAD does not move: the commit to test is `BISECT_HEAD`.
  */
-noCheckout: boolean, };
+noCheckout: boolean, 
+/**
+ * Changes not committed were stashed at the start. [`reset`] brings them back.
+ */
+setAside: boolean, };

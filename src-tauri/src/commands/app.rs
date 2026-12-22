@@ -89,6 +89,27 @@ pub async fn app_pick_directory<R: Runtime>(
     Ok(path.map(|path| path.simplified().to_string()))
 }
 
+/// Where to save a new file, with the dialog of the system. Returns `null` if the user cancels.
+#[tauri::command]
+pub async fn app_pick_save_file<R: Runtime>(
+    window: WebviewWindow<R>,
+    title: String,
+    default_name: String,
+) -> AppResult<Option<String>> {
+    let (sender, receiver) = oneshot::channel();
+    window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(title)
+        .set_file_name(default_name)
+        .save_file(move |path| {
+            let _ = sender.send(path);
+        });
+    let path = receiver.await.ok().flatten();
+    Ok(path.map(|path| path.simplified().to_string()))
+}
+
 /// Shows a repository in the file manager.
 #[tauri::command]
 pub async fn app_open_folder<R: Runtime>(

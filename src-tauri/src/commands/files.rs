@@ -3,8 +3,8 @@
 use git_core::{
     RepoPath,
     files::{
-        self, ArchiveOptions, BlobContent, DiskPath, FileAttribute, LastChange, SaveOptions,
-        TreeEntry,
+        self, ArchiveOptions, BlobContent, DiskPath, FileAttribute, FileList, LastChange,
+        SaveOptions, TreeEntry,
     },
     validate::Revision,
 };
@@ -15,31 +15,57 @@ use crate::{
     ids::{OpId, RepoId},
 };
 
-/// The entries of one directory, the root if not given.
+/// The entries of one directory, the root if not given. Without a revision, those of the worktree.
 #[tauri::command]
 pub async fn files_tree(
     state: State<'_>,
     repo_id: RepoId,
-    revision: Revision,
+    revision: Option<Revision>,
     directory: Option<RepoPath>,
 ) -> AppResult<Vec<TreeEntry>> {
     state
         .read(&repo_id, "files_tree")
-        .run(|git| async move { files::tree(&git, &revision, directory.as_ref()).await })
+        .run(|git| async move {
+            match revision {
+                Some(revision) => files::tree(&git, &revision, directory.as_ref()).await,
+                None => files::worktree_tree(&git, directory.as_ref()).await,
+            }
+        })
         .await
 }
 
+/// The content of a file in a revision, or on disk without one.
 #[tauri::command]
 pub async fn files_read(
     state: State<'_>,
     repo_id: RepoId,
-    revision: Revision,
+    revision: Option<Revision>,
     path: RepoPath,
     max_bytes: Option<u32>,
 ) -> AppResult<BlobContent> {
     state
         .read(&repo_id, "files_read")
-        .run(|git| async move { files::read(&git, &revision, &path, max_bytes).await })
+        .run(|git| async move {
+            match revision {
+                Some(revision) => files::read(&git, &revision, &path, max_bytes).await,
+                None => files::read_worktree(&git, &path, max_bytes).await,
+            }
+        })
+        .await
+}
+
+/// Every file of a revision or of the worktree, to find one by its name. Cut after 50,000.
+#[tauri::command]
+pub async fn files_list(
+    state: State<'_>,
+    repo_id: RepoId,
+    revision: Option<Revision>,
+    op_id: Option<OpId>,
+) -> AppResult<FileList> {
+    state
+        .read(&repo_id, "files_list")
+        .op(op_id)
+        .run(|git| async move { files::list(&git, revision.as_ref()).await })
         .await
 }
 
