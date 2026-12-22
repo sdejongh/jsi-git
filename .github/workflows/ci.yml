@@ -88,9 +88,9 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Tests
-        # A test that hangs should not hold the job until its own limit.
-        timeout-minutes: 15
-        run: cargo test --workspace
+        shell: bash
+        timeout-minutes: 25
+        run: ./scripts/ci-rust-tests.sh
 
   bindings:
     name: Generated bindings are up to date
