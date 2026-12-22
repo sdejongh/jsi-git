@@ -17,6 +17,7 @@ import {
   Select,
   useDialogHandle,
 } from "@/components";
+import { joinPath, nameFromUrl } from "@/components/path";
 import { type RunOptions, runOperation } from "@/extensions";
 import { pickDirectory } from "@/ipc/app";
 import type { GitError } from "@/ipc/errors";
@@ -45,23 +46,6 @@ async function runOrAskAgain<T>(options: RunOptions<T>, again: (error: GitError)
   });
   if (failure) again(failure);
   return result;
-}
-
-/** "https://host/team/project.git" and "git@host:team/project.git" both give "project". */
-export function nameFromUrl(url: string): string {
-  const last =
-    url
-      .trim()
-      .replace(/[/\\]+$/, "")
-      .split(/[/\\:]/)
-      .at(-1) ?? "";
-  return last.replace(/\.git$/, "");
-}
-
-/** Keeps the separator already used in the path, so that Windows paths stay Windows paths. */
-export function joinPath(folder: string, name: string): string {
-  const separator = folder.includes("\\") && !folder.includes("/") ? "\\" : "/";
-  return `${folder.replace(/[/\\]+$/, "")}${separator}${name}`;
 }
 
 function FolderInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {

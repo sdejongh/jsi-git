@@ -1,12 +1,12 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { joinPath, nameFromUrl } from "@/components/path";
 import { runCommand } from "@/extensions";
 import { mockError, overrideMock } from "@/ipc/mock";
 import { getRepositories } from "@/ipc/repo";
 import { useWorkspace } from "@/stores/workspace";
 import { renderApp } from "@/test/app";
-import { joinPath, nameFromUrl } from "./dialogs";
 
 describe("repositories", () => {
   it.each([

@@ -7,6 +7,11 @@ import type { AppInfo, RepoId } from "./types";
 export const getAppInfo = () => call<AppInfo>("app_info");
 /** Opens the system folder picker. Null when the user cancels. */
 export const pickDirectory = (title: string) => call<string | null>("app_pick_directory", { title });
+/** Chooses a file that exists. Null when the user cancels. */
+export const pickFile = (title: string) => call<string | null>("app_pick_file", { title });
+/** Chooses where to save a file. The system asks before it replaces one. */
+export const pickSaveFile = (title: string, fileName: string) =>
+  call<string | null>("app_pick_save_file", { title, fileName });
 export const openInFileManager = (repoId: RepoId) => call<void>("app_open_folder", { repoId });
 /** Shows a file selected in the file manager. */
 export const revealFile = (repoId: RepoId, path: string) => call<void>("app_reveal_file", { repoId, path });

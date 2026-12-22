@@ -356,6 +356,8 @@ export const baseHandlers: MockHandlers = {
     ],
   }),
   app_pick_directory: () => "/home/robin/projects",
+  app_pick_file: () => "/home/robin/downloads/harbor.bundle",
+  app_pick_save_file: ({ fileName }: { fileName: string }) => `/home/robin/${fileName}`,
   app_open_folder: () => null,
   app_open_terminal: () => null,
   app_open_url: ({ url }: { url: string }) => void window.open(url, "_blank", "noopener"),

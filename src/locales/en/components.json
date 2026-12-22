@@ -51,5 +51,15 @@
       "unmerged": "In conflict"
     }
   },
-  "moreOptions": "More options"
+  "moreOptions": "More options",
+  "choosePath": "Choose…",
+  "loss": {
+    "changed": "changed",
+    "untracked": "new",
+    "ignored": "ignored",
+    "commits_one": "{{count}} commit that is on no branch",
+    "commits_other": "{{count}} commits that are on no branch",
+    "more_one": "and {{count}} other",
+    "more_other": "and {{count}} others"
+  }
 }

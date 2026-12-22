@@ -8,6 +8,7 @@ export { cn } from "./cn";
 export { Dialog, type DialogProps, Drawer, type DrawerProps } from "./Dialog";
 export { Disclosure, type DisclosureProps } from "./Disclosure";
 export { Explain, type ExplainProps } from "./Explain";
+export { Fact, Facts } from "./Facts";
 export {
   Banner,
   type BannerProps,
@@ -20,11 +21,13 @@ export {
 export { Field, type FieldProps, useFieldProps } from "./Field";
 export { Input, type InputProps, SearchInput, Textarea } from "./Input";
 export { Kbd } from "./Kbd";
+export { hasLosses, lossesOf } from "./losses";
 export { ContextMenu, Menu, type MenuProps } from "./Menu";
 export { openDialog, useDialogHandle } from "./overlays";
 export { PanelHeader } from "./PanelHeader";
 export { Pane, PaneGroup, PaneSeparator } from "./Panes";
-export { displayPath } from "./path";
+export { PathInput, type PathInputProps } from "./PathInput";
+export { displayPath, isAbsolutePath, joinPath, nameFromUrl, splitPath } from "./path";
 export { RadioList, type RadioListProps, type RadioOption } from "./RadioList";
 export { Select, type SelectOption } from "./Select";
 export { type TabItem, Tabs } from "./Tabs";
