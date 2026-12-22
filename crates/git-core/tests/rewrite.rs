@@ -2301,3 +2301,91 @@ async fn detached_worktrees_are_rewritten_with_reftable() {
         assert_eq!(status(worktree), "");
     }
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_hook_that_refuses_changes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    repo.commit_file("a", "1", "tip");
+    repo.run(&["branch", "other"]);
+    let before = repo.run(&["for-each-ref"]);
+    let options = RewriteOptions::default();
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &options).await;
+    let hook = repo.path().join(".git/hooks/reference-transaction");
+    fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    fs::write(&hook, "#!/bin/sh\ntest \"$1\" != prepared\n").unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    let git = repo.git().await;
+    let result = execute(&git, &rewrite, &options, &plan).await;
+    assert!(result.is_err(), "{result:?}");
+    assert_eq!(repo.run(&["for-each-ref"]), before);
+    assert!(repo.exists("secret"));
+    assert_eq!(status(&repo), "");
+}
+
+#[tokio::test]
+async fn refs_with_hostile_names() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    let tip = repo.commit_file("a", "1", "tip");
+    let names = [
+        "refs/heads/-d",
+        "refs/heads/--stdin",
+        "refs/heads/HEAD",
+        "refs/heads/$(touch>owned)",
+        "refs/heads/a'b;c&d",
+        "refs/tags/main",
+        "refs/tags/refs/heads/main",
+        "refs/heads/refs/tags/main",
+    ];
+    for name in names {
+        repo.run(&["update-ref", name, &tip]);
+    }
+    repo.run(&["update-ref", &format!("refs/heads/{tip}"), "main~1"]);
+    filtered(&repo, remove(&["a"])).await;
+    let new = repo.rev("refs/heads/main");
+    assert_eq!(files(&repo, "refs/heads/main"), ["secret"]);
+    for name in names {
+        assert_eq!(repo.rev(name), new, "{name}");
+    }
+}
+
+/// Files that are not there are only a problem if they must be read.
+#[tokio::test]
+async fn missing_objects_stop_the_rewrite() {
+    let sandbox = Sandbox::new();
+    let origin = sandbox.repo("origin");
+    origin.commit_file("a", "hunter2", "one");
+    origin.commit_file("a", "2", "two");
+    origin.commit_file("b", "1", "three");
+    origin.run(&["config", "uploadpack.allowFilter", "true"]);
+    let url = format!("file://{}", origin.path().display());
+    let parent = sandbox.at(sandbox.path());
+    parent.run(&["clone", "--quiet", "--filter=blob:none", &url, "clone"]);
+    let clone = sandbox.at(sandbox.path().join("clone"));
+    fs::rename(origin.path(), sandbox.path().join("moved")).unwrap();
+
+    let options = RewriteOptions::default();
+    let before = clone.run(&["for-each-ref"]);
+    let rewrite = Rewrite::FilterHistory {
+        filter: replace("hunter2"),
+    };
+    let result = git_core::rewrite::plan(&clone.git().await, &rewrite, &options).await;
+    assert!(result.is_err(), "{result:?}");
+    assert_eq!(clone.run(&["for-each-ref"]), before);
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["b"]),
+    };
+    let plan = planned(&clone, &rewrite, &options).await;
+    let git = clone.git().await;
+    execute(&git, &rewrite, &options, &plan).await.unwrap();
+    assert_eq!(files(&clone, "main"), ["a"]);
+    assert_eq!(status(&clone), "");
+}
