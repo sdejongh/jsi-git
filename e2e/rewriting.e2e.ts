@@ -66,6 +66,9 @@ describe("an interactive rebase", () => {
 
     await app.click("button", "Rewrite the branch");
     await app.see("Branch rewritten: 3 → 2 commits");
+    // The history on the screen follows.
+    await app.see("4 commits");
+    await app.see(headOf(folder).slice(0, 8));
     await app.screenshot("rebase-done");
     expect(subjects(folder)).toEqual([
       "feat: page two",
@@ -87,6 +90,7 @@ describe("an interactive rebase", () => {
     await app.click("button", "Undo: Rebase", { part: true });
     await app.see("Undone");
     expect(headOf(folder)).toBe(before);
+    await app.see("5 commits");
   });
 
   it("stops at a commit, which becomes two", async () => {
