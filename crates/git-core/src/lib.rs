@@ -8,6 +8,7 @@ pub mod runner;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod text;
+pub mod undo;
 pub mod validate;
 
 pub use error::{GitError, GitErrorKind, Result};
