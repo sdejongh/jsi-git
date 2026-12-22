@@ -202,16 +202,23 @@ fn outcome(log: &str, terms: &BisectTerms) -> Option<BisectOutcome> {
         let (_, rest) = line.split_once('[')?;
         Some(rest.split_once(']')?.0.to_owned())
     };
-    let found = format!("# first {} commit: [", terms.bad);
-    let possible = format!("# possible first {} commit: [", terms.bad);
+    // The term is between quotes since git 2.56.
+    let is = |line: &str, start: &str| {
+        let line = line.strip_prefix(start);
+        let line = line.and_then(|line| line.strip_prefix(" first "));
+        line.is_some_and(|line| {
+            let term = line.split_once(" commit: [").map(|(term, _)| term);
+            term.is_some_and(|term| term == terms.bad || term == format!("'{}'", terms.bad))
+        })
+    };
     let last = log.lines().last()?;
-    if last.starts_with(&found) {
+    if is(last, "#") {
         return Some(BisectOutcome::Found { commit: oid(last)? });
     }
     let candidates: Vec<String> = log
         .lines()
         .rev()
-        .take_while(|line| line.starts_with(&possible))
+        .take_while(|line| is(line, "# possible"))
         .filter_map(oid)
         .collect();
     (!candidates.is_empty()).then_some(BisectOutcome::Inconclusive { candidates })
