@@ -76,7 +76,8 @@ export function useOperation(repoId: RepoId): OperationView {
   const headOid = repo?.headSha ?? null;
   const view = useMemo(() => {
     const subjects = new Map(rebase?.commits.map(({ commit }) => [commit.oid, commit.subject] as const));
-    for (const commit of [appliedCommit, ontoCommit]) if (commit) subjects.set(commit.sha, commit.subject);
+    for (const commit of [appliedCommit, ontoCommit])
+      if (commit) subjects.set(commit.commit.oid, commit.commit.subject);
     const subjectOf = (oid: string) => subjects.get(oid) ?? null;
     return {
       info: describeOperation({

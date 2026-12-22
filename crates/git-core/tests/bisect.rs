@@ -65,7 +65,10 @@ async fn guided_with_custom_terms_log_and_replay() {
 
     found = mark(&git, BisectVerdict::Skip, &[]).await.unwrap();
     assert_eq!(found.skipped.len(), 1);
-    while found.outcome.is_none() {
+    for _ in 0..commits.len() {
+        if found.outcome.is_some() {
+            break;
+        }
         let bad = repo.read("value") == b"broken";
         let verdict = if bad {
             BisectVerdict::Bad

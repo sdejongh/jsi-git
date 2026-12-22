@@ -1,5 +1,15 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useDensity } from "@/stores/settings";
 import { cn } from "./cn";
 import { ContextMenu } from "./Menu";
@@ -41,6 +51,19 @@ export interface VirtualListProps<T> {
   empty?: ReactNode;
   className?: string;
   rowClassName?: string;
+  /** Names a row for screen readers, when what it draws does not say it. */
+  getLabel?: (item: T) => string;
+  /**
+   * Shortcuts of the caller, such as "go to the parent". Return the key of the row to move to, or null to
+   * swallow the event; undefined leaves it to the list.
+   */
+  keyTarget?: (event: KeyboardEvent, active: T) => string | null | undefined;
+  handle?: Ref<ListHandle>;
+}
+
+export interface ListHandle {
+  /** Selects a row, scrolls to it and takes the focus. False when the key is not in the list. */
+  reveal: (key: string) => boolean;
 }
 
 /** Set by <VirtualTree>. */
@@ -78,6 +101,9 @@ export function ListCore<T>({
   empty,
   className,
   rowClassName,
+  getLabel,
+  keyTarget,
+  handle,
   tree,
 }: VirtualListProps<T> & { tree?: TreeAdapter<T> }) {
   const density = useDensity();
@@ -88,13 +114,15 @@ export function ListCore<T>({
   const multiple = selectionMode === "multiple";
   const [own, setOwn] = useState<SelectionState>(emptySelection);
   const keys = useMemo(() => items.map(getKey), [items, getKey]);
+  const positions = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys]);
+  const indexOf = (key: string | null) => (key === null ? -1 : (positions.get(key) ?? -1));
 
   const state = useMemo<SelectionState>(() => {
-    const current = retain(own, keys);
+    const current = retain(own, positions);
     if (!selectedKeys) return current;
-    const active = current.active ?? selectedKeys.find((key) => keys.includes(key)) ?? null;
+    const active = current.active ?? selectedKeys.find((key) => positions.has(key)) ?? null;
     return { selected: new Set(selectedKeys), active, anchor: current.anchor ?? active };
-  }, [own, keys, selectedKeys]);
+  }, [own, positions, selectedKeys]);
 
   const virtualizer = useVirtualizer({
     count: items.length,
@@ -138,6 +166,17 @@ export function ListCore<T>({
     virtualizer.scrollToIndex(clamped);
   };
 
+  useImperativeHandle(handle, () => ({
+    reveal: (key) => {
+      const index = indexOf(key);
+      if (index === -1) return false;
+      commit(select(state, keys, key, {}, multiple));
+      virtualizer.scrollToIndex(index, { align: "center" });
+      scroller.current?.focus({ preventScroll: true });
+      return true;
+    },
+  }));
+
   const openMenuFromKeyboard = () => {
     const row = state.active === null ? null : document.getElementById(rowId(state.active));
     const rect = (row ?? scroller.current)?.getBoundingClientRect();
@@ -155,10 +194,21 @@ export function ListCore<T>({
   const rowId = (key: string) => `${listId}-${key}`;
 
   const onKeyDown = (event: KeyboardEvent) => {
-    // Alt with an arrow is a shortcut of the view, such as "next conflict".
-    if (event.target !== event.currentTarget || event.altKey) return;
-    const index = state.active === null ? -1 : keys.indexOf(state.active);
+    if (event.target !== event.currentTarget) return;
+    const index = indexOf(state.active);
     const current = items[index];
+    const target = current === undefined ? undefined : keyTarget?.(event, current);
+    if (target !== undefined) {
+      if (target !== null && positions.has(target)) {
+        commit(select(state, keys, target, {}, multiple));
+        virtualizer.scrollToIndex(indexOf(target));
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    // Alt with an arrow is a shortcut of the view, such as "next conflict".
+    if (event.altKey) return;
     const page = Math.max(1, Math.floor((scroller.current?.clientHeight ?? 400) / height) - 1);
     const mod = event.ctrlKey || event.metaKey;
     switch (event.key) {
@@ -192,7 +242,7 @@ export function ListCore<T>({
           break;
         }
         const parent = tree.parentKey(current);
-        if (parent !== null) goTo(keys.indexOf(parent), event);
+        if (parent !== null) goTo(indexOf(parent), event);
         break;
       }
       case "Enter":
@@ -288,11 +338,13 @@ export function ListCore<T>({
           return (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the list handles the keyboard
             // biome-ignore lint/a11y/noStaticElementInteractions: the role comes from rowAria
+            // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (option or treeitem) comes from rowAria
             <div
               key={key}
               id={rowId(key)}
               data-row={row.index}
               {...rowAria(item, row.index, selected)}
+              aria-label={getLabel?.(item)}
               onClick={(event) => {
                 commit(
                   select(

@@ -24,6 +24,7 @@ use ts_rs::TS;
 
 pub use binary::{Feature, GitBinary, GitVersion, MINIMUM_VERSION};
 pub use command::{Cmd, Output, StreamEvent};
+pub use environment::strip_appimage;
 pub use progress::Progress;
 pub use redact::redact;
 
@@ -121,6 +122,24 @@ impl Git {
             progress: Some(Arc::new(sink)),
             ..self.clone()
         }
+    }
+
+    /// Reports the progress of work done outside of git, if someone listens.
+    pub(crate) fn report(&self, progress: Progress) {
+        if let Some(sink) = &self.progress {
+            sink(progress);
+        }
+    }
+
+    /// Fails if the operation was cancelled. For long work between two commands.
+    pub(crate) fn check_cancelled(&self) -> crate::Result<()> {
+        if self.cancel.is_cancelled() {
+            return Err(crate::GitError::new(
+                crate::GitErrorKind::Cancelled,
+                "the operation was cancelled",
+            ));
+        }
+        Ok(())
     }
 
     pub fn with_observer(&self, observer: Observer) -> Self {

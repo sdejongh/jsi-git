@@ -205,7 +205,11 @@ function report(
  * conflicts. Otherwise going back would also undo something else.
  */
 export function findStashPoint(points: readonly RestorePoint[]): RestorePoint | null {
-  const found = points.find((point) => !point.operation.startsWith("conflict"));
+  const isResolution = (point: RestorePoint | undefined): boolean =>
+    point !== undefined &&
+    (point.operation.startsWith("conflict") ||
+      (point.reverts !== null && isResolution(points.find(({ id }) => id === point.reverts))));
+  const found = points.find((point) => !isResolution(point));
   return found?.operation === "stashApply" || found?.operation === "stashPop" ? found : null;
 }
 

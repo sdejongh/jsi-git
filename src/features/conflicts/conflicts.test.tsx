@@ -176,7 +176,7 @@ describe("other kinds of files", () => {
   it("says what each choice does to a file deleted on one side", async () => {
     const take = vi.fn();
     override("conflict_resolve_with_side", take);
-    await show("repo-10");
+    await show("repo-11");
     await file(/offline\.md/);
     expect(
       await screen.findByText(
@@ -196,7 +196,7 @@ describe("other kinds of files", () => {
       throw mockError("Unknown", "stop here");
     });
     override("conflict_read", read);
-    await show("repo-10");
+    await show("repo-11");
     await file(/r\\xE9sum\\xE9\.txt/);
     await waitFor(() =>
       expect(read).toHaveBeenCalledWith(expect.objectContaining({ path: "docs/r\u0000e9sum\u0000e9.txt" })),
@@ -206,7 +206,7 @@ describe("other kinds of files", () => {
   it("settles both names of a renamed file at once", async () => {
     const take = vi.fn();
     override("conflict_resolve_with_side", take);
-    await show("repo-10");
+    await show("repo-11");
     await file(/distance\.ts/);
     await click("Name it geography.ts");
     await waitFor(() => expect(take).toHaveBeenCalled());
@@ -257,16 +257,22 @@ describe("the operation in progress", () => {
   it("puts files back as before a stash that conflicts", async () => {
     const restore = vi.fn();
     override("undo_restore", restore);
-    await show("repo-11");
+    await show("repo-12");
     expect(await screen.findByText("The stash conflicts with your files")).toBeInTheDocument();
     await click("Abort");
     await waitFor(() => expect(restore).toHaveBeenCalledWith(expect.objectContaining({ undoId: "stash" })));
   });
 
   it("only takes a stash back when nothing else happened since", () => {
-    const point = (operation: string) => ({ id: operation, operation });
+    const point = (operation: string, reverts: string | null = null) => ({
+      id: operation,
+      operation,
+      reverts,
+    });
     expect(findStashPoint([point("conflictResolve"), point("stashPop")])?.id).toBe("stashPop");
     expect(findStashPoint([point("commit"), point("stashPop")])).toBeNull();
+    const undone = [point("undo", "conflictResolve"), point("conflictResolve"), point("stashPop")];
+    expect(findStashPoint(undone)?.id).toBe("stashPop");
     expect(findStashPoint([])).toBeNull();
   });
 });

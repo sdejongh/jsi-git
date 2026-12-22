@@ -1,0 +1,579 @@
+//! Everything the commands work with. Does not depend on Tauri, so tests use it as it is.
+
+use std::{
+    collections::HashMap,
+    ffi::OsString,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, Weak},
+    time::{Duration, Instant, UNIX_EPOCH},
+};
+
+use git_core::{
+    Git, GitError, GitErrorKind,
+    log::{LogCursor, LogQuery},
+    refs,
+    runner::{CommandMode, CommandRecord, GitBinary},
+    sync::{self, FetchOptions, FetchedRef},
+    undo::{self, SnapshotRequest},
+};
+
+use tokio_util::sync::CancellationToken;
+
+use crate::{
+    command_log::{CommandLog, LoggedCommand},
+    error::{AppError, AppResult},
+    events::{AppEvent, EventSink},
+    ids::{OpId, RepoId, random_hex},
+    operations::{OpContext, OpRequest, Operations, Target},
+    prompt::{Audience, EditorPlan, Limits, Prompts},
+    registry::{Location, RegistryState, RepoKind},
+    secrets::{SecretStore, Vault},
+    settings::SettingsState,
+    store::Store,
+    watcher::{Layout, RepoChanged, Scope, WatchOptions, Watcher},
+};
+
+/// How often to look for repositories to fetch.
+const FETCH_TICK: Duration = Duration::from_secs(20);
+
+/// What the host provides.
+pub struct Environment {
+    pub config_dir: PathBuf,
+    /// This program, which git starts to ask questions.
+    pub program: PathBuf,
+    pub sink: Arc<dyn EventSink>,
+    pub secrets: Arc<dyn SecretStore>,
+    pub limits: Limits,
+    pub watch: WatchOptions,
+    /// More variables for git. Tests isolate it from the configuration of the user this way.
+    pub git_env: Vec<(OsString, OsString)>,
+}
+
+/// An open repository.
+struct Place {
+    /// Bound to it, without the context of an operation.
+    git: Git,
+    layout: Layout,
+}
+
+/// Where the next page of a history starts.
+struct SavedCursor {
+    token: String,
+    repo_id: RepoId,
+    query: LogQuery,
+    cursor: LogCursor,
+}
+
+pub struct AppState {
+    pub registry: RegistryState,
+    pub settings: SettingsState,
+    pub operations: Operations,
+    pub watcher: Watcher,
+    pub commands: Arc<CommandLog>,
+    pub vault: Arc<Vault>,
+    pub prompts: Prompts,
+    pub sink: Arc<dyn EventSink>,
+    /// The program, or why it cannot be used.
+    git: Mutex<Result<Arc<GitBinary>, GitError>>,
+    git_env: Vec<(OsString, OsString)>,
+    places: Mutex<HashMap<RepoId, Arc<Place>>>,
+    cursors: Mutex<Vec<SavedCursor>>,
+    /// What went wrong before the UI could listen to events.
+    pub startup_problems: Vec<AppError>,
+}
+
+impl AppState {
+    pub async fn start(environment: Environment) -> AppResult<Arc<Self>> {
+        let Environment {
+            config_dir,
+            program,
+            sink,
+            secrets,
+            limits,
+            watch,
+            git_env,
+        } = environment;
+        let (registry, registry_problem) =
+            RegistryState::load(Store::new(&config_dir, "repositories.json"));
+        let (settings, settings_problem) =
+            SettingsState::load(Store::new(&config_dir, "settings.json"));
+        let (vault, vault_problem) =
+            Vault::load(secrets, Store::new(&config_dir, "credentials.json"));
+        let vault = Arc::new(vault);
+        let git_path = settings.get().tools.git_path;
+        let git = GitBinary::discover(git_path.as_deref().map(Path::new)).await;
+        let state = Arc::new(Self {
+            registry,
+            settings,
+            operations: Operations::new(sink.clone()),
+            watcher: Watcher::new(sink.clone(), watch),
+            commands: Arc::default(),
+            prompts: Prompts::start(sink.clone(), vault.clone(), program, limits)?,
+            vault,
+            git: Mutex::new(git),
+            git_env,
+            places: Mutex::default(),
+            cursors: Mutex::default(),
+            startup_problems: [registry_problem, settings_problem, vault_problem]
+                .into_iter()
+                .flatten()
+                .collect(),
+            sink,
+        });
+        tokio::spawn(refresh_sidebar(Arc::downgrade(&state)));
+        tokio::spawn(fetch_regularly(Arc::downgrade(&state)));
+        let watching = state.clone();
+        tokio::spawn(async move {
+            // The active one first.
+            let registry = watching.registry.view();
+            for repo_id in registry.active_tab.iter().chain(&registry.open_tabs) {
+                watching.watch(repo_id).await;
+            }
+        });
+        Ok(state)
+    }
+
+    /// The git program, or why it cannot be used.
+    pub fn git_binary(&self) -> Result<Arc<GitBinary>, GitError> {
+        crate::lock(&self.git).clone()
+    }
+
+    /// Looks for git again, after it was installed or chosen in the settings.
+    pub async fn detect_git(&self) {
+        let path = self.settings.get().tools.git_path;
+        let found = GitBinary::discover(path.as_deref().map(Path::new)).await;
+        *crate::lock(&self.git) = found;
+        crate::lock(&self.places).clear();
+    }
+
+    /// A handle without the context of an operation.
+    fn plain_git(&self, directory: &Path) -> AppResult<Git> {
+        let git = Git::new(self.git_binary()?, directory);
+        let variables = self.git_env.iter();
+        Ok(variables.fold(git, |git, (key, value)| git.with_env(key, value)))
+    }
+
+    async fn place(&self, repo_id: &RepoId) -> AppResult<Arc<Place>> {
+        let saved = self.registry.get(repo_id)?;
+        let known = crate::lock(&self.places).get(repo_id).cloned();
+        if let Some(place) = known
+            && place.git.cwd() == saved.path
+            && place.layout.git_dir.is_dir()
+            && saved.path.is_dir()
+        {
+            return Ok(place);
+        }
+        let repo = git_core::repo::open(&self.plain_git(&saved.path)?).await?;
+        let location = Location::of(&repo).await?;
+        if location.path != saved.path {
+            // The folder is still there but is not a repository any more, and a parent is one.
+            return Err(GitError::new(
+                GitErrorKind::NotARepository,
+                format!("'{}' is not a repository any more", saved.path.display()),
+            )
+            .into());
+        }
+        let place = Arc::new(Place {
+            git: repo.git.at(&location.path),
+            layout: Layout {
+                worktree: (!repo.info.is_bare).then(|| location.path.clone()),
+                git_dir: location.git_dir,
+                common_dir: location.common_dir,
+            },
+        });
+        crate::lock(&self.places).insert(repo_id.clone(), place.clone());
+        Ok(place)
+    }
+
+    /// The folder of a repository, to open it in another program.
+    pub fn directory(&self, repo_id: &RepoId) -> AppResult<PathBuf> {
+        let path = self.registry.get(repo_id)?.path;
+        if !path.is_dir() {
+            return Err(GitError::new(
+                GitErrorKind::DirectoryNotFound,
+                format!("'{}' does not exist any more", path.display()),
+            )
+            .into());
+        }
+        Ok(path)
+    }
+
+    /// Opens a repository in a tab, which becomes the active one.
+    pub async fn open(&self, repo_id: &RepoId) -> AppResult<()> {
+        self.registry.open_tab(repo_id)?;
+        self.registry_changed();
+        self.watch(repo_id).await;
+        Ok(())
+    }
+
+    pub fn is_bare(&self, repo_id: &RepoId) -> AppResult<bool> {
+        Ok(self.registry.get(repo_id)?.kind == RepoKind::Bare)
+    }
+
+    /// When something was last fetched, in milliseconds since the Unix epoch.
+    pub fn last_fetch(&self, repo_id: &RepoId) -> AppResult<Option<u64>> {
+        let file = self.registry.get(repo_id)?.git_dir.join("FETCH_HEAD");
+        let time = file.metadata().and_then(|data| data.modified()).ok();
+        let time = time.and_then(|time| time.duration_since(UNIX_EPOCH).ok());
+        Ok(time.and_then(|time| u64::try_from(time.as_millis()).ok()))
+    }
+
+    /// Starts to watch a repository. It can be missing: the UI finds out by itself.
+    pub async fn watch(&self, repo_id: &RepoId) {
+        if self.watcher.is_open(repo_id) {
+            return;
+        }
+        if let Ok(place) = self.place(repo_id).await {
+            self.watcher
+                .open(repo_id.clone(), place.layout.clone(), place.git.clone());
+        }
+    }
+
+    /// Forgets what is known about a repository that was removed or moved.
+    pub fn forget(&self, repo_id: &RepoId) {
+        self.watcher.close(repo_id);
+        crate::lock(&self.places).remove(repo_id);
+    }
+
+    pub fn registry_changed(&self) {
+        let registry = self.registry.view();
+        self.sink.emit(AppEvent::RegistryChanged(registry));
+    }
+
+    /// Prepares an operation that changes nothing. Several run at the same time.
+    pub fn read<'a>(&'a self, repo_id: &'a RepoId, name: &'static str) -> Job<'a> {
+        Job::new(self, Some(repo_id), name, CommandMode::Read)
+    }
+
+    /// Prepares an operation that changes a repository. Only one runs at a time.
+    pub fn write<'a>(&'a self, repo_id: &'a RepoId, name: &'static str) -> Job<'a> {
+        Job::new(self, Some(repo_id), name, CommandMode::Write)
+    }
+
+    /// Prepares an operation without a repository, such as a clone. Its handle is bound to the
+    /// temporary directory.
+    pub fn outside(&self, name: &'static str) -> Job<'_> {
+        Job::new(self, None, name, CommandMode::Write)
+    }
+
+    /// Fetches all the remotes, without disturbing the user: no question, no error message. The
+    /// command log tells what happened.
+    pub async fn fetch_in_background(&self, repo_id: &RepoId, prune: bool) {
+        let options = FetchOptions {
+            prune: prune.then_some(true),
+            ..FetchOptions::default()
+        };
+        // Runs with the reads, although it changes refs: git allows it, and the network can be too
+        // slow to make a commit wait.
+        let job = self.read(repo_id, "fetch_in_background");
+        let _ = job
+            .op(Some(OpId::new()))
+            .in_background()
+            .undoable(before_fetch())
+            .run_undoable_if(
+                |fetched: &Vec<_>| loses_refs(fetched),
+                |git| async move {
+                    if refs::remotes(&git).await?.is_empty() {
+                        return Ok(Vec::new());
+                    }
+                    Ok(sync::fetch(&git, &options).await?)
+                },
+            )
+            .await;
+    }
+
+    /// Stops all operations and watchers. Nothing can start afterwards.
+    pub async fn shut_down(&self) {
+        self.operations.shut_down().await;
+        self.prompts.stop().await;
+        for repo in self.registry.view().repositories {
+            self.watcher.close(&repo.id);
+        }
+    }
+
+    /// Keeps the position in a history, and returns a name for it.
+    pub fn save_cursor(&self, repo_id: &RepoId, query: LogQuery, cursor: LogCursor) -> String {
+        const CAPACITY: usize = 256;
+        let token = random_hex(8);
+        let mut cursors = crate::lock(&self.cursors);
+        if cursors.len() == CAPACITY {
+            cursors.remove(0);
+        }
+        cursors.push(SavedCursor {
+            token: token.clone(),
+            repo_id: repo_id.clone(),
+            query,
+            cursor,
+        });
+        token
+    }
+
+    pub fn cursor(&self, repo_id: &RepoId, token: &str) -> AppResult<(LogQuery, LogCursor)> {
+        let cursors = crate::lock(&self.cursors);
+        let found = cursors
+            .iter()
+            .find(|saved| saved.token == token && saved.repo_id == *repo_id)
+            .map(|saved| (saved.query.clone(), saved.cursor.clone()));
+        found.ok_or_else(|| {
+            GitError::new(
+                GitErrorKind::StaleDiff,
+                "this history is too old: read it again from the start",
+            )
+            .into()
+        })
+    }
+}
+
+/// What a fetch can lose.
+pub fn before_fetch() -> SnapshotRequest {
+    SnapshotRequest::refs("fetch", ["refs/remotes/", "refs/heads/", "refs/tags/"])
+}
+
+/// Whether a fetch deserves its restore point. Otherwise, each fetch would hide the operation that
+/// the user may want to undo.
+pub fn loses_refs(fetched: &[FetchedRef]) -> bool {
+    fetched.iter().any(|fetched| {
+        let is_tracking = fetched.name.starts_with("refs/remotes/");
+        fetched.old_oid.is_some() && (fetched.new_oid.is_none() || !is_tracking)
+    })
+}
+
+/// Reports that the repositories that are not open may have changed, from time to time.
+async fn refresh_sidebar(state: Weak<AppState>) {
+    let mut waited = Duration::ZERO;
+    const STEP: Duration = Duration::from_secs(5);
+    loop {
+        tokio::time::sleep(STEP).await;
+        waited += STEP;
+        let Some(state) = state.upgrade() else { return };
+        let interval = state.settings.get().fetch.refresh_seconds;
+        if waited < Duration::from_secs(interval.into()) {
+            continue;
+        }
+        waited = Duration::ZERO;
+        for repo in state.registry.view().repositories {
+            if !repo.missing && !state.watcher.is_open(&repo.id) {
+                state.sink.emit(AppEvent::RepoChanged(RepoChanged {
+                    repo_id: repo.id,
+                    scopes: vec![Scope::Status, Scope::Refs, Scope::Operation],
+                }));
+            }
+        }
+    }
+}
+
+/// Fetches the open repositories regularly, if the settings say so.
+async fn fetch_regularly(state: Weak<AppState>) {
+    let mut last: HashMap<RepoId, Instant> = HashMap::new();
+    loop {
+        tokio::time::sleep(FETCH_TICK).await;
+        let Some(state) = state.upgrade() else { return };
+        let settings = state.settings.get().fetch;
+        if !settings.automatic {
+            continue;
+        }
+        let interval = Duration::from_secs(u64::from(settings.interval_minutes) * 60);
+        for repo_id in state.registry.view().open_tabs {
+            // Also counts the failures: a server that is down is not asked again and again.
+            let is_recent = |last: &Instant| last.elapsed() < interval;
+            if last.get(&repo_id).is_some_and(is_recent) {
+                continue;
+            }
+            last.insert(repo_id.clone(), Instant::now());
+            state.fetch_in_background(&repo_id, settings.prune).await;
+        }
+    }
+}
+
+/// An operation being prepared by a command.
+#[must_use = "nothing happens until `run`"]
+pub struct Job<'a> {
+    state: &'a AppState,
+    repo_id: Option<&'a RepoId>,
+    name: &'static str,
+    mode: CommandMode,
+    op_id: Option<OpId>,
+    editor: Option<EditorPlan>,
+    undoable: Option<SnapshotRequest>,
+    audience: Audience,
+}
+
+impl<'a> Job<'a> {
+    fn new(
+        state: &'a AppState,
+        repo_id: Option<&'a RepoId>,
+        name: &'static str,
+        mode: CommandMode,
+    ) -> Self {
+        Self {
+            state,
+            repo_id,
+            name,
+            mode,
+            op_id: None,
+            editor: None,
+            undoable: None,
+            audience: Audience::User,
+        }
+    }
+
+    /// With the id given by the UI, the operation reports its progress and can be cancelled.
+    /// Writes get an id anyway.
+    pub fn op(mut self, op_id: Option<OpId>) -> Self {
+        self.op_id = op_id;
+        self
+    }
+
+    /// Lets git open its editor, and tells what to answer.
+    pub fn editor(mut self, plan: EditorPlan) -> Self {
+        self.editor = Some(plan);
+        self
+    }
+
+    /// Takes a restore point first, and refuses to run if it cannot.
+    pub fn undoable(mut self, request: SnapshotRequest) -> Self {
+        self.undoable = Some(request);
+        self
+    }
+
+    /// Never asks anything to the user, who did not start this operation.
+    pub fn in_background(mut self) -> Self {
+        self.audience = Audience::Nobody;
+        self
+    }
+
+    /// Runs the operation when its turn comes. The handle it receives carries the cancellation,
+    /// the progress, the log, and the way to ask questions.
+    pub async fn run<T, F>(self, operation: impl FnOnce(Git) -> F + Send) -> AppResult<T>
+    where
+        T: Send,
+        F: Future<Output = git_core::Result<T>> + Send,
+    {
+        self.try_run(|git| {
+            let operation = operation(git);
+            async move { Ok(operation.await?) }
+        })
+        .await
+    }
+
+    /// Like [`run`](Self::run), for an operation that can also fail outside git.
+    pub async fn try_run<T, F>(self, operation: impl FnOnce(Git) -> F + Send) -> AppResult<T>
+    where
+        T: Send,
+        F: Future<Output = AppResult<T>> + Send,
+    {
+        self.run_undoable_if(|_| true, operation).await
+    }
+
+    /// Like [`try_run`](Self::try_run), but forgets the restore point if the result shows that
+    /// nothing was lost. A failure always keeps it.
+    pub async fn run_undoable_if<T, F>(
+        self,
+        is_needed: impl FnOnce(&T) -> bool + Send,
+        operation: impl FnOnce(Git) -> F + Send,
+    ) -> AppResult<T>
+    where
+        T: Send,
+        F: Future<Output = AppResult<T>> + Send,
+    {
+        let Self {
+            state,
+            repo_id,
+            name,
+            mode,
+            op_id,
+            editor,
+            undoable,
+            audience,
+        } = self;
+        let (git, target) = match repo_id {
+            Some(repo_id) => {
+                let place = state.place(repo_id).await?;
+                let target = Target {
+                    repo_id: repo_id.clone(),
+                    git_dir: place.layout.git_dir.clone(),
+                    common_dir: place.layout.common_dir.clone(),
+                };
+                (place.git.clone(), Some(target))
+            }
+            None => (state.plain_git(&std::env::temp_dir())?, None),
+        };
+        let op_id = match mode {
+            CommandMode::Read => op_id,
+            CommandMode::Write => Some(op_id.unwrap_or_default()),
+        };
+        let request = OpRequest {
+            target,
+            op_id: op_id.clone(),
+            name,
+            mode,
+        };
+        let result = state
+            .operations
+            .run(request, |context: OpContext| async move {
+                let session =
+                    state
+                        .prompts
+                        .session(repo_id.cloned(), op_id.clone(), editor, audience);
+                let observer =
+                    |is_internal| state.observer(repo_id.cloned(), op_id.clone(), is_internal);
+                let git = git
+                    .with_cancel(context.cancel.clone())
+                    .with_observer(observer(false));
+                let git = match context.progress_sink() {
+                    Some(sink) => git.with_progress(sink),
+                    None => git,
+                };
+                let variables = session.env().into_iter();
+                let git = variables.fold(git, |git, (key, value)| git.with_env(key, value));
+                let internal = git.with_observer(observer(true));
+                let restore_point = match undoable {
+                    Some(request) => match undo::snapshot(&internal, request).await {
+                        Ok(id) => Some(id),
+                        Err(error) => return Err(error.into()),
+                    },
+                    None => None,
+                };
+                let result = operation(git.clone()).await;
+                if let Some(id) = restore_point {
+                    // Also after a failure or a cancellation, which can leave changes. If this
+                    // fails, the restore point stays, marked as unfinished.
+                    let internal = internal.with_cancel(CancellationToken::new());
+                    let _ = match result.as_ref().is_ok_and(|value| !is_needed(value)) {
+                        true => undo::discard(&internal, &id).await,
+                        false => undo::finish(&internal, &id).await.map(|_| ()),
+                    };
+                }
+                session.finish(result).await
+            })
+            .await;
+        if mode == CommandMode::Write
+            && let Some(repo_id) = repo_id
+        {
+            // Also after a failure, which can leave a conflict.
+            state.watcher.changed(repo_id, &Scope::ALL);
+        }
+        result
+    }
+}
+
+impl AppState {
+    fn observer(
+        &self,
+        repo_id: Option<RepoId>,
+        op_id: Option<OpId>,
+        is_internal: bool,
+    ) -> git_core::runner::Observer {
+        let log = self.commands.clone();
+        let sink = self.sink.clone();
+        Arc::new(move |record: &CommandRecord| {
+            let command = log.record(LoggedCommand {
+                repo_id: repo_id.clone(),
+                op_id: op_id.clone(),
+                is_internal,
+                record: record.clone(),
+            });
+            sink.emit(AppEvent::GitCommand(command));
+        })
+    }
+}

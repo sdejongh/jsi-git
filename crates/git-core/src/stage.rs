@@ -171,61 +171,15 @@ enum Action {
 }
 
 async fn apply(git: &Git, change: &PartialChange, action: Action) -> Result<()> {
-    let unsupported = |why: &str| {
-        Err(GitError::new(
-            GitErrorKind::Unsupported,
-            format!("cannot select lines of '{}': {why}", change.path.display()),
-        ))
-    };
-    if change.options.whitespace != WhitespaceMode::Show {
-        return unsupported("whitespace changes are hidden");
-    }
     let target = match action {
         Action::Stage | Action::Discard => DiffTarget::Unstaged,
         Action::Unstage => DiffTarget::Staged,
     };
-    let raw = RawDiff::read(
-        git,
-        &target,
-        &change.path,
-        change.original_path.as_ref(),
-        &change.options,
-    )
-    .await?;
-    if raw.fingerprint() != change.fingerprint {
-        return Err(GitError::new(
-            GitErrorKind::StaleDiff,
-            format!("'{}' changed since it was displayed", change.path.display()),
-        ));
+    let selected = SelectedLines::read(git, &target, change, action != Action::Stage).await?;
+    if action != Action::Unstage && selected.is_rename {
+        return Err(unsupported(change, "it was renamed"));
     }
-    if raw.is_truncated {
-        return unsupported("the difference is too large");
-    }
-    let patches = raw.patches(&change.path)?;
-    if !can_select_lines(&patches) {
-        return unsupported("its content is not plain text");
-    }
-    let file = &patches[0];
-    if action != Action::Unstage && file.is_rename {
-        return unsupported("it was renamed");
-    }
-
-    let selection = Selection::new(file, &change.hunks)?;
-    // Undoing a change is applying the opposite one, so from here there is only one direction:
-    // from what is in the index or the worktree now, to what will be.
-    let (exists_before, exists_after, mode) = match action {
-        Action::Stage => (
-            file.old_path.is_some(),
-            file.new_path.is_some(),
-            file.new_mode,
-        ),
-        Action::Unstage | Action::Discard => (
-            file.new_path.is_some(),
-            file.old_path.is_some(),
-            file.old_mode,
-        ),
-    };
-    if selection.is_everything && !(exists_before && exists_after) {
+    if selected.is_everything && selected.creates_or_deletes {
         // The file itself appears or disappears, rather than its lines.
         let paths = std::slice::from_ref(&change.path);
         return match action {
@@ -234,28 +188,96 @@ async fn apply(git: &Git, change: &PartialChange, action: Action) -> Result<()> 
             Action::Discard => discard_paths(git, paths).await,
         };
     }
+    selected.apply(git, action != Action::Discard).await
+}
 
-    let created_mode = if exists_before {
-        None
-    } else {
-        Some(mode.unwrap_or("100644"))
-    };
-    let patch = build_patch(
-        &change.path,
-        file,
-        &selection,
-        action != Action::Stage,
-        created_mode,
-    );
-    git.write("apply")
-        .arg_if(action != Action::Discard, "--cached")
-        .args(["--whitespace=nowarn", "--no-ignore-whitespace"])
-        .arg_if(change.options.context_lines == 0, "--unidiff-zero")
-        .arg("-")
-        .stdin(patch)
-        .run()
+fn unsupported(change: &PartialChange, why: &str) -> GitError {
+    GitError::new(
+        GitErrorKind::Unsupported,
+        format!("cannot select lines of '{}': {why}", change.path.display()),
+    )
+}
+
+/// A selection checked against the current difference, as a patch.
+pub(crate) struct SelectedLines {
+    /// Whether all the changed lines of the file are selected.
+    pub is_everything: bool,
+    /// Whether the file exists on one side only.
+    pub creates_or_deletes: bool,
+    pub is_rename: bool,
+    patch: Vec<u8>,
+    has_context: bool,
+}
+
+impl SelectedLines {
+    /// The patch makes the selected changes of `target`, or undoes them if `reverse`.
+    pub async fn read(
+        git: &Git,
+        target: &DiffTarget,
+        change: &PartialChange,
+        reverse: bool,
+    ) -> Result<Self> {
+        if change.options.whitespace != WhitespaceMode::Show {
+            return Err(unsupported(change, "whitespace changes are hidden"));
+        }
+        let raw = RawDiff::read(
+            git,
+            target,
+            &change.path,
+            change.original_path.as_ref(),
+            &change.options,
+        )
         .await?;
-    Ok(())
+        if raw.fingerprint() != change.fingerprint {
+            return Err(GitError::new(
+                GitErrorKind::StaleDiff,
+                format!("'{}' changed since it was displayed", change.path.display()),
+            ));
+        }
+        if raw.is_truncated {
+            return Err(unsupported(change, "the difference is too large"));
+        }
+        let patches = raw.patches(&change.path)?;
+        if !can_select_lines(&patches) {
+            return Err(unsupported(change, "its content is not plain text"));
+        }
+        let file = &patches[0];
+        let selection = Selection::new(file, &change.hunks)?;
+
+        // Undoing a change is applying the opposite one, so from here there is only one direction:
+        // from what is there now, to what will be.
+        let (old, new) = (
+            (file.old_path.is_some(), file.old_mode),
+            (file.new_path.is_some(), file.new_mode),
+        );
+        let ((exists_before, _), (exists_after, mode)) =
+            if reverse { (new, old) } else { (old, new) };
+        let created_mode = if exists_before {
+            None
+        } else {
+            Some(mode.unwrap_or("100644"))
+        };
+        Ok(Self {
+            is_everything: selection.is_everything,
+            creates_or_deletes: !(exists_before && exists_after),
+            is_rename: file.is_rename,
+            patch: build_patch(&change.path, file, &selection, reverse, created_mode),
+            has_context: change.options.context_lines > 0,
+        })
+    }
+
+    /// Applies the patch to the index, or to the worktree.
+    pub async fn apply(self, git: &Git, to_index: bool) -> Result<()> {
+        git.write("apply")
+            .arg_if(to_index, "--cached")
+            .args(["--whitespace=nowarn", "--no-ignore-whitespace"])
+            .arg_if(!self.has_context, "--unidiff-zero")
+            .arg("-")
+            .stdin(self.patch)
+            .run()
+            .await?;
+        Ok(())
+    }
 }
 
 /// Selected lines, as (hunk, line) indices.

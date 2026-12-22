@@ -35,7 +35,7 @@ const states = new WeakMap<MockRepo, State>();
 
 const fixtures: Record<string, () => Fixture[]> = {
   "harbor-web": billing,
-  atlas: everyKind,
+  wayfinder: everyKind,
   lume: shaders,
   "field-notes": stashed,
 };
@@ -186,22 +186,17 @@ function rebaseStateOf(repoId: RepoId): RebaseState | null {
   const messages = ["perf: compute waves on the GPU", "feat: sunrise colours"];
   const commits = rows.map((row, i): RebaseCommit => {
     const subject = i === 2 ? messages[0] : i === 5 ? messages[1] : undefined;
-    const person = { ...row.author, time: Date.parse(row.authoredAt) / 1000, utcOffset: 60 };
-    const text = subject ?? row.subject;
-    const { sha: oid, parents } = row;
-    return {
-      commit: { oid, parents, author: person, committer: person, subject: text, refs: [] },
-      message: text,
-    };
+    const message = subject ?? row.subject;
+    return { commit: { ...row, subject: message, refs: [] }, message };
   });
-  const steps = rows.map((row) => ({ type: "pick" as const, commit: row.sha }));
+  const steps = rows.map((row) => ({ type: "pick" as const, commit: row.oid }));
   return {
     branch: operation.target,
     onto: shaOf(repo, operation.source),
     originalHead: headSha,
     reason: "conflicts",
     conflicts: [...stateOf(repoId).open.keys()],
-    commit: rows[step - 1]?.sha ?? null,
+    commit: rows[step - 1]?.oid ?? null,
     message: commits[step - 1]?.message ?? null,
     done: steps.slice(0, step),
     todo: steps.slice(step),
@@ -464,10 +459,15 @@ export const mockHandlers: MockHandlers = {
     const entries = undo.map(({ id }) => ({
       id,
       operation: id.startsWith("conflict") ? "conflictResolve" : "other",
+      reverts: null,
     }));
     if (stateOf(repoId).isStashApplied) {
       const index = entries.findIndex((item) => item.operation === "other");
-      entries.splice(index === -1 ? entries.length : index, 0, { id: "stash", operation: "stashApply" });
+      entries.splice(index === -1 ? entries.length : index, 0, {
+        id: "stash",
+        operation: "stashApply",
+        reverts: null,
+      });
     }
     return { undo: undo[0] ?? null, redo: redo[0] ?? null, entries };
   },

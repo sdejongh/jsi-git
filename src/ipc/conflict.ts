@@ -12,6 +12,8 @@ import type { RebaseState } from "@/bindings/RebaseState";
 import type { RegionChoice } from "@/bindings/RegionChoice";
 import type { RepoPath } from "@/bindings/RepoPath";
 import type { RerereStatus } from "@/bindings/RerereStatus";
+import type { UndoEntry } from "@/bindings/UndoEntry";
+import type { UndoOutcome } from "@/bindings/UndoOutcome";
 import { call } from "./client";
 import { GitError } from "./errors";
 import { useRepoQuery } from "./queries";
@@ -110,16 +112,12 @@ export const quitInProgress = (repoId: RepoId, domain: OperationDomain, opId: st
   call<void>(`${domain}_quit`, { repoId, opId });
 
 /** The part of a restore point that is used here. */
-export interface RestorePoint {
-  id: string;
-  /** Such as `stashApply`. */
-  operation: string;
-}
+export type RestorePoint = Pick<UndoEntry, "id" | "operation" | "reverts">;
 /** Newest first. */
 export const listRestorePoints = async (repoId: RepoId) =>
-  (await call<{ entries?: RestorePoint[] }>("undo_state", { repoId })).entries ?? [];
+  (await call<{ entries: RestorePoint[] }>("undo_state", { repoId })).entries;
 export const restorePoint = (repoId: RepoId, undoId: string, opId: string) =>
-  call<unknown>("undo_restore", { repoId, undoId, force: true, opId });
+  call<UndoOutcome>("undo_restore", { repoId, undoId, force: true, opId });
 
 /* ------------------------------------------------------------------ queries */
 

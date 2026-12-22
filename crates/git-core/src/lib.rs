@@ -38,6 +38,7 @@ pub mod remote;
 pub mod replace;
 pub mod repo;
 pub mod reset;
+pub mod rewrite;
 pub mod runner;
 pub mod search;
 pub mod sparse;
@@ -52,6 +53,7 @@ pub mod tag;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod text;
+pub mod undo;
 pub mod validate;
 pub mod worktree;
 
