@@ -6,6 +6,7 @@ export { CommandPreview, CommandText, formatCommand, quoteArgument } from "./Com
 export { type ConfirmDestructiveOptions, confirmDestructive } from "./ConfirmDialog";
 export { cn } from "./cn";
 export { Dialog, type DialogProps, Drawer, type DrawerProps } from "./Dialog";
+export { DirectoryField, type DirectoryFieldProps, isAbsolutePath, joinPath } from "./DirectoryField";
 export { Disclosure, type DisclosureProps } from "./Disclosure";
 export { Explain, type ExplainProps } from "./Explain";
 export {
@@ -21,14 +22,17 @@ export { Field, type FieldProps, useFieldProps } from "./Field";
 export { Input, type InputProps, SearchInput, Textarea } from "./Input";
 export { Kbd } from "./Kbd";
 export { ContextMenu, Menu, type MenuProps } from "./Menu";
+export { Output } from "./Output";
 export { openDialog, useDialogHandle } from "./overlays";
 export { PanelHeader } from "./PanelHeader";
 export { Pane, PaneGroup, PaneSeparator } from "./Panes";
 export { displayPath } from "./path";
 export { RadioList, type RadioListProps, type RadioOption } from "./RadioList";
 export { Select, type SelectOption } from "./Select";
+export { SplitView, type SplitViewProps } from "./SplitView";
 export { type TabItem, Tabs } from "./Tabs";
 export { FilePath, formatRelative, RelativeTime, Sha } from "./Text";
+export { TextFileEditor, type TextFileEditorProps } from "./TextFileEditor";
 export { retireUndo, type ToastOptions, toast } from "./Toast";
 export { Checkbox, Segmented, type SegmentedOption, Switch } from "./Toggle";
 export { Tooltip } from "./Tooltip";

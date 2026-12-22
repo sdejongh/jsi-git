@@ -88,6 +88,43 @@ async fn cleanups_keep_restore_points() {
 }
 
 #[tokio::test]
+async fn a_cleanup_can_keep_all_that_is_recoverable() {
+    let sandbox = Sandbox::new();
+    for (key, value) in [
+        ("gc.pruneExpire", "now"),
+        ("gc.reflogExpire", "now"),
+        ("gc.reflogExpireUnreachable", "now"),
+        ("gc.refs/heads/*.reflogExpireUnreachable", "now"),
+    ] {
+        sandbox.set_global_config(key, value);
+    }
+    let repo = sandbox.repo("repo");
+    let git = repo.git().await;
+    repo.commit_file("a", "1", "one");
+    let (_, garbage) = with_snapshot_and_garbage(&repo);
+    let lost = repo.commit_file("b", "2", "left behind");
+    repo.run(&["reset", "--quiet", "--hard", "HEAD~1"]);
+    let reflog = repo.run(&["reflog"]);
+
+    let options = GcOptions {
+        prune: Some("never".into()),
+        keep_reflogs: true,
+        ..GcOptions::default()
+    };
+    assert!(options.keeps_everything());
+    gc(&git, &options).await.unwrap();
+    assert_eq!(count_objects(&git).await.unwrap().loose, 0);
+    assert!(exists(&repo, &lost) && exists(&repo, &garbage));
+    assert_eq!(repo.run(&["reflog"]), reflog);
+
+    // What git does on its own.
+    let options = GcOptions::default();
+    assert!(!options.keeps_everything());
+    gc(&git, &options).await.unwrap();
+    assert!(!exists(&repo, &lost) && !exists(&repo, &garbage));
+}
+
+#[tokio::test]
 async fn statistics_and_indexes() {
     let sandbox = Sandbox::new();
     sandbox.set_global_config("log.showRoot", "false");

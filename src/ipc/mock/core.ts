@@ -197,6 +197,11 @@ export async function playProgress(
   }
 }
 
+/** Runs until the user stops it, like a server. */
+export async function untilCancelled(opId: string): Promise<void> {
+  while (!cancelled.delete(opId)) await new Promise((resolve) => setTimeout(resolve, 50));
+}
+
 export function cancelMock(opId: string): void {
   cancelled.add(opId);
 }

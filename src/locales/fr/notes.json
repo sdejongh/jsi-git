@@ -1,0 +1,103 @@
+{
+  "title": "Notes",
+  "command": "Ouvrir les notes",
+  "menu": "Écrire une note…",
+  "purpose": "Une note ajoute un texte à un commit sans le modifier, même s’il est déjà partagé : le résultat d’un test, une référence, une remarque.",
+  "how": "Vous pouvez aussi faire un clic droit sur un commit de l’historique et choisir « Écrire une note ».",
+  "none": "Aucune note",
+  "notes": "Notes",
+  "note": "Note",
+  "hasNote": "A une note",
+  "choose": "Choisissez une note",
+  "notSent": "Les notes restent sur cet ordinateur : un push ne les envoie pas, sauf si un dépôt distant est réglé pour cela.",
+  "emptyList": "Cette liste est vide",
+  "current": "Le commit actuel",
+  "addToCurrent": "Note sur le commit actuel",
+  "write": "Note sur un commit",
+  "explain": "Le commit lui-même ne change pas. Sa note est affichée sous son message.",
+  "text": "Texte",
+  "paragraph": "Nouveau paragraphe",
+  "empty": "Écrivez quelque chose",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "change": "Modifier",
+  "edit": "Modifier la note",
+  "remove": "Supprimer la note",
+  "more": "Autres actions",
+  "addParagraph": "Ajouter un paragraphe",
+  "openCommit": "Voir le commit",
+  "notCommit": "N’est pas un commit, ou n’existe plus",
+  "changing": "Modification des notes",
+  "added": "Note ajoutée",
+  "saved": "Note enregistrée",
+  "removed": "Note supprimée",
+  "copied": "Note copiée",
+  "pruned": "Notes des commits disparus supprimées",
+  "prune": "Supprimer les notes des commits disparus",
+  "list": {
+    "label": "Liste de notes",
+    "other": "La mettre dans une autre liste",
+    "help": "Des listes séparées évitent par exemple de mélanger les revues et les tests.",
+    "new": "Nouvelle liste…",
+    "name": "Nom de la liste",
+    "nameHelp": "Par exemple revue.",
+    "wrong": "Saisissez un nom sans espaces ni caractères spéciaux"
+  },
+  "copy": {
+    "open": "Copier vers un autre commit…",
+    "title": "Copier la note vers un autre commit",
+    "target": "Commit",
+    "targetHelp": "Une branche, un tag ou l’id d’un commit.",
+    "taken": "Ce commit a déjà une note",
+    "replace": "Remplacer sa note",
+    "submit": "Copier"
+  },
+  "merge": {
+    "open": "Fusionner une autre liste…",
+    "title": "Fusionner dans « {{name}} »",
+    "help": "Ajoute les notes d’une autre liste, par exemple reçue d’un collègue.",
+    "source": "Prendre les notes de",
+    "strategy": "Quand les deux ont une note sur le même commit",
+    "submit": "Fusionner",
+    "running": "Fusion de notes",
+    "done": "Notes fusionnées",
+    "manual": {
+      "label": "Me laisser décider",
+      "help": "Vous choisissez le texte de chacune."
+    },
+    "union": {
+      "label": "Garder les deux textes",
+      "help": "L’un après l’autre."
+    },
+    "ours": {
+      "label": "Garder les miennes",
+      "help": "L’autre texte est ignoré."
+    },
+    "theirs": {
+      "label": "Prendre les autres",
+      "help": "Mon texte est remplacé."
+    },
+    "catSortUniq": {
+      "label": "Garder toutes les lignes, triées",
+      "help": "Sans répéter les mêmes. Pour des notes qui sont des listes."
+    },
+    "toDecide_one": "{{count}} note attend votre décision",
+    "toDecide_many": "{{count}} notes attendent votre décision",
+    "toDecide_other": "{{count}} notes attendent votre décision",
+    "left_one": "{{count}} note à décider",
+    "left_many": "{{count}} notes à décider",
+    "left_other": "{{count}} notes à décider",
+    "leftHelp": "Modifiez chaque texte comme vous voulez le garder, sans les lignes de marques.",
+    "ready": "Toutes les notes sont décidées",
+    "list": "Notes modifiées des deux côtés",
+    "undecided": "À décider",
+    "decided": "Décidée",
+    "keep": "Garder ce texte",
+    "finish": "Terminer la fusion",
+    "abort": "Abandonner la fusion",
+    "abortTitle": "Abandonner cette fusion de notes ?",
+    "abortHelp": "Vos notes redeviennent ce qu’elles étaient. Les textes décidés ici sont perdus.",
+    "abortList": "Décisions qui seront perdues",
+    "aborted": "Fusion de notes abandonnée"
+  }
+}

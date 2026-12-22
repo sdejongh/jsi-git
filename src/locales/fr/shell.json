@@ -320,6 +320,8 @@
       "notesPrune": "Nettoyage des notes",
       "notesRemove": "Suppression de la note",
       "notesSet": "Modification de la note",
+      "p4Rebase": "Rebase sur Perforce",
+      "p4Submit": "Envoi vers Perforce",
       "patchApply": "Application d’un patch",
       "pickAbort": "Abandon du cherry-pick ou du revert",
       "pickContinue": "Suite du cherry-pick ou du revert",

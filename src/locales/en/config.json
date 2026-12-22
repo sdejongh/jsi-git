@@ -1,0 +1,356 @@
+{
+  "title": "Git settings",
+  "description": "How git behaves: who you are, how you receive changes, and everything written in its settings files.",
+  "commands": {
+    "everyday": "Open the settings of git",
+    "profiles": "Choose the identity of this repository",
+    "aliases": "Edit the command aliases",
+    "all": "Edit all the settings of git",
+    "mailmap": "Edit the mailmap (names of authors)"
+  },
+  "tabs": {
+    "label": "Git settings",
+    "everyday": "Everyday",
+    "profiles": "Identities",
+    "aliases": "Aliases",
+    "attributes": "File rules",
+    "mailmap": "Authors",
+    "all": "All settings"
+  },
+  "panel": {
+    "title": "Identity and git",
+    "help": "These choices apply to all your repositories, in this application and in a terminal. A repository can have its own: open it, then Tools, Git settings.",
+    "noGit": "Git was not found: its settings cannot be read"
+  },
+  "scope": {
+    "label": "Applies to",
+    "local": "This repository",
+    "localNamed": "Only {{name}}",
+    "global": "All my repositories",
+    "localHelp": "Written in this repository only. It is not shared with others.",
+    "globalHelp": "Used everywhere, except in a repository that has its own choice.",
+    "name": {
+      "system": "This computer",
+      "global": "All my repositories",
+      "local": "This repository",
+      "worktree": "This worktree"
+    },
+    "short": {
+      "system": "computer",
+      "global": "user",
+      "local": "repository",
+      "worktree": "worktree"
+    }
+  },
+  "group": {
+    "identity": {
+      "title": "Who you are",
+      "help": "Written in each commit you make. Everyone who receives your commits sees it."
+    },
+    "signing": {
+      "title": "Signing",
+      "help": "Proves that commits come from you, with a key that you alone have."
+    },
+    "sync": {
+      "title": "Receiving and sending",
+      "help": "What pull, fetch and push do when nothing else is asked."
+    },
+    "files": {
+      "title": "Files",
+      "help": "Line endings, and the files that are never yours to commit."
+    },
+    "conflicts": {
+      "title": "Conflicts",
+      "help": "When two changes touch the same lines."
+    },
+    "start": {
+      "title": "New repositories",
+      "help": "Read when a repository is created."
+    }
+  },
+  "everyday": {
+    "user_name": {
+      "label": "Your name",
+      "help": "As others should read it."
+    },
+    "user_email": {
+      "label": "Your e-mail address",
+      "help": "Hosting platforms use it to recognise you."
+    },
+    "commit_gpgSign": {
+      "label": "Sign every commit",
+      "help": "Needs a key, below."
+    },
+    "gpg_format": {
+      "label": "Kind of key",
+      "help": "SSH is the simplest: the key you connect with can also sign.",
+      "openpgp": "GPG",
+      "ssh": "SSH",
+      "x509": "X.509 certificate"
+    },
+    "user_signingKey": {
+      "label": "Signing key",
+      "help": "The id of a GPG key, or the path of a public SSH key. Never the private key."
+    },
+    "tag_gpgSign": {
+      "label": "Sign every tag",
+      "help": "Tags with a message are signed as commits are."
+    },
+    "pull_rebase": {
+      "label": "When you and others both have new commits",
+      "help": "What pull does with yours.",
+      "false": "Merge the two",
+      "true": "Put mine after theirs (rebase)",
+      "merges": "Rebase, and keep my merges"
+    },
+    "rebase_autoStash": {
+      "label": "Put changes aside during a rebase",
+      "help": "Uncommitted changes are stashed before, and brought back after."
+    },
+    "fetch_prune": {
+      "label": "Forget deleted remote branches",
+      "help": "Fetch removes the branches that no longer exist on the server. Yours are not touched."
+    },
+    "push_autoSetupRemote": {
+      "label": "Link new branches when pushing",
+      "help": "The first push of a branch creates it on the server and follows it."
+    },
+    "push_followTags": {
+      "label": "Push tags with their commits",
+      "help": "Only tags with a message."
+    },
+    "core_autocrlf": {
+      "label": "Line endings",
+      "help": "Windows and Linux do not end lines the same way. The file rules of the project, when there are some, come first.",
+      "input": "Always store Linux endings",
+      "true": "Windows endings here, Linux in commits",
+      "false": "Leave files as they are"
+    },
+    "core_excludesFile": {
+      "label": "Your own ignore file",
+      "help": "A list of files to ignore everywhere, such as those of your editor."
+    },
+    "merge_conflictStyle": {
+      "label": "What a conflict shows",
+      "help": "In the files, between the conflict marks.",
+      "merge": "Both sides",
+      "diff3": "Both sides and the original",
+      "zdiff3": "Same, without the lines in common"
+    },
+    "rerere_enabled": {
+      "label": "Remember how conflicts were solved",
+      "help": "The same conflict is then solved by itself the next time."
+    },
+    "init_defaultBranch": {
+      "label": "Name of the first branch",
+      "help": "Most platforms call it main."
+    }
+  },
+  "yes": "Yes",
+  "no": "No",
+  "notSet": "Not set",
+  "byDefault": "{{value}} (default)",
+  "inherited": {
+    "system": "{{value}} (this computer)",
+    "global": "{{value}} (all my repositories)",
+    "local": "{{value}} (this repository)",
+    "worktree": "{{value}} (this worktree)"
+  },
+  "hidden": {
+    "system": "This computer uses “{{value}}” instead.",
+    "global": "Your user settings use “{{value}}” instead.",
+    "local": "This repository uses “{{value}}” instead.",
+    "worktree": "This worktree uses “{{value}}” instead."
+  },
+  "wrongEmail": "Type an address, such as robin@example.org",
+  "required": "Fill this in",
+  "reset": "{{name}}: go back to “{{value}}”",
+  "save": "Save",
+  "saveNamed": "Save: {{name}}",
+  "cancel": "Cancel",
+  "close": "Close",
+  "remove": "Remove",
+  "replace": "Replace",
+  "saving": "Saving the settings of git",
+  "saved": "Saved: {{name}}",
+  "removed": "Removed: {{name}}",
+  "undoing": "Going back to the previous settings",
+  "undone": "The previous settings are back",
+  "confirm": {
+    "help": "The application cannot bring this back: write down what you need first.",
+    "list": "What will be lost",
+    "remove": "Remove {{name}}?",
+    "replace": "Replace {{name}}?"
+  },
+  "program": {
+    "title": "Git will run this as a program",
+    "help": "Only save it if you know where it comes from."
+  },
+  "profiles": {
+    "title": "Your identities",
+    "help": "Keep one for work and one for the rest, and choose for each repository.",
+    "none": "Several identities?",
+    "noneHelp": "Keep a work address and a personal one here, then give each repository the right one in a click.",
+    "add": "Add an identity",
+    "new": "New identity",
+    "edit": "Change an identity",
+    "label": "Name in this list",
+    "labelHelp": "Only for you, such as “Work”.",
+    "current": "The author of commits in {{name}} is",
+    "noName": "No name",
+    "noEmail": "no address",
+    "fromHere": "This repository has its own identity.",
+    "signedHere": "Your usual identity, with a signature of its own for this repository.",
+    "fromUser": "The one you use in all your repositories.",
+    "fromNowhere": "Git needs a name and an address before the first commit.",
+    "useUser": "Use my usual identity",
+    "backToUser": "{{name}} uses your usual identity again",
+    "keep": "Keep it in my list",
+    "used": "Used here",
+    "signs": "Signs commits",
+    "use": "Use here",
+    "useNamed": "Use “{{name}}” in this repository",
+    "editNamed": "Change “{{name}}”",
+    "deleteNamed": "Remove “{{name}}” from the list",
+    "deleted": "“{{name}}” removed from the list",
+    "applied": "{{name}} now uses the identity “{{label}}”"
+  },
+  "aliases": {
+    "none": "No aliases yet",
+    "help": "An alias is a short name for a long command: with “lg”, you type git lg in a terminal instead of the whole command.",
+    "add": "Add an alias",
+    "edit": "Change the alias “{{name}}”",
+    "remove": "Remove the alias “{{name}}”",
+    "shell": "Runs a program",
+    "name": "Short name",
+    "nameHelp": "Letters, digits and hyphens. The name of an existing git command would have no effect.",
+    "wrongName": "Start with a letter, then letters, digits and hyphens",
+    "command": "Command",
+    "commandHelp": "What follows “git”. Start with ! to run any other program."
+  },
+  "attributes": {
+    "help": "Each line names some files and says how git treats them. The last line that matches wins.",
+    "where": "Rules to edit",
+    "worktree": "Project",
+    "info": "Only here",
+    "global": "All my repositories",
+    "worktreeHelp": ".gitattributes: committed with the project, for everyone.",
+    "infoHelp": "Kept inside this repository on this computer, never shared.",
+    "globalHelp": "Your own rules, on this computer.",
+    "directory": "Folder (the top one if empty)",
+    "editor": "File rules",
+    "saved": "File rules saved",
+    "confirm": "Replace this file of rules?",
+    "confirmHelp": "It is outside the project: Undo cannot bring the previous text back.",
+    "lost": "Lines that disappear",
+    "addRule": "Add a rule",
+    "insert": "Add the line",
+    "pattern": "Files",
+    "patternHelp": "A name, *.png for an extension, docs/** for a folder.",
+    "wrongPattern": "Type which files, without “!” at the start",
+    "rule": "What git should do",
+    "rules": {
+      "text": "Detect text files and store Linux endings",
+      "lf": "Always use Linux line endings",
+      "crlf": "Always use Windows line endings",
+      "binary": "Binary: never compare nor merge",
+      "noDiff": "Do not show differences",
+      "ours": "In a conflict, use the merge program named “ours”",
+      "union": "In a conflict, keep the lines of both sides",
+      "noExport": "Leave out of archives",
+      "generated": "Generated: hidden in reviews by some platforms"
+    }
+  },
+  "mailmap": {
+    "where": ".mailmap: committed with the project. Commits do not change, only the names shown for them.",
+    "help": "When someone has used several names or addresses, this file says that they are the same person.",
+    "editor": "Authors who are the same person",
+    "saved": "List of authors saved",
+    "add": "Add a person",
+    "addHelp": "Commits made with the old address are then shown with the right name and address.",
+    "oldEmail": "Address in the commits",
+    "oldName": "Name in the commits",
+    "email": "Right address",
+    "name": "Right name",
+    "check": "Check a person",
+    "checkSaved": "The changes you have not saved are not taken into account.",
+    "search": "Check",
+    "contact": "Name and address",
+    "contactHelp": "As in a commit: Name <address>.",
+    "same": "Shown as it is:",
+    "known": "Shown as:"
+  },
+  "all": {
+    "search": "Search a setting or a value",
+    "filter": "Show",
+    "filters": {
+      "all": "Everything",
+      "local": "This repository",
+      "global": "All my repositories",
+      "system": "This computer",
+      "worktree": "This worktree",
+      "includes": "Included files"
+    },
+    "list": "Settings of git",
+    "noMatch": "No setting matches",
+    "choose": "Choose a setting",
+    "guidance": "You will see each of its values, and the file that has it. The everyday settings are explained in the first tab.",
+    "more": "Other actions",
+    "addValue": "Add a value",
+    "values_one": "Value",
+    "values_other": "{{count}} values",
+    "order": "In the order git reads them. Most settings use the last one; a few, such as addresses, use them all.",
+    "last": "Read last",
+    "masked": "Has a secret, hidden",
+    "program": "Runs a program",
+    "edit": "Change “{{value}}”",
+    "remove": "Remove “{{value}}”"
+  },
+  "add": {
+    "open": "Add",
+    "title": "Add a setting",
+    "submit": "Add",
+    "key": "Name",
+    "keyHelp": "As in the documentation of git, such as core.editor.",
+    "value": "Value",
+    "keepOthers_one": "Keep the value it already has",
+    "keepOthers_other": "Keep the {{count}} values it already has",
+    "keepOthersHelp": "Untick to put this one in their place.",
+    "wrong": {
+      "section": "Start with a section and a dot, such as core.",
+      "name": "After the last dot: a letter, then letters, digits and hyphens"
+    }
+  },
+  "edit": {
+    "title": "Change {{name}}",
+    "masked": "The present value has a secret, so it is not shown. What you type replaces it."
+  },
+  "include": {
+    "title": "Include another file",
+    "help": "Git also reads the settings written in this file.",
+    "submit": "Include",
+    "done": "The file is included",
+    "file": "Settings file",
+    "when": "When to read it",
+    "always": "Always",
+    "alwaysHelp": "For every repository this applies to.",
+    "gitdir": "In some folders",
+    "gitdirHelp": "Such as another identity for everything in ~/work.",
+    "gitdirPattern": "Folder",
+    "onbranch": "On some branches",
+    "onbranchHelp": "While the current branch matches.",
+    "onbranchPattern": "Branch"
+  },
+  "section": {
+    "rename": "Rename",
+    "renameTitle": "Rename the section {{name}}",
+    "renameNamed": "Rename the section {{name}}…",
+    "name": "New name",
+    "nameHelp": "All the settings of the section in this file follow.",
+    "renamed": "The section is now {{name}}",
+    "remove": "Remove the section",
+    "removeNamed": "Remove the section {{name}}…",
+    "removed": "Section {{name}} removed",
+    "confirm": "Remove the section {{name}}?"
+  }
+}

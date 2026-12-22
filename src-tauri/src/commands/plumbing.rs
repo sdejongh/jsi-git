@@ -30,6 +30,19 @@ pub async fn plumbing_object(
         .await
 }
 
+/// The raw text of an object, to edit it with `replace_edit`.
+#[tauri::command]
+pub async fn plumbing_object_text(
+    state: State<'_>,
+    repo_id: RepoId,
+    revision: Revision,
+) -> AppResult<String> {
+    state
+        .read(&repo_id, "plumbing_object_text")
+        .run(|git| async move { plumbing::object_text(&git, &revision).await })
+        .await
+}
+
 #[tauri::command]
 pub async fn plumbing_evaluate(
     state: State<'_>,

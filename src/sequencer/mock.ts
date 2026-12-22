@@ -80,14 +80,35 @@ const withSession = (repoId: RepoId, restore: Restore, session: Session | undefi
   };
 };
 
-/** Call it before changing anything. */
-export function takeRestorePoint(repoId: RepoId, operation: string, detail: string | null = null): void {
+const both =
+  (one: Restore, other: Restore): Restore =>
+  () =>
+    both(one(), other());
+
+/** Brings back a value that is kept outside the repository, such as the notes. */
+export function restoring<T>(read: () => T, write: (value: T) => void): Restore {
+  const saved = structuredClone(read());
+  return () => {
+    const back = restoring(read, write);
+    write(structuredClone(saved));
+    return back;
+  };
+}
+
+/** Call it before changing anything. `also` brings back what the repository does not hold. */
+export function takeRestorePoint(
+  repoId: RepoId,
+  operation: string,
+  detail: string | null = null,
+  also?: Restore,
+): void {
   const repo = openRepo(repoId);
   // The past is made up from the state before.
   movesOf(repoId);
   restorePoint(repoId, operation, detail);
   const { id } = repo.undo[0] as UndoEntry;
-  repo.restores.set(id, withSession(repoId, repo.restores.get(id) as Restore, sessions.get(repo)));
+  const restore = withSession(repoId, repo.restores.get(id) as Restore, sessions.get(repo));
+  repo.restores.set(id, also ? both(restore, also) : restore);
   seen.set(id, structuredClone({ branches: repo.branches, files: repo.files }));
   repo.redo.length = 0;
 }

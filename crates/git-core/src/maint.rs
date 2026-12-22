@@ -51,9 +51,20 @@ pub struct GcOptions {
     pub prune: Option<String>,
     #[ts(as = "Option<_>", optional)]
     pub keep_largest_pack: bool,
+    /// Does not forget the past positions of the refs, which git otherwise does after 90 days, or
+    /// 30 for commits that nothing else leads to.
+    #[ts(as = "Option<_>", optional)]
+    pub keep_reflogs: bool,
 }
 
-/// **Destructive.** Cancellable, with progress.
+impl GcOptions {
+    /// Whether nothing that could still be recovered is lost.
+    pub fn keeps_everything(&self) -> bool {
+        self.keep_reflogs && self.prune.as_deref() == Some("never")
+    }
+}
+
+/// **Destructive**, unless [`GcOptions::keeps_everything`]. Cancellable, with progress.
 pub async fn gc(git: &Git, options: &GcOptions) -> Result<()> {
     let mut cmd = git
         .write("gc")
@@ -63,6 +74,12 @@ pub async fn gc(git: &Git, options: &GcOptions) -> Result<()> {
         .arg_if(options.aggressive, "--aggressive")
         .arg_if(options.auto, "--auto")
         .arg_if(options.keep_largest_pack, "--keep-largest-pack");
+    if options.keep_reflogs {
+        // With both, git leaves the reflogs alone, even those that have a rule of their own.
+        cmd = cmd
+            .config("gc.reflogExpire", "never")
+            .config("gc.reflogExpireUnreachable", "never");
+    }
     if let Some(prune) = &options.prune {
         cmd = cmd.arg(format!("--prune={}", expiry(prune)?));
     }

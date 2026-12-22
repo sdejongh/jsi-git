@@ -1,0 +1,322 @@
+{
+  "cancel": "Cancel",
+  "options": "Options",
+  "command": {
+    "cleanUp": "Clean up the repository",
+    "integrity": "Check the repository for damage",
+    "largest": "Find the largest files of the history",
+    "automatic": "Automatic maintenance and speed",
+    "steps": "Maintenance, step by step",
+    "reports": "Write a report about git"
+  },
+  "tabs": {
+    "label": "Maintenance",
+    "overview": "Overview",
+    "integrity": "Integrity",
+    "largest": "Largest files",
+    "automatic": "Automatic and speed",
+    "steps": "Step by step",
+    "reports": "Reports"
+  },
+  "tidiness": {
+    "tidy": {
+      "title": "The repository is tidy",
+      "help": "There is nothing to do."
+    },
+    "soon": {
+      "title": "A cleanup would help",
+      "help": "Git stores new work in many small files. Packing them saves space and time."
+    },
+    "untidy": {
+      "title": "The repository needs a cleanup",
+      "help": "There are so many small files that git is slower."
+    }
+  },
+  "cleanUp": {
+    "action": "Clean up",
+    "running": "Cleaning up the repository",
+    "help": "Packs the history into few files and speeds up git. Nothing is lost: not your commits, not what Undo and Recovery can bring back.",
+    "smaller": "Clean: {{before}} before, {{after}} now",
+    "done": "Clean: the history takes {{size}}"
+  },
+  "size": {
+    "total": "History on the disk",
+    "totalHelp": "Without the files of the project.",
+    "objects": "Objects",
+    "objectsHelp_one": "Versions of files, folders and commits, in {{packs}} pack.",
+    "objectsHelp_other": "Versions of files, folders and commits, in {{packs}} packs.",
+    "loose": "Not packed yet",
+    "looseHelp": "One small file each.",
+    "garbage": "Unknown files",
+    "garbageHelp": "Usually left by an interrupted operation."
+  },
+  "unused": {
+    "title": "Delete for good what nothing uses",
+    "help": "Commits that you abandoned stay in the repository, so that Recovery can find them. Deleting them frees their space, but they are gone.",
+    "open": "See what is unused…",
+    "explain": "What no branch, tag, stash or past position leads to.",
+    "counting": "Looking for what nothing uses…",
+    "nothing": "Everything in this repository is in use: there is nothing to delete.",
+    "found_one": "{{count}} unused object.",
+    "found_other": "{{count}} unused objects.",
+    "foundCommits_one": "Among them, {{count}} commit.",
+    "foundCommits_other": "Among them, {{count}} commits.",
+    "noCommit": "None is a commit.",
+    "warning": "These commits cannot be recovered afterwards",
+    "risk": "Neither Undo, nor Recovery, nor any other tool will find them again.",
+    "look": "See the lost commits",
+    "age": "Delete what is unused since",
+    "ageHelp": "Recent objects can belong to an operation in progress in another program.",
+    "acknowledge": "I understand that this cannot be undone",
+    "confirm": "Delete for good",
+    "running": "Deleting what nothing uses",
+    "done": "What nothing used has been deleted",
+    "lost": "This can delete",
+    "lostCommits": "Lost commits",
+    "lostCommitsHelp": "Abandoned by a reset, a rebase or the deletion of a branch.",
+    "lostFiles": "Versions of files that are in no commit"
+  },
+  "age": {
+    "never": "Never: keep everything",
+    "3_months_ago": "3 months",
+    "2_weeks_ago": "2 weeks",
+    "now": "Any time, even just now"
+  },
+  "integrity": {
+    "help": "Reads the whole history and checks that nothing is missing or damaged. Nothing is changed.",
+    "check": "Check now",
+    "running": "Checking the repository",
+    "none": "Nothing checked yet",
+    "healthy": "The repository is healthy",
+    "healthyHelp": "Nothing is missing, nothing is damaged.",
+    "unusedHelp": "The objects below are only unused, which is normal.",
+    "damaged": "Something is damaged",
+    "damagedHelp": "Do not clean up. Get a copy of the missing objects first: a new clone, or the copy of a colleague.",
+    "list": "What the check found",
+    "connectivityOnly": {
+      "label": "Quick check",
+      "help": "Looks for what is missing, without reading the content."
+    },
+    "strict": {
+      "label": "Strict",
+      "help": "Also reports old mistakes of format, usually harmless."
+    },
+    "unreachable": {
+      "label": "List all that is unused",
+      "help": "Not only the latest of each lost series."
+    },
+    "noReflogs": {
+      "label": "Ignore past positions",
+      "help": "Also lists what only the history of your moves keeps."
+    },
+    "lostFound": {
+      "label": "Write lost objects as files",
+      "help": "In the folder lost-found of the repository."
+    }
+  },
+  "issue": {
+    "dangling": "Unused",
+    "unreachable": "Unused",
+    "missing": "Missing",
+    "brokenLink": "Broken link",
+    "error": "Error",
+    "warning": "Warning",
+    "notice": "Note"
+  },
+  "kind": {
+    "commit": "commit",
+    "tree": "folder",
+    "blob": "file",
+    "tag": "tag"
+  },
+  "largest": {
+    "help": "What makes the repository heavy to clone, including files deleted since.",
+    "count": "How many",
+    "first": "First {{number}}",
+    "search": "Search",
+    "running": "Looking for the largest files",
+    "list": "Largest files of the history",
+    "none": "Nothing searched yet",
+    "noneHelp": "The whole history is read, which takes a while on a large repository.",
+    "empty": "No file in the history",
+    "explain": "Deleting a file in a new commit does not make the repository lighter: the older commits still have it.",
+    "row": "{{name}}, {{size}}",
+    "names_one": "and {{count}} other name",
+    "names_other": "and {{count}} other names",
+    "real": "{{size}} once extracted",
+    "copyPath": "Copy the path",
+    "copyId": "Copy the object id"
+  },
+  "schedule": {
+    "title": "Maintenance in the background",
+    "help": "Your computer can take care of the repositories below, even when this application is closed.",
+    "none": "No repository is registered.",
+    "this": "This one",
+    "start": "Turn on…",
+    "stop": "Turn off",
+    "register": "Add only this repository",
+    "unregister": "Remove this repository",
+    "registerHelp": "The list alone does nothing: maintenance only runs once it is turned on.",
+    "registered": "This repository is in the list",
+    "unregistered": "This repository is no longer in the list",
+    "changing": "Changing the background maintenance",
+    "started": "Background maintenance is on",
+    "stopped": "Background maintenance is off",
+    "startTitle": "Turn on background maintenance?",
+    "startHelp": "Changes outside this repository:",
+    "does": {
+      "hourly": "Every hour, git prepares the next fetch and packs new objects. Nothing changes in your branches.",
+      "system": "A scheduled task is added to your user account on this computer.",
+      "config": "This repository is added to your git settings, and keeps its own cleanup from running at a bad time."
+    },
+    "scheduler": "Program that runs it",
+    "schedulerHelp": "Only one that exists on this computer works.",
+    "auto": "Let git choose",
+    "stopTitle": "Turn off background maintenance?",
+    "stopHelp": "The scheduled task is removed. This applies to all the repositories in the list, which stays as it is.",
+    "stopList": "No longer maintained",
+    "turnOn": "Turn on"
+  },
+  "speed": {
+    "title": "Speed on large projects",
+    "help": "Useful from some tens of thousands of files.",
+    "changing": "Changing the speed settings",
+    "fsmonitor": "Watch the files",
+    "fsmonitorHelp": "A small program of git notes which files change, instead of reading them all each time.",
+    "unsupported": "Not available on this system.",
+    "running": "Running",
+    "program": "Your settings use another program for this: {{program}}. Change it in Git settings.",
+    "fsmonitorOn": "Git now watches the files",
+    "fsmonitorOff": "Git no longer watches the files",
+    "untracked": "Remember untracked files",
+    "untrackedHelp": "Folders that have not changed are not read again.",
+    "untrackedOn": "Git now remembers untracked files",
+    "untrackedOff": "Git no longer remembers untracked files"
+  },
+  "scalar": {
+    "title": "Settings for very large repositories (Scalar)",
+    "help": "Applies in one go the settings that git recommends for the largest repositories.",
+    "register": "Apply these settings…",
+    "apply": "Apply",
+    "changing": "Applying Scalar",
+    "registered": "The settings of Scalar are applied",
+    "reconfigure": "Apply them again",
+    "reconfigured": "The settings of Scalar are up to date",
+    "unregister": "Stop following this repository",
+    "unregistered": "Scalar no longer follows this repository. The settings it wrote stay.",
+    "changes": "Many settings of this repository change",
+    "changesHelp": "It is also added to a list in your git settings. Scalar does not put the previous values back.",
+    "maintenance": "Also turn on background maintenance",
+    "maintenanceHelp": "Adds a scheduled task to your user account."
+  },
+  "reports": {
+    "directory": "Where to write",
+    "directoryHelp": "Nothing is sent: the files stay in this folder.",
+    "running": "Writing the report",
+    "done": "Report written",
+    "copy": "Copy the path",
+    "bug": "Bug report",
+    "bugHelp": "A text to complete, with the versions of git and of your system, for the git mailing list.",
+    "bugWrite": "Write the report",
+    "diagnose": "Diagnosis",
+    "diagnoseHelp": "An archive with figures about the repository, for someone who helps you.",
+    "diagnoseWrite": "Write the archive",
+    "include": "Also include the settings and the internal files of the repository",
+    "secret": "The archive can hold secrets",
+    "secretHelp": "Your remote addresses, your settings and your commits are in it. Only give it to someone you trust."
+  },
+  "step": {
+    "verify": "Check",
+    "verifying": "Checking",
+    "write": "Write",
+    "gc": {
+      "title": "Complete cleanup",
+      "help": "Does most of the steps below. As set here, nothing is lost.",
+      "run": "Clean up",
+      "running": "Cleaning up the repository",
+      "done": "The cleanup is done",
+      "confirm": "Clean up and delete what is unused?",
+      "keepReflogs": "Keep all past positions",
+      "aggressive": "Search longer for a smaller size",
+      "keepLargestPack": "Leave the largest pack as it is",
+      "auto": "Only if git finds it useful",
+      "prune": "Delete what is unused since"
+    },
+    "repack": {
+      "title": "Pack the objects",
+      "help": "Puts the objects in packs, where they take much less space.",
+      "run": "Pack",
+      "running": "Packing the objects",
+      "done": "The objects are packed",
+      "confirm": "Pack, and delete what is unused?",
+      "all": "Everything in one pack",
+      "deleteRedundant": "Delete the packs it replaces",
+      "keepUnreachable": "Keep what is unused",
+      "recompute": "Compute differences again",
+      "writeBitmap": "Write a bitmap (faster clones from here)"
+    },
+    "prune": {
+      "title": "Delete unused objects",
+      "help": "Only those that are not packed.",
+      "run": "Delete…",
+      "running": "Deleting unused objects",
+      "count": "Count",
+      "counting": "Counting unused objects",
+      "nothing": "There is nothing to delete",
+      "found_one": "{{count}} object would be deleted",
+      "found_other": "{{count}} objects would be deleted",
+      "confirm_one": "Delete {{count}} object for good?",
+      "confirm_other": "Delete {{count}} objects for good?",
+      "done_one": "{{count}} object deleted",
+      "done_other": "{{count}} objects deleted"
+    },
+    "pack-refs": {
+      "title": "Pack the references",
+      "help": "Puts branches and tags in one file. Useful when there are thousands.",
+      "run": "Pack",
+      "running": "Packing the references",
+      "done": "The references are packed"
+    },
+    "commit-graph": {
+      "title": "Index of the commits",
+      "help": "Makes the history faster to read and draw.",
+      "running": "Writing the index of the commits",
+      "done": "The index of the commits is up to date",
+      "verified": "The index of the commits is correct",
+      "changedPaths": "Also make the history of a file faster"
+    },
+    "multi-pack-index": {
+      "title": "Index of the packs",
+      "help": "Finds an object faster when there are several packs.",
+      "running": "Working on the index of the packs",
+      "write": "Write",
+      "writeHelp": "Creates or updates the index.",
+      "writeDone": "The index of the packs is up to date",
+      "verify": "Check",
+      "verifyHelp": "Checks that the index matches the packs.",
+      "verifyDone": "The index of the packs is correct",
+      "expire": "Remove empty packs",
+      "expireHelp": "Deletes packs whose objects are all elsewhere.",
+      "expireDone": "Packs that were no longer useful are gone",
+      "repack": "Group small packs",
+      "repackHelp": "Puts small packs into a larger one.",
+      "repackDone": "Small packs are grouped"
+    },
+    "maintenance": {
+      "title": "Background tasks, now",
+      "help": "What background maintenance does, without waiting.",
+      "run": "Run",
+      "running": "Running the maintenance tasks",
+      "done": "The maintenance tasks are done",
+      "confirm": "Run tasks that delete what is unused?",
+      "configured": "With no task ticked, git runs those of its settings, which can delete unused objects.",
+      "auto": "Only those that git finds useful",
+      "prefetch": "Prepare the next fetch (uses the network)",
+      "commitGraph": "Index of the commits",
+      "looseObjects": "Pack new objects",
+      "incrementalRepack": "Group small packs",
+      "packRefs": "Pack the references",
+      "gc": "Complete cleanup, with what is unused"
+    }
+  }
+}

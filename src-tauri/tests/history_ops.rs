@@ -415,7 +415,12 @@ async fn notes_and_replacements() {
     );
     let pending = page.call("notes_merge_conflicts", json!({ "repoId": id }));
     assert_eq!(pending[0]["content"], "both");
-    page.call("notes_commit_merge", json!({ "repoId": id }));
+    page.undone(
+        &repo,
+        "notes_commit_merge",
+        json!({ "repoId": id }),
+        "notesMerge",
+    );
     page.call("notes_namespaces", json!({ "repoId": id }));
     page.call("notes_show", json!({ "repoId": id, "object": "HEAD" }));
 
@@ -487,6 +492,8 @@ async fn refs_and_streams() {
         page.call("plumbing_evaluate", head.clone())["kind"],
         "commit"
     );
+    let text = page.call("plumbing_object_text", head.clone());
+    assert!(text.as_str().unwrap().starts_with("tree "));
     page.call("plumbing_object", head);
     page.call("plumbing_refs", json!({ "repoId": id, "patterns": [] }));
     page.call(

@@ -1,0 +1,206 @@
+{
+  "title": "Hooks",
+  "command": "Modifier les hooks du dépôt",
+  "purpose": "Les hooks sont de petits programmes que git lance à certains moments, par exemple pour vérifier un commit avant de le créer. Ils restent sur cet ordinateur.",
+  "choose": "Choisissez un moment",
+  "list": "Hooks, selon le moment où ils s’exécutent",
+  "none": "Aucun hook ici",
+  "unknown": "Ne fait pas partie des hooks de git",
+  "changing": "Modification d’un hook",
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "create": "Créer et activer",
+  "editor": "Programme du hook {{name}}",
+  "shown": {
+    "label": "Hooks à lister",
+    "usual": "Courants",
+    "all": "Tous"
+  },
+  "state": {
+    "active": "Activé",
+    "disabled": "Désactivé",
+    "sample": "Exemple disponible",
+    "missing": "Non créé"
+  },
+  "stops": "S’il échoue, git s’arrête là.",
+  "isProgram": "C’est un programme : il s’exécute à chaque fois avec vos droits. Ne l’activez que si vous lui faites confiance.",
+  "fromSample": "Rien ne s’exécute encore. Voici l’exemple fourni avec git : modifiez-le si vous voulez, puis créez le hook.",
+  "fromNothing": "Rien ne s’exécute encore. Écrivez un programme, puis créez le hook.",
+  "isLink": "C’est un lien : enregistrer modifie le fichier vers lequel il pointe, que d’autres utilisent peut-être.",
+  "switch": "Git lance le hook {{name}}",
+  "turnedOn": "Git lance maintenant {{name}}",
+  "turnedOff": "Git ne lance plus {{name}}",
+  "created": "Hook {{name}} créé : git le lance désormais",
+  "saved": "Hook {{name}} enregistré",
+  "removed": "Hook {{name}} supprimé",
+  "undone": "Le hook est comme avant",
+  "remove": {
+    "action": "Supprimer le hook",
+    "title": "Supprimer le hook {{name}} ?",
+    "help": "L’application ne pourra pas le faire revenir.",
+    "confirm": "Supprimer le hook"
+  },
+  "overwrite": {
+    "title": "Remplacer le hook {{name}} ?",
+    "link": "C’est un lien : le fichier vers lequel il pointe changera, pour tout ce qui l’utilise.",
+    "newer": "Le fichier a changé depuis que vous l’avez ouvert. Enregistrer remplace ce contenu plus récent.",
+    "confirm": "Remplacer"
+  },
+  "run": {
+    "open": "L’essayer…",
+    "off": "Activez le hook pour l’essayer",
+    "title": "Essayer le hook {{name}}",
+    "help": "Le programme s’exécute maintenant, pour de vrai, mais sans l’opération de git qui le lance d’habitude.",
+    "submit": "Lancer maintenant",
+    "again": "Relancer",
+    "stop": "Arrêter",
+    "input": "Ce que git lui donne",
+    "args": "Arguments",
+    "argsHelp": "Un par ligne.",
+    "stdin": "Fichier donné en entrée",
+    "stdinHelp": "Chemin complet. Certains hooks, comme pre-push, lisent une liste venant de git.",
+    "wrongFile": "Indiquez le chemin complet du fichier",
+    "output": "Ce que le hook affiche",
+    "waiting": "En cours…",
+    "silent": "Le hook n’a rien affiché.",
+    "ok": "Le hook accepte : git continuerait",
+    "refused": "Le hook refuse : git s’arrêterait",
+    "failed": "Le hook a échoué, mais git continuerait",
+    "code": "Code de sortie {{code}}"
+  },
+  "path": {
+    "open": "Choisir le dossier des hooks",
+    "other": "Les hooks viennent d’un autre dossier :",
+    "title": "Dossier des hooks",
+    "now": "Actuellement : {{path}}",
+    "usual": "Celui du dépôt",
+    "usualHelp": "Sur cet ordinateur seulement : un clone ne copie jamais les hooks.",
+    "inherited": "Celui défini pour tous les dépôts",
+    "inheritedHelp": "Vos réglages, ou ceux de cet ordinateur, indiquent {{path}}.",
+    "folder": "Un autre dossier",
+    "folderHelp": "Pour partager des hooks, par exemple un dossier enregistré avec le projet.",
+    "field": "Dossier",
+    "fieldHelp": "Chemin complet, ou à partir du dossier principal du projet, comme .githooks.",
+    "required": "Indiquez ou choisissez un dossier",
+    "warning": "Tout ce qui est dans ce dossier peut s’exécuter",
+    "warningHelp": "Si le projet le contient, un pull peut apporter de nouveaux programmes que git lancera sur votre ordinateur.",
+    "submit": "Utiliser ce dossier",
+    "done": "Les hooks viennent maintenant de {{path}}",
+    "usualDone": "Les hooks viennent de nouveau du dossier habituel",
+    "openConfig": "Voir dans les réglages de git"
+  },
+  "hook": {
+    "pre-commit": {
+      "label": "Avant un commit",
+      "help": "S’exécute avant l’écriture du message. Sert à vérifier les fichiers : tests, mise en forme."
+    },
+    "prepare-commit-msg": {
+      "label": "Avant d’écrire un message",
+      "help": "Remplit le message avant que vous le modifiiez."
+    },
+    "commit-msg": {
+      "label": "Vérification d’un message",
+      "help": "Reçoit le fichier du message, pour le vérifier ou le modifier."
+    },
+    "post-commit": {
+      "label": "Après un commit",
+      "help": "S’exécute une fois le commit créé. Sert à prévenir."
+    },
+    "pre-push": {
+      "label": "Avant un push",
+      "help": "S’exécute avant tout envoi. Sert aux vérifications plus longues."
+    },
+    "post-checkout": {
+      "label": "Après un changement de branche",
+      "help": "S’exécute après un checkout, un switch ou un clone."
+    },
+    "pre-merge-commit": {
+      "label": "Avant un commit de fusion",
+      "help": "S’exécute quand une fusion sans conflit va être enregistrée."
+    },
+    "post-merge": {
+      "label": "Après une fusion ou un pull",
+      "help": "Sert par exemple à installer de nouvelles dépendances."
+    },
+    "pre-rebase": {
+      "label": "Avant un rebase",
+      "help": "Sert à protéger les branches déjà partagées."
+    },
+    "post-rewrite": {
+      "label": "Après une réécriture de commits",
+      "help": "S’exécute après un amend ou un rebase, avec la liste des commits réécrits."
+    },
+    "applypatch-msg": {
+      "label": "Vérification du message d’un patch",
+      "help": "Reçoit le message de chaque patch appliqué depuis un e-mail."
+    },
+    "pre-applypatch": {
+      "label": "Avant le commit d’un patch",
+      "help": "S’exécute une fois le patch appliqué, avant son commit."
+    },
+    "post-applypatch": {
+      "label": "Après un patch",
+      "help": "S’exécute une fois le patch enregistré. Sert à prévenir."
+    },
+    "sendemail-validate": {
+      "label": "Avant d’envoyer un patch par e-mail",
+      "help": "Reçoit chaque e-mail qui va être envoyé."
+    },
+    "pre-receive": {
+      "label": "Avant de recevoir un push",
+      "help": "Dans un dépôt qui reçoit des push : accepte ou refuse l’ensemble."
+    },
+    "update": {
+      "label": "Avant chaque branche d’un push",
+      "help": "Dans un dépôt qui reçoit des push : accepte ou refuse une branche ou un tag."
+    },
+    "proc-receive": {
+      "label": "Traitement d’un push",
+      "help": "Dans un dépôt qui reçoit des push : remplace git pour certaines références."
+    },
+    "post-receive": {
+      "label": "Après avoir reçu un push",
+      "help": "Dans un dépôt qui reçoit des push. Sert à déployer ou à prévenir."
+    },
+    "post-update": {
+      "label": "Après les branches d’un push",
+      "help": "Dans un dépôt qui reçoit des push : reçoit les noms de ce qui a changé."
+    },
+    "push-to-checkout": {
+      "label": "Quand un push change la branche actuelle",
+      "help": "Dans un dépôt qui reçoit des push : met ses fichiers à jour."
+    },
+    "reference-transaction": {
+      "label": "À chaque changement d’une référence",
+      "help": "S’exécute souvent : à chaque branche ou tag qui bouge."
+    },
+    "pre-auto-gc": {
+      "label": "Avant un nettoyage automatique",
+      "help": "Sert à le reporter, par exemple sur batterie."
+    },
+    "fsmonitor-watchman": {
+      "label": "Liste des fichiers modifiés",
+      "help": "Laisse un autre programme dire à git quels fichiers ont changé, pour les grands projets."
+    },
+    "post-index-change": {
+      "label": "Après un changement de l’index",
+      "help": "S’exécute chaque fois que git écrit l’index."
+    },
+    "p4-changelist": {
+      "label": "Vérification d’un message Perforce",
+      "help": "Reçoit le message avant son envoi à Perforce."
+    },
+    "p4-prepare-changelist": {
+      "label": "Avant d’écrire un message Perforce",
+      "help": "Remplit le message avant que vous le modifiiez."
+    },
+    "p4-post-changelist": {
+      "label": "Après un envoi à Perforce",
+      "help": "S’exécute une fois le changement envoyé. Sert à prévenir."
+    },
+    "p4-pre-submit": {
+      "label": "Avant un envoi à Perforce",
+      "help": "S’exécute avant l’envoi des changements."
+    }
+  }
+}

@@ -555,6 +555,52 @@ async fn configuration() {
     assert!(!repo.exists(".gitattributes"));
 }
 
+/// Before any repository is open, the settings of the user can be read and changed.
+#[tokio::test(flavor = "multi_thread")]
+async fn configuration_without_a_repository() {
+    let page = Page::new().await;
+    let global = json!({ "type": "global" });
+    page.call(
+        "config_set",
+        json!({ "target": global, "key": "init.defaultBranch", "value": "trunk" }),
+    );
+    let value = |entries: &Value| {
+        let entries = entries.as_array().unwrap();
+        assert!(entries.iter().all(|entry| entry["scope"] != "local"));
+        let found = entries
+            .iter()
+            .rfind(|entry| entry["key"] == "init.defaultbranch");
+        found.map(|entry| entry["value"].clone())
+    };
+    assert_eq!(
+        value(&page.call("config_entries", json!({}))),
+        Some(json!("trunk"))
+    );
+    let mut unset = json!({ "target": global, "key": "init.defaultBranch" });
+    assert_eq!(
+        kind(&page, "config_unset_all", unset.clone()),
+        "confirmationRequired"
+    );
+    unset["confirmed"] = json!(true);
+    page.call("config_unset_all", unset);
+    assert_ne!(
+        value(&page.call("config_entries", json!({}))),
+        Some(json!("trunk"))
+    );
+    assert!(
+        page.try_call(
+            "config_set",
+            json!({ "target": { "type": "local" }, "key": "a.b", "value": "c" }),
+        )
+        .is_err()
+    );
+    let runs = |key: &str, value: &str| {
+        page.call("config_runs_program", json!({ "key": key, "value": value }))
+    };
+    assert_eq!(runs("alias.x", "!rm"), true);
+    assert_eq!(runs("alias.x", "log"), false);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn hooks() {
     let page = Page::new().await;
@@ -627,6 +673,10 @@ async fn maintenance_and_sparse_checkouts() {
     );
     page.call("maint_verify_commit_graph", repo_args.clone());
     page.call("maint_gc", json!({ "repoId": id, "confirmed": true }));
+    page.call(
+        "maint_gc",
+        json!({ "repoId": id, "options": { "prune": "never", "keepReflogs": true } }),
+    );
     page.call("maint_repack", json!({ "repoId": id }));
     page.call(
         "maint_multi_pack_index",

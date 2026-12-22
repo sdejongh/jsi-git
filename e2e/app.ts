@@ -171,7 +171,9 @@ export class App {
       failure = error;
     });
     try {
-      for (let i = 0; !(await isListening(driverPort)); i++) {
+      // tauri-driver answers before the driver of WebKit, which it starts, and refuses sessions until then.
+      const isReady = async () => (await isListening(nativePort)) && (await isListening(driverPort));
+      for (let i = 0; !(await isReady()); i++) {
         if (failure || i === 100) throw new Error("tauri-driver did not start", { cause: failure });
         await sleep(100);
       }

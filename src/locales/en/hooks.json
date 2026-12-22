@@ -1,0 +1,206 @@
+{
+  "title": "Hooks",
+  "command": "Edit the hooks of the repository",
+  "purpose": "Hooks are small programs that git runs at certain moments, for example to check a commit before it is made. They stay on this computer.",
+  "choose": "Choose a moment",
+  "list": "Hooks, by the moment they run",
+  "none": "No hook here",
+  "unknown": "Not one of the hooks of git",
+  "changing": "Changing a hook",
+  "cancel": "Cancel",
+  "close": "Close",
+  "create": "Create and turn on",
+  "editor": "Program of the hook {{name}}",
+  "shown": {
+    "label": "Hooks to list",
+    "usual": "Usual",
+    "all": "All"
+  },
+  "state": {
+    "active": "On",
+    "disabled": "Off",
+    "sample": "Example available",
+    "missing": "Not created"
+  },
+  "stops": "If it fails, git stops there.",
+  "isProgram": "This is a program: it runs with your rights each time. Turn it on only if you trust it.",
+  "fromSample": "Nothing runs yet. This is the example that comes with git: change it if you like, then create the hook.",
+  "fromNothing": "Nothing runs yet. Write a program, then create the hook.",
+  "isLink": "This is a link: saving changes the file it points to, which others may use.",
+  "switch": "Git runs the hook {{name}}",
+  "turnedOn": "Git now runs {{name}}",
+  "turnedOff": "Git no longer runs {{name}}",
+  "created": "Hook {{name}} created: git now runs it",
+  "saved": "Hook {{name}} saved",
+  "removed": "Hook {{name}} deleted",
+  "undone": "The hook is as before",
+  "remove": {
+    "action": "Delete the hook",
+    "title": "Delete the hook {{name}}?",
+    "help": "The application cannot bring it back.",
+    "confirm": "Delete the hook"
+  },
+  "overwrite": {
+    "title": "Replace the hook {{name}}?",
+    "link": "It is a link: the file it points to will change, for everything that uses it.",
+    "newer": "The file has changed since you opened it. Saving replaces that newer content.",
+    "confirm": "Replace"
+  },
+  "run": {
+    "open": "Try it…",
+    "off": "Turn the hook on to try it",
+    "title": "Try the hook {{name}}",
+    "help": "The program runs now, for real, but without the git operation that usually starts it.",
+    "submit": "Run now",
+    "again": "Run again",
+    "stop": "Stop",
+    "input": "What git gives it",
+    "args": "Arguments",
+    "argsHelp": "One per line.",
+    "stdin": "File given as input",
+    "stdinHelp": "Full path. Some hooks, such as pre-push, read a list from git.",
+    "wrongFile": "Type the full path of the file",
+    "output": "What the hook prints",
+    "waiting": "Running…",
+    "silent": "The hook printed nothing.",
+    "ok": "The hook accepts: git would go on",
+    "refused": "The hook refuses: git would stop",
+    "failed": "The hook failed, but git would go on",
+    "code": "Exit code {{code}}"
+  },
+  "path": {
+    "open": "Choose the folder of the hooks",
+    "other": "Hooks are read from another folder:",
+    "title": "Folder of the hooks",
+    "now": "Now: {{path}}",
+    "usual": "The one of the repository",
+    "usualHelp": "On this computer only: hooks are never copied by a clone.",
+    "inherited": "The one set for all repositories",
+    "inheritedHelp": "Your settings, or those of this computer, say {{path}}.",
+    "folder": "Another folder",
+    "folderHelp": "To share hooks, for example a folder committed with the project.",
+    "field": "Folder",
+    "fieldHelp": "Full path, or relative to the top folder of the project, such as .githooks.",
+    "required": "Type or choose a folder",
+    "warning": "Everything in this folder can run",
+    "warningHelp": "If the project contains it, a pull can bring new programs that git will run on your computer.",
+    "submit": "Use this folder",
+    "done": "Hooks are now read from {{path}}",
+    "usualDone": "Hooks are read from the usual folder again",
+    "openConfig": "See this in the settings of git"
+  },
+  "hook": {
+    "pre-commit": {
+      "label": "Before a commit",
+      "help": "Runs before the message is written. Used to check the files: tests, formatting."
+    },
+    "prepare-commit-msg": {
+      "label": "Before writing a message",
+      "help": "Fills in the message before you edit it."
+    },
+    "commit-msg": {
+      "label": "Checking a message",
+      "help": "Receives the file of the message, to check or change it."
+    },
+    "post-commit": {
+      "label": "After a commit",
+      "help": "Runs once the commit is made. Used to notify."
+    },
+    "pre-push": {
+      "label": "Before a push",
+      "help": "Runs before anything is sent. Used for longer checks."
+    },
+    "post-checkout": {
+      "label": "After changing branch",
+      "help": "Runs after a checkout, a switch or a clone."
+    },
+    "pre-merge-commit": {
+      "label": "Before a merge commit",
+      "help": "Runs when a merge without conflict is about to be recorded."
+    },
+    "post-merge": {
+      "label": "After a merge or a pull",
+      "help": "Used for example to install new dependencies."
+    },
+    "pre-rebase": {
+      "label": "Before a rebase",
+      "help": "Used to protect branches that are already shared."
+    },
+    "post-rewrite": {
+      "label": "After rewriting commits",
+      "help": "Runs after an amend or a rebase, with the list of rewritten commits."
+    },
+    "applypatch-msg": {
+      "label": "Checking the message of a patch",
+      "help": "Receives the message of each patch applied from a mail."
+    },
+    "pre-applypatch": {
+      "label": "Before the commit of a patch",
+      "help": "Runs once the patch is applied, before its commit."
+    },
+    "post-applypatch": {
+      "label": "After a patch",
+      "help": "Runs once the patch is committed. Used to notify."
+    },
+    "sendemail-validate": {
+      "label": "Before sending a patch by mail",
+      "help": "Receives each mail that is about to be sent."
+    },
+    "pre-receive": {
+      "label": "Before receiving a push",
+      "help": "In a repository that others push to: accepts or refuses the whole push."
+    },
+    "update": {
+      "label": "Before each branch of a push",
+      "help": "In a repository that others push to: accepts or refuses one branch or tag."
+    },
+    "proc-receive": {
+      "label": "Handling a push itself",
+      "help": "In a repository that others push to: replaces git for some references."
+    },
+    "post-receive": {
+      "label": "After receiving a push",
+      "help": "In a repository that others push to. Used to deploy or to notify."
+    },
+    "post-update": {
+      "label": "After the branches of a push",
+      "help": "In a repository that others push to: receives the names of what changed."
+    },
+    "push-to-checkout": {
+      "label": "When a push changes the current branch",
+      "help": "In a repository that others push to: updates its files."
+    },
+    "reference-transaction": {
+      "label": "At each change of a reference",
+      "help": "Runs often: for every branch or tag that moves."
+    },
+    "pre-auto-gc": {
+      "label": "Before an automatic cleanup",
+      "help": "Used to put it off, for example on battery."
+    },
+    "fsmonitor-watchman": {
+      "label": "Listing changed files",
+      "help": "Lets another program tell git which files changed, for large projects."
+    },
+    "post-index-change": {
+      "label": "After a change of the staging area",
+      "help": "Runs each time git writes the index."
+    },
+    "p4-changelist": {
+      "label": "Checking a Perforce message",
+      "help": "Receives the message before it is sent to Perforce."
+    },
+    "p4-prepare-changelist": {
+      "label": "Before writing a Perforce message",
+      "help": "Fills in the message before you edit it."
+    },
+    "p4-post-changelist": {
+      "label": "After sending to Perforce",
+      "help": "Runs once the change is submitted. Used to notify."
+    },
+    "p4-pre-submit": {
+      "label": "Before sending to Perforce",
+      "help": "Runs before the changes are submitted."
+    }
+  }
+}

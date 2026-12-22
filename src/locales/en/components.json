@@ -51,5 +51,12 @@
       "unmerged": "In conflict"
     }
   },
-  "moreOptions": "More options"
+  "moreOptions": "More options",
+  "chooseFolder": "Folder…",
+  "editor": {
+    "save": "Save",
+    "discard": "Discard my changes",
+    "unsaved": "Not saved yet",
+    "notText": "This file is not plain text: it can only be read here"
+  }
 }
