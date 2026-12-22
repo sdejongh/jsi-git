@@ -216,6 +216,10 @@ async fn migrate_to_reftable_and_back() {
     let repo = sandbox.repo("repo");
     let commit = repo.commit_file("a", "1", "one");
     repo.run(&["update-ref", "refs/jsi-git/undo/1", "HEAD"]);
+    for content in ["2", "3"] {
+        repo.write("a", content);
+        repo.run(&["stash", "push", "--quiet"]);
+    }
     let git = repo.git().await;
     assert_eq!(ref_format(&git).await.unwrap(), RefFormat::Files);
     match migrate_ref_format(&git, RefFormat::Reftable, true).await {
@@ -231,6 +235,7 @@ async fn migrate_to_reftable_and_back() {
         .unwrap();
     assert_eq!(ref_format(&git).await.unwrap(), RefFormat::Reftable);
     assert_eq!(repo.rev("refs/jsi-git/undo/1"), commit);
+    assert_eq!(repo.run(&["stash", "list"]).lines().count(), 2);
     migrate_ref_format(&git, RefFormat::Files, false)
         .await
         .unwrap();

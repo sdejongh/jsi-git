@@ -663,6 +663,11 @@ async fn external_tools() {
         .await
         .unwrap_err();
     assert_eq!(error.kind, GitErrorKind::Unsupported, "{error:?}");
+    repo.run(&["config", "mergetool.meld.path", "/does/not/exist"]);
+    let error = run_merge_tool(&git, &both, Some(&tool("meld")))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::Unsupported, "{error:?}");
     let error = run_merge_tool(&git, &path("deleted by us"), None)
         .await
         .unwrap_err();

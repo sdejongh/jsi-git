@@ -5,6 +5,7 @@ use std::fs;
 use git_core::{
     GitErrorKind,
     files::DiskPath,
+    runner::Feature,
     testkit::Sandbox,
     validate::{BranchName, Revision},
     worktree::{
@@ -145,16 +146,15 @@ async fn bare_and_empty_repositories() {
     let git = bare.git().await;
     assert!(list(&git).await.unwrap()[0].is_bare);
     let path = disk(sandbox.path().join("from bare"));
-    add(
-        &git,
-        &path,
-        &WorktreeCheckout::Orphan {
-            name: branch("start"),
-        },
-        &AddWorktreeOptions::default(),
-    )
-    .await
-    .unwrap();
+    let orphan = WorktreeCheckout::Orphan {
+        name: branch("start"),
+    };
+    let added = add(&git, &path, &orphan, &AddWorktreeOptions::default()).await;
+    if !git.supports(Feature::WorktreeOrphan) {
+        assert_eq!(added.unwrap_err().kind, GitErrorKind::Unsupported);
+        return;
+    }
+    added.unwrap();
     let found = list(&git).await.unwrap();
     assert_eq!(found[1].branch.as_deref(), Some("start"));
     assert_eq!(found[1].head, None);

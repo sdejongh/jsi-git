@@ -599,7 +599,7 @@ pub async fn ref_format(git: &Git) -> Result<RefFormat> {
 }
 
 /// Converts the storage of refs, and returns what git prints. With `dry_run`, only checks that it
-/// can be done. Needs git 2.46. **Destructive**: run it alone, with no other program using the
+/// can be done. Needs git 2.49. **Destructive**: run it alone, with no other program using the
 /// repository.
 pub async fn migrate_ref_format(git: &Git, format: RefFormat, dry_run: bool) -> Result<String> {
     git.require(Feature::RefsMigrate)?;

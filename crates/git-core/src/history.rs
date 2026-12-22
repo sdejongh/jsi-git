@@ -8,12 +8,12 @@ use ts_rs::TS;
 
 use crate::{
     diff::{DiffHunk, patch, text_hunk},
-    error::{GitError, GitErrorKind, Result},
+    error::{GitError, Result},
     log::{COMMIT_FORMAT, Commit, commit_log, parse_commit},
     parse::{Fields, split_once},
     path::RepoPath,
     repo,
-    runner::Git,
+    runner::{Feature, Git},
     status::ChangeKind,
     text,
     validate::{Revision, no_nul},
@@ -271,7 +271,7 @@ pub struct CommitSignature {
     pub signer: Option<String>,
     pub key: Option<String>,
     pub fingerprint: Option<String>,
-    /// `ultimate`, `fully`, `marginal`, `never` or `undefined`.
+    /// `ultimate`, `fully`, `marginal`, `never` or `undefined`. Always `None` with git 2.40.
     pub trust: Option<String>,
     /// What the verification program printed, for details.
     pub output: String,
@@ -287,13 +287,17 @@ pub async fn signatures(git: &Git, revisions: &[Revision]) -> Result<Vec<CommitS
     if oids.is_empty() {
         return Ok(Vec::new());
     }
+    let trust = if git.supports(Feature::SignatureTrust) {
+        "%GT"
+    } else {
+        ""
+    };
     let output = git
         .read("log")
-        .args([
-            "-z",
-            "--no-walk=unsorted",
-            "--format=%H%x00%G?%x00%GS%x00%GK%x00%GF%x00%GT%x00%GG",
-        ])
+        .args(["-z", "--no-walk=unsorted"])
+        .arg(format!(
+            "--format=%H%x00%G?%x00%GS%x00%GK%x00%GF%x00{trust}%x00%GG"
+        ))
         .revs(&oids)
         .paths([])
         .run()
@@ -463,35 +467,27 @@ pub async fn describe(
     if start(git, revision).await?.is_none() {
         return Ok(None);
     }
-    let mut cmd = git
-        .read("describe")
-        .arg_if(options.lightweight, "--tags")
-        .arg_if(options.all_refs, "--all")
-        .arg_if(options.all_refs, "--exclude=jsi-git/*")
-        .arg_if(options.long, "--long")
-        .arg_if(options.first_parent, "--first-parent")
-        .arg_if(options.always, "--always")
-        .arg_if(options.dirty && revision.is_none(), "--dirty");
-    if let Some(revision) = revision {
-        cmd = cmd.rev(revision.peeled());
+    let describe = |always: bool| {
+        let cmd = git
+            .read("describe")
+            .arg_if(options.lightweight, "--tags")
+            .arg_if(options.all_refs, "--all")
+            .arg_if(options.all_refs, "--exclude=jsi-git/*")
+            .arg_if(options.long, "--long")
+            .arg_if(options.first_parent, "--first-parent")
+            .arg_if(always, "--always")
+            .arg_if(options.dirty && revision.is_none(), "--dirty");
+        match revision {
+            Some(revision) => cmd.rev(revision.peeled()),
+            None => cmd,
+        }
+    };
+    match describe(options.always).run().await {
+        Ok(output) => Ok(Some(output.text())),
+        Err(error) if options.always || error.exit_code != Some(128) => Err(error),
+        // The code is the same for all failures: if only the name was missing, the id will do.
+        Err(_) => describe(true).run().await.map(|_| None),
     }
-    let output = cmd.ok_codes(&[0, 128]).run().await?;
-    if output.success() {
-        return Ok(Some(output.text()));
-    }
-    let none = [
-        "No names found",
-        "No tags can describe",
-        "No annotated tags",
-        "cannot describe",
-    ];
-    if none.iter().any(|phrase| output.stderr.contains(phrase)) {
-        return Ok(None);
-    }
-    Err(GitError::new(
-        GitErrorKind::Unknown,
-        output.stderr.trim_end(),
-    ))
 }
 
 /// A name for a commit from the refs that contain it, such as `main~3`. `None` if none does.

@@ -83,8 +83,9 @@ fn state(repo: &TestRepo) -> Vec<String> {
         repo.run(&["cat-file", "--batch-all-objects", "--batch-check"]),
     ];
     if repo.exists(".git") {
-        state.push(repo.run(&["ls-files", "--stage", "--debug"]));
+        // First, because it can save new dates in the index.
         state.push(repo.run(&["status", "--porcelain"]));
+        state.push(repo.run(&["ls-files", "--stage", "--debug"]));
         state.push(repo.run(&["diff"]));
     }
     state
