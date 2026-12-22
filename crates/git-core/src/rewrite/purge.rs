@@ -21,6 +21,9 @@ use crate::{
 
 /// Restore points, which keep the old commits on purpose.
 const RESTORE_POINTS: &str = "refs/jsi-git/undo";
+/// What restore points keep besides their own commit, such as annotated tags. Left behind, these
+/// refs would keep the old commits alive.
+const KEPT_BY_RESTORE_POINTS: &str = "refs/jsi-git/keep";
 
 /// What [`purge`] would destroy, and what would prevent it from being complete.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -92,11 +95,12 @@ pub async fn purge(git: &Git, old: &[Revision]) -> Result<PurgeOutcome> {
     }
 
     let points = restore_points(git).await?;
+    let kept = list_refs(git, KEPT_BY_RESTORE_POINTS).await?;
     let mut input = Vec::new();
-    for name in &points {
+    for name in points.iter().chain(&kept) {
         input.extend_from_slice(&[b"delete ", &name[..], b"\0\0"].concat());
     }
-    if !points.is_empty() {
+    if !input.is_empty() {
         git.write("update-ref")
             .args(["--stdin", "-z"])
             .stdin(input)
@@ -150,9 +154,13 @@ pub async fn purge(git: &Git, old: &[Revision]) -> Result<PurgeOutcome> {
 }
 
 async fn restore_points(git: &Git) -> Result<Vec<Vec<u8>>> {
+    list_refs(git, RESTORE_POINTS).await
+}
+
+async fn list_refs(git: &Git, prefix: &str) -> Result<Vec<Vec<u8>>> {
     let output = git
         .read("for-each-ref")
-        .args(["--format=%(refname)%00", RESTORE_POINTS])
+        .args(["--format=%(refname)%00", prefix])
         .run()
         .await?;
     parse_records(&output, |name, _| Ok(name.to_vec()))

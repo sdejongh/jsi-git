@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 use crate::{
     command_log::LoggedCommand,
-    commands::console::ConsoleOutput,
+    commands::{console::ConsoleOutput, interop::DaemonReady},
     error::AppError,
     operations::{OpInfo, OpProgress},
     prompt::{EditorRequest, PromptClosed, PromptRequest},
@@ -67,6 +67,7 @@ events! {
     PromptClosed(prompt_closed, "prompt:closed"): PromptClosed,
     ConsoleOutput(console_output, "console:output"): ConsoleOutput,
     AppProblem(app_problem, "app:problem"): AppProblem,
+    DaemonReady(daemon_ready, "daemon:ready"): DaemonReady,
 }
 
 /// Where events go: to the window, or to a list in tests.

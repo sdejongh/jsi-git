@@ -3,6 +3,7 @@
 use git_core::{
     reflog::{ExpireOptions, ReflogExpiry, delete_entry, entries, expire, lost_commits, recover},
     testkit::Sandbox,
+    undo::{SnapshotRequest, discard, snapshot},
     validate::{BranchName, FullRefName, Revision},
 };
 
@@ -77,4 +78,22 @@ async fn expire_spares_the_stash() {
     expire(&git, &options).await.unwrap();
     assert!(entries(&git, None, 0, 10).await.unwrap().is_empty());
     assert_eq!(entries(&git, Some(&stash), 0, 10).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn restore_points_are_not_lost_commits() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    let git = repo.git().await;
+    let kept = snapshot(&git, SnapshotRequest::worktree("reset"))
+        .await
+        .unwrap();
+    let gone = snapshot(&git, SnapshotRequest::worktree("reset"))
+        .await
+        .unwrap();
+    discard(&git, &gone).await.unwrap();
+    assert!(lost_commits(&git, 100).await.unwrap().is_empty());
+    discard(&git, &kept).await.unwrap();
+    assert!(lost_commits(&git, 100).await.unwrap().is_empty());
 }
