@@ -6,7 +6,6 @@
   "none": "Aucun fichier choisi",
   "noneHelp": "Les annotations montrent, pour chaque ligne d’un fichier, le dernier commit qui l’a modifiée.",
   "chooseFile": "Choisir un fichier",
-  "intro": "Chaque bloc de lignes porte son dernier auteur. Placez-vous sur une ligne pour lire pourquoi elle a changé, puis remontez avant ce changement si besoin.",
   "back": "Retour",
   "showFile": "Voir le fichier",
   "version": "Version annotée",

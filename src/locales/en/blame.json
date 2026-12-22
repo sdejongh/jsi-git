@@ -6,7 +6,6 @@
   "none": "No file chosen",
   "noneHelp": "Blame shows, for every line of a file, the commit that last changed it.",
   "chooseFile": "Choose a file",
-  "intro": "Each block of lines comes with its last author. Move on a line to read why it changed, then go back before that change if needed.",
   "back": "Back",
   "showFile": "Show the file",
   "version": "Version blamed",

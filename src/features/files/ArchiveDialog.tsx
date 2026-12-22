@@ -42,16 +42,16 @@ export function ArchiveDialog({
   const project = getAppContext().repo?.name ?? "project";
   const proposed = `${project}-${revisionName(revision).replaceAll("/", "-")}.${extensions[format]}`;
   const destination = destinationOf(place, proposed);
+  const isReady = place.folder !== "" && place.name !== "";
   const command = formatCommand(
     "archive",
     `--format=${formats[format]}`,
     prefix && `--prefix=${prefix.replace(/\/+$/, "")}/`,
-    `--output=${displayPath(destination)}`,
+    `--output=${isReady ? displayPath(destination) : "<file>"}`,
     revision,
     folder !== undefined && "--",
     folder !== undefined && displayPath(folder),
   );
-  const isReady = place.folder !== "" && place.name !== "";
   const run = async () => {
     const done = await writeOutside({
       repoId,

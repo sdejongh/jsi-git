@@ -5,12 +5,13 @@ import { Button } from "@/components";
 import type { RepoId } from "@/ipc/types";
 import { mark } from "./actions";
 import { hasCustomTerms } from "./model";
+import { useBisectStore } from "./store";
 
 /** "It works", "it does not", "cannot tell": or the words chosen for the search. */
 export function Verdicts({
   repoId,
   terms,
-  disabled,
+  disabled: isDisabled,
   size,
 }: {
   repoId: RepoId;
@@ -20,6 +21,8 @@ export function Verdicts({
 }) {
   const { t } = useTranslation("bisect");
   const custom = hasCustomTerms(terms);
+  const isMarking = useBisectStore((state) => state.marking[repoId] === true);
+  const disabled = isDisabled || isMarking;
   return (
     <>
       <Button size={size} icon={Check} disabled={disabled} onClick={() => void mark(repoId, "good")}>

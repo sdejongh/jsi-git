@@ -172,9 +172,6 @@ function Blamed({ repoId, step }: { repoId: RepoId; step: Step }) {
           className="ml-auto min-w-0 max-w-full"
         />
       </div>
-      <Explain tipId="blame.intro" className="mx-pad mt-2">
-        {t("intro")}
-      </Explain>
       {query.error ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} />
       ) : model ? (
@@ -474,17 +471,7 @@ function Why({
             {commit.author.name} · <RelativeTime value={new Date(commit.author.time * 1000).toISOString()} />{" "}
             · <Sha value={commit.oid} />
           </p>
-          {detail.data?.body && (
-            <p className="select-text whitespace-pre-wrap text-pretty text-muted text-sm">
-              {detail.data.body}
-            </p>
-          )}
         </>
-      )}
-      {hunk.path !== "" && (
-        <p className="text-subtle text-xs">
-          {t("origin", { number: line.originalNumber, path: displayPath(hunk.path) })}
-        </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="primary" icon={History} disabled={!onBefore} onClick={onBefore}>
@@ -510,6 +497,14 @@ function Why({
           />
         )}
       </div>
+      {!commit.isUncommitted && detail.data?.body && (
+        <p className="select-text whitespace-pre-wrap text-pretty text-muted text-sm">{detail.data.body}</p>
+      )}
+      {hunk.path !== "" && (
+        <p className="text-subtle text-xs">
+          {t("origin", { number: line.originalNumber, path: displayPath(hunk.path) })}
+        </p>
+      )}
       {!onBefore && !commit.isUncommitted && <p className="text-subtle text-xs">{t("noBefore")}</p>}
       {onBefore && <Explain>{t("beforeHelp", { revision: revisionName(oid ?? "HEAD") })}</Explain>}
     </aside>

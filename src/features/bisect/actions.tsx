@@ -23,22 +23,32 @@ import {
   resetBisect,
   revertCommit,
 } from "@/ipc/bisect";
+import { queryClient, repoKey } from "@/ipc/queries";
 import type { RepoId } from "@/ipc/types";
 import { answersOf, defaultTerms, verdictWord } from "./model";
+import { useBisectStore } from "./store";
 
 const refresh = ["status", "refs", "operation"] as ("status" | "refs" | "operation")[];
 
 export async function mark(repoId: RepoId, verdict: BisectVerdict, revisions: string[] = []) {
-  // The words may have been chosen at the start: the command shows them.
-  const terms = (await getBisectState(repoId).catch(() => null))?.terms ?? defaultTerms;
-  const command = formatCommand("bisect", verdictWord(verdict, terms), ...revisions);
-  return runOperation({
-    repoId,
-    title: i18n.t("bisect:marking"),
-    command,
-    refresh,
-    run: (opId) => markBisect(repoId, verdict, revisions, opId),
-  });
+  const { marking, setMarking } = useBisectStore.getState();
+  if (marking[repoId]) return;
+  setMarking(repoId, true);
+  try {
+    // The words may have been chosen at the start: the command shows them.
+    const terms = (await getBisectState(repoId).catch(() => null))?.terms ?? defaultTerms;
+    await runOperation({
+      repoId,
+      title: i18n.t("bisect:marking"),
+      command: formatCommand("bisect", verdictWord(verdict, terms), ...revisions),
+      refresh,
+      run: (opId) => markBisect(repoId, verdict, revisions, opId),
+    });
+    // The buttons come back once they are about the next commit.
+    await queryClient.refetchQueries({ queryKey: repoKey(repoId, "operation", "bisect"), exact: true });
+  } finally {
+    setMarking(repoId, false);
+  }
 }
 
 const reset = (repoId: RepoId) =>

@@ -20,7 +20,6 @@ import {
   cn,
   displayPath,
   EmptyState,
-  Explain,
   IconButton,
   type IconType,
   type ListHandle,
@@ -191,9 +190,6 @@ export default function FilesList({ repoId, viewId, params }: ViewProps) {
           </Button>
         </div>
       )}
-      <Explain tipId="files.intro" className="m-pad mb-0">
-        {t("intro")}
-      </Explain>
       {error ? (
         <QueryError error={error} onRetry={retry} />
       ) : isPending ? (

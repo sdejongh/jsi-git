@@ -9,7 +9,6 @@
   "loading": "Reading…",
   "readingHistory": "Reading the last changes…",
   "searchContents": "Search in the files",
-  "intro": "Pick a version above to see the project as it was. Right-click a file for what you can do with it.",
   "empty": "No file here",
   "emptyHelp": "This version of the project holds no file yet.",
   "filtering": {

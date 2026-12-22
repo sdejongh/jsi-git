@@ -19,6 +19,9 @@ export interface Run {
 interface Store {
   forms: Record<RepoId, StartForm>;
   runs: Record<RepoId, Run>;
+  /** An answer is being recorded: a second click must not answer for the next commit. */
+  marking: Record<RepoId, boolean>;
+  setMarking: (repoId: RepoId, value: boolean) => void;
   edit: (repoId: RepoId, values: Partial<StartForm>) => void;
   setCommand: (repoId: RepoId, command: string) => void;
   /** Kept here so that the run and its output survive leaving the view. */
@@ -38,6 +41,8 @@ export const useBisectStore = create<Store>((set, get) => {
   return {
     forms: {},
     runs: {},
+    marking: {},
+    setMarking: (repoId, value) => set(({ marking }) => ({ marking: { ...marking, [repoId]: value } })),
     edit: (repoId, values) =>
       set(({ forms }) => ({ forms: { ...forms, [repoId]: { ...(forms[repoId] ?? emptyForm), ...values } } })),
     setCommand: (repoId, command) => update(repoId, () => ({ command })),

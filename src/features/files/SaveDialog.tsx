@@ -25,8 +25,8 @@ export function SaveDialog({ repoId, revision, path }: { repoId: RepoId; revisio
   const [filters, setFilters] = useState(false);
   const proposed = nameOf(path);
   const destination = destinationOf(place, proposed);
-  const command = `${formatCommand("cat-file", filters ? "--filters" : "blob", `${revision}:${displayPath(path)}`)} > ${quoteArgument(displayPath(destination))}`;
   const isReady = place.folder !== "" && place.name !== "";
+  const command = `${formatCommand("cat-file", filters ? "--filters" : "blob", `${revision}:${displayPath(path)}`)} > ${isReady ? quoteArgument(displayPath(destination)) : "<file>"}`;
   const save = async () => {
     const done = await writeOutside({
       repoId,

@@ -203,20 +203,31 @@ function FileContent({
   const lineCount = data?.data.type === "text" ? splitLines(data.data.text).length : null;
 
   return (
-    <>
+    <div className="@container flex min-h-0 flex-1 flex-col">
       <PanelHeader
         title={name}
         actions={
           <>
             {!isNew && (
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={ScrollText}
-                onClick={() => openBlame(repoId, { path, revision })}
-              >
-                {t("blame")}
-              </Button>
+              <>
+                {/* The word goes when the name of the file would be cut. */}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={ScrollText}
+                  className="@max-[520px]:hidden"
+                  onClick={() => openBlame(repoId, { path, revision })}
+                >
+                  {t("blame")}
+                </Button>
+                <IconButton
+                  icon={ScrollText}
+                  size="sm"
+                  className="@min-[520px]:hidden"
+                  label={t("blame")}
+                  onClick={() => openBlame(repoId, { path, revision })}
+                />
+              </>
             )}
             {history && "onSelect" in history && !isNew && (
               <IconButton
@@ -273,7 +284,7 @@ function FileContent({
         )}
       </div>
       <Attributes repoId={repoId} revision={revision} path={path} />
-    </>
+    </div>
   );
 }
 
