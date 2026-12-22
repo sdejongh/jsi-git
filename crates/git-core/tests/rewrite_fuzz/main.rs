@@ -297,6 +297,8 @@ fn to_edit(edit: &Edit) -> Rewrite {
 
 /// Changes that the user did not commit.
 fn make_dirty(random: &mut Random, repo: &TestRepo, files: &Files) {
+    // Absent when git was installed without its templates.
+    fs::create_dir_all(repo.path().join(".git/info")).unwrap();
     fs::write(repo.path().join(".git/info/exclude"), "*.log\ndir0\n").unwrap();
     let tracked: Vec<&Vec<u8>> = files
         .iter()
@@ -656,7 +658,28 @@ async fn run(seed: u64, tally: &mut Tally) {
             let RewriteRefusal::Conflict { commit, .. } = reason else {
                 panic!("refused for {reason:?} instead of a conflict: {context}");
             };
-            assert_eq!(*commit, id, "{context}");
+            if *commit != id {
+                // Several lines can conflict, and versions of git do not list them in the same order.
+                // The reference must stop there too when it starts with that line.
+                let actual = commit.to_string();
+                let (line, others): (Vec<_>, Vec<_>) = std::mem::take(&mut world.order)
+                    .into_iter()
+                    .partition(|id| world.is_ancestor(id, &actual));
+                world.order = [line, others].concat();
+                let edit = edit.as_ref().expect("filters have no conflict");
+                let again = reference::edit(
+                    &mut world,
+                    &repo,
+                    edit,
+                    &in_scope,
+                    committer.as_deref(),
+                    drops,
+                );
+                assert!(
+                    matches!(&again, Err(Refusal::Conflict(id)) if *id == actual),
+                    "stopped at {actual} instead of {id}: {context}"
+                );
+            }
             return tally.add("refused: Conflict");
         }
         (Err(Refusal::Conflict(id)), PlanResult::Ready { .. }) => {

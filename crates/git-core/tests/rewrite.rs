@@ -2374,6 +2374,8 @@ async fn refs_with_hostile_names() {
         "refs/heads/-d",
         "refs/heads/--stdin",
         "refs/heads/HEAD",
+        // Windows has no file with this character.
+        #[cfg(not(windows))]
         "refs/heads/$(touch>owned)",
         "refs/heads/a'b;c&d",
         "refs/tags/main",
