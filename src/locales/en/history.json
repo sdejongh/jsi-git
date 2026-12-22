@@ -119,12 +119,6 @@
     "typeChanged": "Type changed",
     "unmerged": "In conflict"
   },
-  "diff": {
-    "binary": "Binary file, no text to compare.",
-    "tooLarge": "This difference is too large to show.",
-    "submodule": "The commit of this submodule changed.",
-    "none": "No difference in content."
-  },
   "compare": {
     "title": "Comparison",
     "from": "From",
@@ -152,7 +146,9 @@
     "end": "To line",
     "name": "Function name or regular expression",
     "show": "Show history",
-    "empty": "No commit changed these lines."
+    "empty": "No commit changed these lines.",
+    "ready": "Choose the lines to follow",
+    "readyHelp": "Each commit that changed them will appear here, newest first."
   },
   "close": "Close",
   "statistics": {
@@ -180,5 +176,6 @@
   "shortcut": {
     "parent": "Go to the parent commit",
     "child": "Go to the child commit"
-  }
+  },
+  "noDifference": "No difference in this file"
 }

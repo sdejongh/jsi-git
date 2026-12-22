@@ -56,10 +56,14 @@ export async function executeCommand(command: CommandContribution, ctx = getAppC
   );
 }
 
-/** Runs another feature's command by id. Does nothing when that feature is absent. */
-export async function runCommand(id: string): Promise<void> {
+/**
+ * Runs another feature's command by id. Does nothing when that feature is absent. After waiting for
+ * something, give the repository: the user may have gone to another tab in the meantime.
+ */
+export async function runCommand(id: string, repoId?: RepoId): Promise<void> {
   const command = getRegistry().commands.find((item) => item.id === id);
-  if (command) await executeCommand(command);
+  const ctx = getAppContext();
+  if (command) await executeCommand(command, repoId ? { ...ctx, repo: getRepository(repoId) } : ctx);
 }
 
 export function hasCommand(id: string): boolean {
@@ -111,10 +115,10 @@ export interface RunOptions<T> {
   success?: string | ((result: T) => string);
   /** The backend took a restore point: the success message offers Undo. */
   undoable?: boolean;
+  /** For an error explained next to the control that caused it. Return true to not report it again. */
+  onError?: (error: GitError) => boolean;
   /** Scopes to refresh at once, without waiting for the watcher. */
   refresh?: Scope[];
-  /** Return true for an error you deal with yourself, such as by asking a question: it is not reported. */
-  onError?: (error: GitError) => boolean;
 }
 
 /**
@@ -122,7 +126,7 @@ export interface RunOptions<T> {
  * success with Undo, and explains errors. Resolves with undefined when it failed or was cancelled.
  */
 export async function runOperation<T>(options: RunOptions<T>): Promise<T | undefined> {
-  const { repoId, title, command, run, success, undoable, refresh = ["status", "refs"], onError } = options;
+  const { repoId, title, command, run, success, undoable, onError, refresh = ["status", "refs"] } = options;
   const opId = crypto.randomUUID();
   const { start, finish } = useOperations.getState();
   start({ opId, repoId, title, command: command ?? null });

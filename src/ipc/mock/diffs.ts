@@ -138,7 +138,7 @@ export const rustPatch = `@@ -12,15 +12,22 @@ use crate::config::Limits;
          for _ in 0..60 {
              assert!(limiter.check(&key()).is_ok());`;
 
-const markdownPatch = `@@ -1,5 +1,7 @@
+export const markdownPatch = `@@ -1,5 +1,7 @@
  # Limits
  
 -Each key may send 60 requests per minute.
@@ -149,7 +149,7 @@ const markdownPatch = `@@ -1,5 +1,7 @@
 +Clients should wait that long before trying again.
 \\ No newline at end of file`;
 
-const cssPatch = `@@ -1,6 +1,7 @@
+export const cssPatch = `@@ -1,6 +1,7 @@
  @media print {\r
 -  nav,\r
 -  footer {\r
@@ -271,7 +271,7 @@ function createAnyDiff(path: string, options: DiffOptions): FileDiff {
   }
 }
 
-const svg = (colour: string, radius: number) =>
+export const svg = (colour: string, radius: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160"><rect x="16" y="16" width="208" height="128" rx="14" fill="none" stroke="${colour}" stroke-width="8"/><circle cx="120" cy="80" r="${radius}" fill="${colour}"/></svg>`;
 
 export function createSides(path: string): DiffSides {
