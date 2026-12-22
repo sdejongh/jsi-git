@@ -50,6 +50,19 @@ pub async fn compare(
     if edit.is_some() {
         return;
     }
+    // The engine removes the symbolic links that lose their whole target. Others make them empty,
+    // which git cannot check out.
+    let loses_target = |id: &String| {
+        let target = String::from_utf8_lossy(world.store.data(id)).into_owned();
+        let replace = |text: String, (old, new): &(&str, Option<&str>)| {
+            text.replace(old, new.unwrap_or("***REMOVED***"))
+        };
+        !target.is_empty() && filter.replace.iter().fold(target, replace).is_empty()
+    };
+    let mut files = world.commits.values().flat_map(|commit| &commit.files);
+    if files.any(|(_, (mode, id))| *mode == "120000" && loses_target(id)) {
+        return;
+    }
     // Other tools also drop those, once what they follow is gone.
     let has_empty_commits = world
         .commits
