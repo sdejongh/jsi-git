@@ -50,8 +50,16 @@ export function useOperation(repoId: RepoId): OperationView {
       : conflicts.data?.find((file) => file.kind === "bothModified" || file.kind === "bothAdded");
   const { data: sample } = useConflict(repoId, labelled?.path ?? null);
 
+  const labels = useMemo(() => {
+    if (!sample || !isThreeWay(sample.content)) return null;
+    const region = sample.content.regions.find((item) => item.type === "conflict");
+    return region ? { ours: region.oursLabel, theirs: region.theirsLabel } : null;
+  }, [sample]);
+
   const files = conflicts.data;
   const step = stepOf(operation);
+  const seen = useSeenConflicts((state) => state.repos[repoId]);
+  const shownLabels = labels ?? (seen?.step === step ? seen.labels : null) ?? null;
   const isPending = operations.isPending || conflicts.isPending;
   useEffect(() => {
     if (!isPending && files) {
@@ -59,19 +67,16 @@ export function useOperation(repoId: RepoId): OperationView {
         repoId,
         step,
         files.map((file) => file.path),
+        labels,
       );
     }
-  }, [repoId, isPending, files, step]);
+  }, [repoId, isPending, files, step, labels]);
 
   const branch = repo?.branch ?? null;
   const headOid = repo?.headSha ?? null;
   const view = useMemo(() => {
     const subjects = new Map(rebase?.commits.map(({ commit }) => [commit.oid, commit.subject] as const));
     for (const commit of [appliedCommit, ontoCommit]) if (commit) subjects.set(commit.sha, commit.subject);
-    const region =
-      sample && isThreeWay(sample.content)
-        ? sample.content.regions.find((item) => item.type === "conflict")
-        : undefined;
     const subjectOf = (oid: string) => subjects.get(oid) ?? null;
     return {
       info: describeOperation({
@@ -85,12 +90,12 @@ export function useOperation(repoId: RepoId): OperationView {
           isRemote: remote !== null,
         })),
         subjectOf,
-        labels: region ? { ours: region.oursLabel, theirs: region.theirsLabel } : null,
+        labels: shownLabels,
       }),
       progress: progressOf(operation, rebase),
       subject: applied ? subjectOf(applied) : null,
     };
-  }, [operation, rebase, branch, headOid, branches, appliedCommit, ontoCommit, sample, applied]);
+  }, [operation, rebase, branch, headOid, branches, appliedCommit, ontoCommit, shownLabels, applied]);
 
   return {
     ...view,

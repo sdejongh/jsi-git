@@ -104,7 +104,7 @@ export default function TextResolver(props: FileResolverProps & { detail: TextCo
             />
             <Button
               size="sm"
-              icon={Check}
+              icon={remaining === 0 ? Check : undefined}
               variant={remaining === 0 ? "primary" : "secondary"}
               className="mx-1"
               title={remaining === 0 ? undefined : t("finish.remaining", { count: remaining })}

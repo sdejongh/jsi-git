@@ -1,4 +1,5 @@
 import { CircleCheckBig, FileCheck2, PartyPopper } from "lucide-react";
+import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { RepoPath } from "@/bindings/RepoPath";
 import {
@@ -19,11 +20,12 @@ import { useViewSelection } from "@/stores/workspace";
 import { restore } from "./actions";
 import { continueOperation, isPendingOperation } from "./banner/run";
 import { sideColors } from "./colors";
+import { runEditorKey } from "./editor/shortcuts";
 import { FileList } from "./FileList";
 import { FileResolver } from "./FileResolver";
 import { displayPath } from "./model/paths";
 import { useSideNames } from "./names";
-import { useResolvedPaths } from "./store";
+import { getActiveEditor, useResolvedPaths } from "./store";
 import { type OperationView, useOperation } from "./useOperation";
 
 const listSizes = {
@@ -52,8 +54,18 @@ export default function ConflictsView({ repoId, viewId }: ViewProps) {
   const isResolvedShown = !file && chosen !== undefined && resolved.includes(chosen);
   // Nothing chosen, or a file that is gone: go on with the first one that is left.
   const shown = file ?? (isResolvedShown ? undefined : files[0]);
+
+  // Before the button that has the focus: Alt+Down would open its menu instead of going to the next conflict.
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    const editor = getActiveEditor(repoId);
+    if (!editor || !event.currentTarget.contains(target) || target.closest(".cm-editor")) return;
+    if (!runEditorKey(event.nativeEvent, editor)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
   return (
-    <div className="flex min-h-0 flex-1" style={sideColors(mode)}>
+    <div className="flex min-h-0 flex-1" style={sideColors(mode)} onKeyDownCapture={onKeyDown}>
       <PaneGroup id={`${mode}.conflicts`} className="min-h-0 flex-1">
         <Pane id="files" {...listSizes[mode]} maxSize="45%" groupResizeBehavior="preserve-pixel-size">
           <FileList
@@ -124,8 +136,8 @@ function AllResolved({ repoId, operation }: { repoId: RepoId; operation: Operati
     <EmptyState
       icon={PartyPopper}
       title={t("allResolved.title")}
-      description={isPending ? t(`ready.${situation}`) : t(`noContinue.${situation}`)}
-      guidance={t("allResolved.help")}
+      description={isPending ? t(`ready.${situation}`) : t(`allResolved.${situation}`)}
+      guidance={isPending ? t("allResolved.help") : undefined}
       actions={
         isPending ? (
           <Button variant="primary" size="lg" onClick={() => void continueOperation(repoId, operation)}>

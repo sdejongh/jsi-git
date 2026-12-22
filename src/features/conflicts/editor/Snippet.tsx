@@ -57,7 +57,7 @@ export function Snippet({
       aria-label={label}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable from the keyboard
       tabIndex={0}
-      className="min-h-0 flex-1 select-text overflow-auto py-2 font-mono text-sm leading-[1.55] [font-variant-ligatures:none] focus-visible:-outline-offset-2"
+      className="@max-[559px]:col-span-2 max-h-56 min-h-0 select-text @min-[560px]:max-h-none overflow-auto py-2 font-mono text-sm leading-[1.55] [font-variant-ligatures:none] focus-visible:-outline-offset-2"
     >
       <div className="w-max min-w-full">
         {before && <span className={around}>{before}</span>}

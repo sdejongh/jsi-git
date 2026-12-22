@@ -282,7 +282,9 @@
   },
   "allResolved": {
     "title": "All conflicts are resolved",
-    "help": "If you are unsure, look at the result in Changes first. Nothing is final until you continue."
+    "help": "If you are unsure, look at the result in Changes first. Nothing is final until you continue.",
+    "stash": "The changes are in your files, and the stash is kept until you delete it.",
+    "loose": "The result is in your files. There is nothing else to do."
   },
   "none": {
     "title": "No conflict",

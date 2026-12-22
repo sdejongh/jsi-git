@@ -51,7 +51,7 @@ export function GuidedLayout({ session, snapshot, names, info }: ChoiceProps & {
       </div>
       <p className="shrink-0 text-pretty px-pad pt-1.5">{t(`story.${storyOf(conflict)}`, values)}</p>
 
-      <div className="grid min-h-44 flex-[3_1_0] shrink-0 grid-cols-1 gap-3 px-pad pt-3 @min-[560px]:grid-cols-2">
+      <div className="grid shrink-0 grid-cols-1 gap-3 px-pad pt-3 @min-[560px]:min-h-44 @min-[560px]:flex-[3_1_0] @min-[560px]:grid-cols-2">
         {sides.map((side) => {
           const isKept = current === side;
           return (
@@ -59,7 +59,9 @@ export function GuidedLayout({ session, snapshot, names, info }: ChoiceProps & {
               key={side}
               aria-label={names[side].full}
               className={cn(
-                "flex min-h-40 min-w-0 flex-col overflow-hidden rounded-panel border bg-surface",
+                // Narrow: the button goes next to the name, to leave the height to the text.
+                "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-panel border bg-surface",
+                "@min-[560px]:min-h-40 @min-[560px]:grid-cols-1 @min-[560px]:grid-rows-[auto_minmax(0,1fr)_auto]",
                 isKept ? ["border-2", sideClass[side].border] : "border-line",
               )}
             >
@@ -76,15 +78,23 @@ export function GuidedLayout({ session, snapshot, names, info }: ChoiceProps & {
                 after={after}
                 label={t("side.label", { name: names[side].short })}
               />
-              <div className="border-line border-t p-2">
+              <div
+                className={cn(
+                  "col-start-2 row-start-1 flex items-center px-2",
+                  "@min-[560px]:col-start-1 @min-[560px]:row-start-3 @min-[560px]:border-line @min-[560px]:border-t @min-[560px]:bg-surface @min-[560px]:py-2",
+                  sideClass[side].soft,
+                )}
+              >
                 <Button
-                  className="w-full min-w-0"
+                  className="w-full min-w-0 @max-[559px]:h-8 @max-[559px]:px-3"
+                  aria-label={t(isKept ? "choice.kept" : "choice.keep", { name: names[side].short })}
                   variant={current === "unresolved" ? "primary" : "secondary"}
                   icon={isKept ? Check : undefined}
                   aria-pressed={isKept}
                   onClick={() => session.choose(side)}
                 >
-                  <span className="truncate">
+                  <span className="@min-[560px]:hidden">{t(isKept ? "side.kept" : "side.keep")}</span>
+                  <span className="hidden truncate @min-[560px]:inline">
                     {t(isKept ? "choice.kept" : "choice.keep", { name: names[side].short })}
                   </span>
                 </Button>

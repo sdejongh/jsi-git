@@ -1,7 +1,7 @@
-import { FileCheck2 } from "lucide-react";
+import { Eye, EyeOff, FileCheck2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cn, Pane, PaneGroup, PaneSeparator } from "@/components";
+import { cn, IconButton, Pane, PaneGroup, PaneSeparator } from "@/components";
 import { sideClass } from "../colors";
 import type { OperationInfo, Side } from "../model/sides";
 import { SideTitle } from "../SideLegend";
@@ -59,13 +59,14 @@ export function PanesLayout({
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-line border-b px-pad py-1.5 compact:py-1">
         <ConflictStepper session={session} snapshot={snapshot} />
         {mode === "visual" && <ConflictPips session={session} snapshot={snapshot} />}
-        <ChoiceBar
-          session={session}
-          snapshot={snapshot}
-          names={names}
-          isBaseShown={isBaseShown}
-          onToggleBase={() => setBaseShown(!isBaseShown)}
+        <IconButton
+          icon={isBaseShown ? EyeOff : Eye}
+          size="sm"
+          label={t(isBaseShown ? "base.hide" : "base.show")}
+          pressed={isBaseShown}
+          onClick={() => setBaseShown(!isBaseShown)}
         />
+        <ChoiceBar session={session} snapshot={snapshot} names={names} />
       </div>
       {isBaseShown && (
         <BaseStrip conflict={session.conflict()} className="shrink-0 border-line border-b bg-sunken" />

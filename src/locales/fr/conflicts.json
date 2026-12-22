@@ -287,7 +287,9 @@
   },
   "allResolved": {
     "title": "Tous les conflits sont résolus",
-    "help": "En cas de doute, regardez d’abord le résultat dans Modifications. Rien n’est définitif tant que vous n’avez pas continué."
+    "help": "En cas de doute, regardez d’abord le résultat dans Modifications. Rien n’est définitif tant que vous n’avez pas continué.",
+    "stash": "Les modifications sont dans vos fichiers, et le stash est conservé jusqu’à ce que vous le supprimiez.",
+    "loose": "Le résultat est dans vos fichiers. Il n’y a rien d’autre à faire."
   },
   "none": {
     "title": "Aucun conflit",

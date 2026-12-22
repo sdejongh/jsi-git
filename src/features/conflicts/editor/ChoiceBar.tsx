@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Eye, EyeOff } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, cn, IconButton, Kbd, Menu, type MenuEntry, Tooltip } from "@/components";
 import { useSettings } from "@/stores/settings";
@@ -19,8 +19,7 @@ export interface ChoiceProps {
 export function ConflictStepper({
   session,
   snapshot: { tracked, active },
-  children,
-}: Pick<ChoiceProps, "session" | "snapshot"> & { children?: React.ReactNode }) {
+}: Pick<ChoiceProps, "session" | "snapshot">) {
   const { t } = useTranslation("conflicts");
   const count = tracked.length;
   return (
@@ -44,7 +43,6 @@ export function ConflictStepper({
       <span className="tabular whitespace-nowrap px-1 font-medium" aria-live="polite">
         {t("step.position", { number: active + 1, count })}
       </span>
-      {children}
     </div>
   );
 }
@@ -106,11 +104,7 @@ function useOtherChoices({ session, snapshot, names }: ChoiceProps): MenuEntry[]
 }
 
 /** Every choice for the conflict on screen, in one row. */
-export function ChoiceBar({
-  isBaseShown,
-  onToggleBase,
-  ...props
-}: ChoiceProps & { isBaseShown: boolean; onToggleBase: () => void }) {
+export function ChoiceBar(props: ChoiceProps) {
   const { session, snapshot, names } = props;
   const { t } = useTranslation("conflicts");
   const isCompact = useSettings((state) => state.mode === "compact");
@@ -141,13 +135,6 @@ export function ChoiceBar({
       <Button size="sm" variant="ghost" onClick={() => session.editByHand()}>
         {t("choice.custom")}
       </Button>
-      <IconButton
-        icon={isBaseShown ? EyeOff : Eye}
-        size="sm"
-        label={t(isBaseShown ? "base.hide" : "base.show")}
-        pressed={isBaseShown}
-        onClick={onToggleBase}
-      />
     </div>
   );
 }

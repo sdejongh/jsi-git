@@ -82,14 +82,18 @@ class BarWidget extends WidgetType {
     bar.className = `cm-conflict-bar ${className}`;
     bar.style.height = `${height}px`;
     bar.dataset.conflict = String(index);
-    const number = bar.appendChild(document.createElement("span"));
+    // Stays in sight when a long line is scrolled sideways.
+    const inner = bar.appendChild(document.createElement("div"));
+    const number = inner.appendChild(document.createElement("span"));
     number.className = "cm-conflict-number";
     number.textContent = String(index + 1);
-    const text = bar.appendChild(document.createElement("span"));
-    text.className = "cm-conflict-title";
-    text.textContent = title;
+    if (title) {
+      const text = inner.appendChild(document.createElement("span"));
+      text.className = "cm-conflict-title";
+      text.textContent = title;
+    }
     if (button) {
-      const element = bar.appendChild(document.createElement("button"));
+      const element = inner.appendChild(document.createElement("button"));
       element.type = "button";
       element.textContent = button.text;
       element.setAttribute("aria-label", button.label);
@@ -374,19 +378,27 @@ const paneTheme: Extension = EditorView.theme({
   ".cm-content": { padding: "0" },
   ".cm-line": { padding: "0 12px 0 10px" },
   ".cm-conflict-bar": {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "0 8px 0 10px",
+    boxSizing: "border-box",
     fontFamily: sans,
     fontSize: "var(--fs-xs)",
     color: "var(--fg-muted)",
     userSelect: "none",
-    overflow: "hidden",
     whiteSpace: "nowrap",
     borderTop: "1px solid var(--line)",
     boxShadow: "inset 3px 0 0 transparent",
   },
+  ".cm-conflict-bar > div": {
+    position: "sticky",
+    left: "0",
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    width: "max-content",
+    height: "100%",
+    padding: "0 8px 0 10px",
+  },
+  // Clear of the line numbers, which do not scroll.
+  ".cm-result.cm-conflict-bar > div": { left: "3.5em" },
   ".cm-conflict-number": {
     minWidth: "1.6em",
     padding: "0 4px",
@@ -399,7 +411,6 @@ const paneTheme: Extension = EditorView.theme({
     border: "1px solid var(--line-control)",
     lineHeight: "1.35",
   },
-  ".cm-conflict-title": { overflow: "hidden", textOverflow: "ellipsis", flex: "1 1 auto" },
   ".cm-conflict-bar button": {
     flex: "none",
     height: "calc(100% - 4px)",

@@ -6,13 +6,14 @@ import {
   type Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import type { EditorView } from "@codemirror/view";
 import type { ConflictDetail } from "@/bindings/ConflictDetail";
 import type { RegionChoice } from "@/bindings/RegionChoice";
 import type { RepoPath } from "@/bindings/RepoPath";
 import type { RepoId } from "@/ipc/types";
 import {
   type Conflict,
+  choiceText,
   type Pieces,
   rawConflicts,
   type SimpleChoice,
@@ -165,7 +166,7 @@ export class ConflictSession {
     this.#active = index;
     if (this.state.field(trackedField)[index]?.type === "unresolved") {
       const conflict = this.conflict(index);
-      const text = conflict ? conflict.ours + conflict.theirs : "";
+      const text = (conflict && choiceText(conflict, { type: "oursThenTheirs" })) ?? "";
       this.dispatch(chooseSpec(this.state, this.pieces, new Map([[index, { type: "custom", text }]])));
     }
     const item = this.state.field(trackedField)[index];
@@ -222,10 +223,35 @@ export class ConflictSession {
     if (open !== undefined) this.goTo(open);
   }
 
-  reveal(y: "center" | "nearest" = "center"): void {
-    const item = this.state.field(trackedField)[this.#active];
-    if (!item || !this.view) return;
-    this.view.dispatch({ effects: EditorView.scrollIntoView(item.from, { y }) });
+  /**
+   * Shows the current conflict in the editor. The scroll effect of CodeMirror would also scroll what is
+   * around it, and in Guided push the two versions out of sight.
+   */
+  reveal(where: "context" | "nearest" = "context", isRetry = false): void {
+    const { view } = this;
+    if (!view) return;
+    view.requestMeasure({
+      key: "reveal",
+      read: () => {
+        const item = this.state.field(trackedField)[this.#active];
+        if (!item) return null;
+        const { top } = view.lineBlockAt(item.from);
+        const { bottom } = view.lineBlockAt(Math.max(item.from, item.to - 1));
+        const { scrollTop, clientHeight } = view.scrollDOM;
+        if (where === "nearest" && top >= scrollTop) {
+          if (bottom <= scrollTop + clientHeight) return null;
+          return Math.min(top, bottom - clientHeight);
+        }
+        // Leaves some lines above it, to see where it is.
+        return top - clientHeight / 4;
+      },
+      write: (scrollTop) => {
+        if (scrollTop === null) return;
+        view.scrollDOM.scrollTop = scrollTop;
+        // Lines that were never on screen have an estimated height, so look again once they are.
+        if (!isRetry) requestAnimationFrame(() => this.reveal(where, true));
+      },
+    });
   }
 
   setAppearance(extension: Extension): void {

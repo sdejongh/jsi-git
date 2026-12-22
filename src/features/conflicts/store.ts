@@ -20,32 +20,45 @@ interface Seen {
   paths: RepoPath[];
   /** All were resolved. Without an operation, the next conflicts have nothing to do with these. */
   done: boolean;
+  /** The names git wrote in the files. They go away with the last conflict, but the texts still need them. */
+  labels: Labels | null;
+}
+
+export interface Labels {
+  ours: string;
+  theirs: string;
 }
 
 export const stepOf = (operation: Operation | null): string =>
   operation ? [operation.kind, operation.step, operation.onto, ...operation.commits].join(" ") : "";
 
-export function remember(seen: Seen | undefined, step: string, paths: readonly RepoPath[]): Seen {
+export function remember(
+  seen: Seen | undefined,
+  step: string,
+  paths: readonly RepoPath[],
+  labels: Labels | null = null,
+): Seen {
   const done = paths.length === 0;
   const isSame = seen && seen.step === step && !(step === "" && seen.done && !done);
-  if (!isSame) return { step, paths: [...paths], done };
+  if (!isSame) return { step, paths: [...paths], done, labels };
   const added = paths.filter((path) => !seen.paths.includes(path));
-  if (added.length === 0 && seen.done === done) return seen;
-  return { step, paths: [...seen.paths, ...added], done };
+  const isKnown = labels === null || seen.labels?.theirs === labels.theirs;
+  if (added.length === 0 && seen.done === done && isKnown) return seen;
+  return { step, paths: [...seen.paths, ...added], done, labels: labels ?? seen.labels };
 }
 
 interface SeenState {
   repos: Record<RepoId, Seen>;
-  remember: (repoId: RepoId, step: string, paths: readonly RepoPath[]) => void;
+  remember: (repoId: RepoId, step: string, paths: readonly RepoPath[], labels: Labels | null) => void;
 }
 
 export const useSeenConflicts = create<SeenState>()(
   persist(
     (set, get) => ({
       repos: {},
-      remember: (repoId, step, paths) => {
+      remember: (repoId, step, paths, labels) => {
         const before = get().repos[repoId];
-        const next = remember(before, step, paths);
+        const next = remember(before, step, paths, labels);
         if (next === before) return;
         set((state) => ({ repos: { ...state.repos, [repoId]: next } }));
         // The choices made for another commit mean nothing here.

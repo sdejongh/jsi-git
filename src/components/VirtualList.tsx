@@ -155,7 +155,8 @@ export function ListCore<T>({
   const rowId = (key: string) => `${listId}-${key}`;
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.target !== event.currentTarget) return;
+    // Alt with an arrow is a shortcut of the view, such as "next conflict".
+    if (event.target !== event.currentTarget || event.altKey) return;
     const index = state.active === null ? -1 : keys.indexOf(state.active);
     const current = items[index];
     const page = Math.max(1, Math.floor((scroller.current?.clientHeight ?? 400) / height) - 1);
