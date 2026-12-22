@@ -70,7 +70,38 @@ Run `npm run bindings` after you change a DTO in Rust, and commit the result. CI
 - **End-to-end (`npm run e2e`).** WebdriverIO through `tauri-driver`, on the real app. On Linux, run it under a virtual screen: `xvfb-run --auto-servernum npm run e2e`. It needs `WebKitWebDriver` (package `webkit2gtk-driver`). CI runs it on Linux only.
 - **Bindings check.** `npm run bindings` followed by `git diff --exit-code src/bindings`. CI runs it.
 
-Continuous integration runs these on Ubuntu and Windows. See `.github/workflows/ci.yml`.
+### Fuzzing the rewrite of history
+
+`crates/git-core/tests/rewrite_fuzz/` creates random repositories, rewrites them, and compares the result with a naive implementation written separately (`reference.rs`). It also checks that nothing else changes, that nothing removed remains, and that Undo, Redo and a purge do what they say. The normal test suite runs a few seeds. Run more after any change in `src/rewrite/` or `src/undo/`:
+
+```sh
+JSI_GIT_FUZZ_SEED=1000 JSI_GIT_FUZZ_COUNT=2000 cargo test -p git-core --test rewrite_fuzz random_rewrites -- --nocapture
+```
+
+A failure prints its seed, which always gives the same repository. These variables help:
+
+| Variable | Effect |
+|---|---|
+| `JSI_GIT_FUZZ_JOBS` | Repositories processed at the same time (3) |
+| `JSI_GIT_FUZZ_COMMITS` | Commits in each repository (14) |
+| `JSI_GIT_FUZZ_COPY=<directory>` | Keeps the repository before and after. For one seed |
+| `JSI_GIT_FUZZ_TRACE=1` | Prints the git commands |
+| `JSI_GIT_FUZZ_TOOLS=1` | Also compares with `git filter-branch` and `git rebase` |
+| `JSI_GIT_FILTER_REPO=<path>` | Also compares with this copy of `git filter-repo` |
+
+`attack.rs` interrupts a rewrite. The normal test suite kills the application at some points, and `JSI_GIT_FUZZ_KILL_STEP=1` at all of them. Two tests, for Linux, need more:
+
+```sh
+# Kills git itself, at each of its calls that change the disk.
+gcc -shared -fPIC -o /tmp/kill.so crates/git-core/tests/rewrite_fuzz/kill.c -ldl
+JSI_GIT_FUZZ_PRELOAD=/tmp/kill.so cargo test -p git-core --test rewrite_fuzz git_is_killed -- --ignored --nocapture
+
+# Fills a small disk, with the test program that `cargo test --no-run` names.
+unshare -rm sh -c 'mount -t tmpfs -o size=80m tmpfs /mnt &&
+  TMPDIR=/mnt JSI_GIT_FUZZ_SMALL_DISK=/mnt <program> full_disk --ignored --nocapture'
+```
+
+Continuous integration runs the normal suites on Ubuntu and Windows. See `.github/workflows/ci.yml`.
 
 ## Releases
 
