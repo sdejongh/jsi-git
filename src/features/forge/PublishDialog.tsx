@@ -33,7 +33,8 @@ export const toRepositoryName = (text: string): string =>
 export function PublishDialog({ repo }: { repo: Pick<Repository, "id" | "name" | "branch"> }) {
   const { t } = useTranslation("forge");
   const { open, close } = useDialogHandle<string>();
-  const { data: accounts = [] } = useAccounts();
+  const { data: known } = useAccounts();
+  const accounts = known ?? [];
   const { data: remotes = [] } = useRemotes(repo.id);
   const [chosen, setChosen] = useState<string>();
   const account = accounts.find(({ id }) => id === chosen) ?? accounts[0];
@@ -84,12 +85,14 @@ export function PublishDialog({ repo }: { repo: Pick<Repository, "id" | "name" |
       }
     >
       {!account ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-pretty text-muted">{t("account.needed")}</p>
-          <Button variant="primary" icon={UserPlus} onClick={() => void openAccount()}>
-            {t("account.add")}
-          </Button>
-        </div>
+        known && (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-pretty text-muted">{t("account.needed")}</p>
+            <Button variant="primary" icon={UserPlus} onClick={() => void openAccount()}>
+              {t("account.add")}
+            </Button>
+          </div>
+        )
       ) : (
         <div className="flex flex-col gap-5 compact:gap-3">
           <Field label={t("account.label")}>

@@ -92,7 +92,7 @@ describe("publishing", () => {
     remotes.length = 0;
     void publish(repo);
     const dialog = within(await screen.findByRole("dialog", { name: "Publish this repository" }));
-    await user.click(dialog.getByRole("radio", { name: /^Public/ }));
+    await user.click(await dialog.findByRole("radio", { name: /^Public/ }));
     await user.click(dialog.getByRole("button", { name: "Create as public…" }));
     const question = within(await screen.findByRole("alertdialog"));
     expect(creates).not.toHaveBeenCalled();
