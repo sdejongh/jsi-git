@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Submodule } from "@/bindings/Submodule";
+import { navigate } from "@/extensions";
 import { listSubmodules } from "@/ipc/submodule";
 import { prepare, renderApp, renderInApp } from "@/test/app";
 import { spyOn } from "@/test/spy";
@@ -110,6 +111,14 @@ describe("emptying and removing", () => {
 });
 
 describe("the list", () => {
+  it("selects the one that was just added", async () => {
+    await renderApp({ tabs: ["repo-2"], viewId: "submodules" });
+    act(() => navigate("submodules", { key: "submodule:vendor/icons" }, "repo-2"));
+    expect(await screen.findByRole("heading", { name: "vendor/icons" })).toBeInTheDocument();
+    const row = await screen.findByRole("treeitem", { name: /vendor\/icons/ });
+    expect(row).toHaveAttribute("aria-selected", "true");
+  });
+
   it("explains what it is for when there is none", async () => {
     await renderApp({ viewId: "submodules" });
     expect(await screen.findByText("No other project in this one")).toBeInTheDocument();

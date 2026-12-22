@@ -128,7 +128,7 @@ export function MigrateTab({ repoId }: { repoId: RepoId }) {
                     <td className="tabular py-1 text-right">{size}</td>
                     <td className="tabular py-1 text-right text-muted">{files}</td>
                     <td className="py-1 text-right">
-                      {pattern.startsWith("*") && (
+                      {pattern.startsWith("*") && pattern !== "*.gitattributes" && (
                         <Button
                           size="sm"
                           disabled={options.include?.includes(pattern)}

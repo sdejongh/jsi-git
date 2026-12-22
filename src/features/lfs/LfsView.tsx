@@ -103,7 +103,7 @@ function Installed({
             <Button
               size="sm"
               icon={ArrowDownToLine}
-              disabled={!isReady || files?.length === 0}
+              disabled={!isReady || !files?.some(({ isCheckedOut }) => !isCheckedOut)}
               onClick={() => void pull(repoId, remote)}
             >
               {t("pull.open")}

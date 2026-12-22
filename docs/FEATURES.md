@@ -21,19 +21,19 @@ IDs are stable; use them in commits and in `STATUS.md`.
 - [ ] **UNDO** Restore points, undo/redo, undo history
 
 ## Advanced git
-- [ ] **WORKTREE** Add, list, move, lock, prune, repair, open as tab
-- [ ] **SUBMODULE** Add, init, update, sync, deinit, status, branch, foreach fetch; `subtree` when installed
-- [ ] **LFS** Install, track, status, fetch/pull/push, locks, prune, migrate
+- [x] **WORKTREE** Add, list, move, lock, prune, repair, open as tab
+- [~] **SUBMODULE** Add, init, update, sync, deinit, status, branch, foreach fetch; `subtree` when installed (missing: subtree is not covered by CI, where it is not installed)
+- [~] **LFS** Install, track, status, fetch/pull/push, locks, prune, migrate (missing: transfers and locks were never seen against a real LFS server)
 - [ ] **BISECT** Guided bisect, skip, automated run, log/replay, visualisation
 - [ ] **REFLOG** Browse, restore, recover lost commits (`fsck --lost-found`), expire
 - [ ] **BLAME** Blame with ignore-revs, move/copy detection, navigate to previous revision
 - [ ] **SEARCH** `grep` in tree or any revision, regex, pathspecs
 - [ ] **FILES** Tree at any revision, view/save file, last modification, `archive`, attributes and ignore checks
 - [ ] **PATCH** `format-patch`, `am`, `apply` (check, 3-way, reverse), `request-pull`, `send-email`, `imap-send`, `quiltimport`
-- [ ] **BUNDLE** Create, verify, clone/fetch from bundle
+- [x] **BUNDLE** Create, verify, clone/fetch from bundle
 - [ ] **NOTES** Add, edit, remove, merge, namespaces
 - [ ] **REPLACE** Replace refs, grafts
-- [ ] **SPARSE** Sparse checkout (cone and pattern), partial clone `backfill`, shallow deepen/unshallow
+- [~] **SPARSE** Sparse checkout (cone and pattern), partial clone `backfill`, shallow deepen/unshallow (missing: `backfill` was only seen on the mock)
 - [ ] **REWRITE** Remove file from history, change authors, split commit; `git history`/`replay` when available, `filter-repo` when installed, `filter-branch` fallback
 - [ ] **CONFIG** Graphical editor by scope with origin, includes, aliases, `mailmap`, attributes, identity profiles per repository
 - [ ] **HOOKS** List, enable, edit, create from sample, run, `core.hooksPath`

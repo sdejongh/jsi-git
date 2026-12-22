@@ -36,6 +36,13 @@ const headOf = (folder: string) => desk.git(folder, "rev-parse", "HEAD");
 const until = (on: App, check: () => boolean, what: string) =>
   on.browser.waitUntil(async () => check(), { timeout: 15_000, timeoutMsg: `Never happened: ${what}` });
 
+/** Confirms the form of the dialog: the page behind it can have a button of the same name. */
+async function submit(on: App): Promise<void> {
+  const button = on.browser.$("//*[@role='dialog']//button[@type='submit']");
+  await button.waitForClickable({ timeout: 15_000, timeoutMsg: "No form to confirm" });
+  await button.click();
+}
+
 describe("worktrees", () => {
   it("opens a branch in its own folder, then says what removing the folder loses", async () => {
     const folder = desk.repository("barn");
@@ -86,13 +93,14 @@ describe("worktrees", () => {
     await ui.click("button", "Move");
     const moved = desk.path("projects", "tools é");
     await ui.fill("New folder", moved);
-    await ui.browser.keys("Enter");
+    await submit(ui);
     await ui.see("Worktree moved to");
     expect(existsSync(join(moved, "README.md"))).toBe(true);
 
     await ui.click("button", "Lock");
-    await ui.fill("Reason of the lock", "on a disk");
-    await ui.browser.keys("Enter");
+    await ui.find("dialog", "Lock tools é");
+    await ui.fill("Reason of the lockoptional", "on a disk");
+    await submit(ui);
     await ui.see("is locked");
     expect(desk.git(folder, "worktree", "list", "--porcelain")).toContain("locked on a disk");
     await ui.click("button", "Unlock");
@@ -117,13 +125,13 @@ describe("submodules", () => {
     await ui.click("button", "Add a submodule", { part: true });
     await ui.fill("Address", remote);
     await ui.fill("Folder in the project", "vendor/red bricks");
-    await ui.click("button", "Add");
+    await submit(ui);
     // Git refuses this protocol for submodules: the form comes back as it was.
     await ui.find("dialog", "Add a submodule");
     expect(existsSync(join(folder, ".gitmodules"))).toBe(false);
     await ui.screenshot("submodule-refused");
     desk.git(desk.root, "config", "--global", "protocol.file.allow", "always");
-    await ui.click("button", "Add");
+    await submit(ui);
     await ui.see("vendor/red bricks added");
     const inside = join(folder, "vendor/red bricks");
     const first = headOf(inside);
@@ -193,14 +201,14 @@ describe("subtrees", () => {
     await ui.fill("Address", remote);
     await ui.fill("Folder in the project", "lamps");
     await ui.fill("Branch or tag", "main");
-    await ui.click("button", "Add");
+    await submit(ui);
     await ui.see("lamps added");
     expect(existsSync(join(folder, "lamps", "README.md"))).toBe(true);
     publish("led.txt", "white\n", "feat: led");
     await ui.click("treeitem", "lamps", { part: true });
     await ui.click("button", "Update");
     await ui.find("dialog", "Update lamps");
-    await ui.browser.keys("Enter");
+    await submit(ui);
     await ui.see("lamps is up to date");
     expect(read(folder, "lamps", "led.txt")).toBe("white\n");
     await ui.screenshot("subtree");
