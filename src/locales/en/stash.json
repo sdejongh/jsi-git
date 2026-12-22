@@ -1,0 +1,130 @@
+{
+  "title": "Stashes",
+  "detail": "Stash",
+  "gone": "This stash no longer exists",
+  "actions": "More actions",
+  "empty": "Nothing put aside",
+  "emptyHelp": "A stash keeps unfinished changes while you do something else. Your files go back to the last commit, and you take the changes back whenever you want.",
+  "tip": "Applying puts the changes back in your files. Tick files below to take back only those.",
+  "hasUntracked": "With new files",
+  "madeOn": "on {{name}}",
+  "madeDetached": "outside any branch",
+  "automatic": "No title was given.",
+  "showBase": "Show the commit it was made on",
+  "part": {
+    "staged": "Staged",
+    "untracked": "New"
+  },
+  "create": {
+    "open": "New",
+    "toolbar": "Stash",
+    "title": "Put changes aside",
+    "explain": "The changes leave your files and wait in a stash. You can take them back on any branch.",
+    "submit": "Put aside",
+    "message": "Title",
+    "messageHelp": "To recognise it later.",
+    "placeholder": "Half of the login form",
+    "what": "What to put aside",
+    "all": "All my changes",
+    "allHelp": "Your files go back to the last commit.",
+    "staged": "Only what is staged",
+    "stagedHelp": "The rest stays in your files.",
+    "nothingStaged": "Nothing is staged.",
+    "chosen": "Only some files",
+    "chosenHelp": "Each one goes whole.",
+    "isChosen": "{{path}}, chosen",
+    "untracked": "With the new files",
+    "untrackedHelp": "Those that git does not follow yet.",
+    "keepIndex": "Leave what is staged in my files",
+    "keepIndexHelp": "To test exactly what you are about to commit. The stash has it too.",
+    "ignored": "With the ignored files",
+    "ignoredHelp": "Such as build results. They can be large.",
+    "clean": "There is no change to put aside.",
+    "running": "Putting changes aside",
+    "nothing": "There was nothing to put aside",
+    "done": "Your changes are in a stash",
+    "show": "Show"
+  },
+  "apply": {
+    "action": "Apply",
+    "pop": "Apply and delete",
+    "popHelp": "Deletes the stash once its changes are back. After a conflict, it stays.",
+    "index": "Stage again what was staged",
+    "indexHelp": "Otherwise everything comes back unstaged.",
+    "running": "Applying the stash",
+    "done": "The changes are back, and the stash is kept",
+    "popped": "The changes are back, and the stash is deleted",
+    "conflicts_one": "{{count}} file to resolve",
+    "conflicts_other": "{{count}} files to resolve",
+    "conflictsHelp": "The files have changed since. The stash is kept, so nothing is lost."
+  },
+  "blocked": {
+    "title": "Some files are in the way",
+    "help": "The stash changes files that you have also changed. Nothing was done.",
+    "files": "Files changed on both sides",
+    "stash": "Put my current changes in another stash, then apply this one",
+    "stashHelp": "You will have both: these changes in your files, the current ones in a new stash.",
+    "message": "Changes that were in the way"
+  },
+  "files": {
+    "help": "These files are replaced by those of the stash, even if you have changed them since. You can undo it.",
+    "deleted": "The stash deletes these files: there is nothing to take from it.",
+    "apply_one": "Take back {{count}} file",
+    "apply_other": "Take back {{count}} files",
+    "running_one": "Taking back {{count}} file",
+    "running_other": "Taking back {{count}} files",
+    "done_one": "{{count}} file taken from the stash",
+    "done_other": "{{count}} files taken from the stash"
+  },
+  "branch": {
+    "open": "New branch…",
+    "title": "Create a branch from the stash",
+    "help": "The branch starts at {{base}}, where the stash was made, so the changes always fit. The stash is then deleted.",
+    "name": "Name of the branch",
+    "submit": "Create and switch",
+    "invalid": "Git does not accept this name.",
+    "taken": "This name is taken, or conflicts with a folder of branches.",
+    "running": "Creating {{name}} from the stash",
+    "done": "You are on {{name}}, with the changes of the stash"
+  },
+  "rename": {
+    "title": "Rename the stash",
+    "submit": "Rename",
+    "moves": "It will move to the top of the list: git can only give a title to a new stash.",
+    "running": "Renaming the stash",
+    "done": "Stash renamed",
+    "doneMoved": "Stash renamed, now at the top of the list"
+  },
+  "drop": {
+    "title": "Delete this stash?",
+    "help": "Undo can bring it back for a while, then git removes it for good.",
+    "list": "Deleted",
+    "confirm": "Delete",
+    "running": "Deleting the stash",
+    "done": "Stash deleted: {{name}}"
+  },
+  "clear": {
+    "open": "Delete all stashes",
+    "title_one": "Delete {{count}} stash?",
+    "title_other": "Delete {{count}} stashes?",
+    "confirm": "Delete all",
+    "running": "Deleting all stashes",
+    "done_one": "{{count}} stash deleted",
+    "done_other": "{{count}} stashes deleted"
+  },
+  "menu": {
+    "apply": "Apply",
+    "pop": "Apply and delete",
+    "popLast": "Take back the last stash",
+    "branch": "New branch from it…",
+    "rename": "Rename…",
+    "copy": "Copy the title",
+    "drop": "Delete",
+    "files_one": "Put this file aside…",
+    "files_other": "Put these {{count}} files aside…"
+  },
+  "shortcut": {
+    "apply": "Stashes: apply the selected one",
+    "drop": "Stashes: delete the selected one"
+  }
+}

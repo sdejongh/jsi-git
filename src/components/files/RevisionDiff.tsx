@@ -6,6 +6,7 @@ import { queryClient, repoKey, useRepoQuery } from "@/ipc/queries";
 import { type FileToCompare, getDiffSides, getFileDiff } from "@/ipc/status";
 import type { RepoId } from "@/ipc/types";
 import { EmptyState, ErrorState, SkeletonRows } from "../Feedback";
+import { PanelCloseContext } from "../PanelHeader";
 
 /** Far beyond what anyone reads, but a limit all the same: the difference is held in memory. */
 const extendedLimit = 64 * 1024 * 1024;
@@ -38,22 +39,25 @@ export function RevisionDiff({
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (isPending) return <SkeletonRows count={4} />;
   if (!data) return <EmptyState icon={FileCheck2} title={t("files.noDifference")} />;
+  // The panel around has its own button to close.
   return (
-    <FileDiffView
-      diff={data}
-      options={options}
-      meta={meta}
-      sides={hasImages ? (images.isLoading ? "loading" : (images.data ?? undefined)) : undefined}
-      onLoadLarge={isExtended ? undefined : () => setExtended(true)}
-      onReadContext={async (range) =>
-        readContextFrom(
-          await queryClient.fetchQuery({
-            queryKey: repoKey(repoId, "refs", ...sidesName),
-            queryFn: readSides,
-          }),
-          range,
-        )
-      }
-    />
+    <PanelCloseContext.Provider value={null}>
+      <FileDiffView
+        diff={data}
+        options={options}
+        meta={meta}
+        sides={hasImages ? (images.isLoading ? "loading" : (images.data ?? undefined)) : undefined}
+        onLoadLarge={isExtended ? undefined : () => setExtended(true)}
+        onReadContext={async (range) =>
+          readContextFrom(
+            await queryClient.fetchQuery({
+              queryKey: repoKey(repoId, "refs", ...sidesName),
+              queryFn: readSides,
+            }),
+            range,
+          )
+        }
+      />
+    </PanelCloseContext.Provider>
   );
 }

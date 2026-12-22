@@ -1,8 +1,9 @@
 import { Cloud, Plus } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, EmptyState, ErrorState, PanelHeader, SkeletonRows, VirtualList } from "@/components";
 import { targetMenuEntries, type ViewProps } from "@/extensions";
+import { usePruneSelection } from "@/extensions/selection";
 import { useBranches } from "@/ipc/branch";
 import { useRemotes } from "@/ipc/remote";
 import type { Remote } from "@/ipc/types";
@@ -25,6 +26,11 @@ export default function RemoteList({ repoId, viewId, params }: ViewProps) {
   useEffect(() => {
     if (first && remotes?.length === 1 && selected.length === 0) setSelected([first.name]);
   }, [first, remotes, selected, setSelected]);
+  usePruneSelection(
+    useMemo(() => remotes?.map(keyOf), [remotes]),
+    selected,
+    setSelected,
+  );
   const create = (
     <Button size="sm" icon={Plus} onClick={() => void openAdd(repoId)}>
       {t("add.open")}

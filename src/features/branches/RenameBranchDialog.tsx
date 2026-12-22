@@ -11,11 +11,11 @@ import {
   Input,
   useDialogHandle,
 } from "@/components";
+import { nameProblem, suggestName } from "@/components/refs";
 import { pushCommand } from "@/extensions/push";
 import { useBranches } from "@/ipc/branch";
 import type { Branch, RepoId } from "@/ipc/types";
 import { rename, renameRefs } from "./actions";
-import { nameProblem, suggestName } from "./model";
 
 export function RenameBranchDialog({ repoId, branch }: { repoId: RepoId; branch: Branch }) {
   const { t } = useTranslation("branches");

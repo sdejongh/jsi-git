@@ -13,12 +13,11 @@ import {
   RadioList,
   useDialogHandle,
 } from "@/components";
-import { findRef, RefPicker, toRevision, useRefs } from "@/components/refs";
+import { findRef, nameProblem, RefPicker, suggestName, toRevision, useRefs } from "@/components/refs";
 import { runOperation, switchTo } from "@/extensions";
 import { createBranch } from "@/ipc/branch";
 import type { RepoId } from "@/ipc/types";
 import { moveBranch } from "./actions";
-import { nameProblem, suggestName } from "./model";
 
 /** Creates a branch from any commit, branch or tag, and goes to it unless told otherwise. */
 export function CreateBranchDialog({ repoId, start: initial }: { repoId: RepoId; start?: string }) {

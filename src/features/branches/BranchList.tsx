@@ -34,6 +34,7 @@ import {
 } from "@/components";
 import { laneIndexOf } from "@/components/Avatar";
 import { Decorations, targetMenuEntries, useDragSource, useDropTarget, type ViewProps } from "@/extensions";
+import { usePruneSelection } from "@/extensions/selection";
 import { useBranches, useMergedBranches } from "@/ipc/branch";
 import type { Branch, RepoId } from "@/ipc/types";
 import { useSettings, useViewPreference } from "@/stores/settings";
@@ -90,6 +91,12 @@ export default function BranchList({ repoId, viewId, params }: ViewProps) {
   useEffect(() => {
     if (typeof params.name === "string") setSelected([params.name]);
   }, [params, setSelected]);
+
+  usePruneSelection(
+    useMemo(() => branches?.map((branch) => branch.fullName), [branches]),
+    selected,
+    setSelected,
+  );
 
   const filtered = text.trim() !== "" || show !== "all";
   const nodes = useMemo(() => {
