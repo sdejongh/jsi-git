@@ -28,8 +28,15 @@ const useToasts = create<{ items: ToastItem[] }>(() => ({ items: [] }));
 /** Shows a short message. Text must be translated. Returns a function that removes it. */
 export function toast(options: ToastOptions): () => void {
   const id = nextId++;
+  // Undo always concerns the last operation.
+  if (options.onUndo) retireUndo();
   useToasts.setState((state) => ({ items: [...state.items.slice(-3), { ...options, id }] }));
   return () => dismiss(id);
+}
+
+/** Takes the Undo button away from the messages on screen. */
+export function retireUndo(): void {
+  useToasts.setState((state) => ({ items: state.items.map((item) => ({ ...item, onUndo: undefined })) }));
 }
 
 function dismiss(id: number) {

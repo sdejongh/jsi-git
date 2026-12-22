@@ -323,17 +323,19 @@ async function clone({
   return addRepo(path, groupId);
 }
 
-/** Moves the newest entry from a list to the other. */
+/** Like the backend, records the undo itself: that is what redo reverts. */
 function revert(direction: "undo" | "redo") {
   return async ({ repoId }: { repoId: RepoId }): Promise<UndoOutcome> => {
-    const { undo, redo } = mockRepo(repoId);
+    const { undo, redo, reverted } = mockRepo(repoId);
     const [from, to] = direction === "undo" ? [undo, redo] : [redo, undo];
     await pause(200);
-    const entry = from.shift();
-    if (!entry) throw mockError("nothingToUndo", "There is nothing to undo.");
+    const target = from.shift();
+    if (!target) throw mockError("nothingToUndo", "There is nothing to undo.");
+    const entry = { ...undoEntry("undo", target.operation), reverts: target.id };
+    reverted.push(target);
     to.unshift(entry);
     changed(repoId, "refs", "status", "stash", "operation");
-    return { type: "done", redo: direction === "undo" ? entry.id : null };
+    return { type: "done", redo: entry.id };
   };
 }
 
@@ -506,8 +508,8 @@ export const baseHandlers: MockHandlers = {
   credential_forget: () => null,
 
   undo_state: ({ repoId }: Repo) => {
-    const { undo, redo } = mockRepo(repoId);
-    return { undo: undo[0] ?? null, redo: redo[0] ?? null, entries: [...undo] };
+    const { undo, redo, reverted } = mockRepo(repoId);
+    return { undo: undo[0] ?? null, redo: redo[0] ?? null, entries: [...undo, ...redo, ...reverted] };
   },
   undo_undo: asOperation("undo_undo", revert("undo")),
   undo_redo: asOperation("undo_redo", revert("redo")),

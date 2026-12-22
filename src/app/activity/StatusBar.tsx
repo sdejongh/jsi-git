@@ -3,14 +3,14 @@ import { useTranslation } from "react-i18next";
 import { CommandText } from "@/components/CommandPreview";
 import { useAppInfo } from "@/ipc/app";
 import type { Repository } from "@/ipc/types";
-import { useOperations, useRunningOperation } from "@/stores/operations";
+import { isWrite, useOperations, useRunningOperation } from "@/stores/operations";
 import { useUi } from "@/stores/ui";
 
 /** Compact only: one line for what other modes show in larger places. */
 export function StatusBar({ repo }: { repo: Repository | null }) {
   const { t } = useTranslation("shell");
   const running = useRunningOperation(repo?.id ?? null);
-  const last = useOperations((state) => state.commands.find((command) => !command.isInternal));
+  const last = useOperations((state) => state.commands.find((command) => isWrite(command)));
   const activityOpen = useUi((state) => state.activityOpen);
   const set = useUi((state) => state.set);
   const { data: info } = useAppInfo();

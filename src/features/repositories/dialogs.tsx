@@ -13,11 +13,13 @@ import {
   Field,
   formatCommand,
   Input,
+  openDialog,
   Select,
   useDialogHandle,
 } from "@/components";
-import { runOperation } from "@/extensions";
+import { type RunOptions, runOperation } from "@/extensions";
 import { pickDirectory } from "@/ipc/app";
+import type { GitError } from "@/ipc/errors";
 import { appKey } from "@/ipc/queries";
 import { addRepository, cloneRepository, createRepository, scanFolder, useRegistry } from "@/ipc/repo";
 import type { RepoId } from "@/ipc/types";
@@ -29,6 +31,20 @@ function show(repoId: RepoId | undefined): void {
   if (!repoId) return;
   useSettings.getState().set({ onboarded: true });
   useWorkspace.getState().openTab(repoId);
+}
+
+/** Runs the operation of a dialog. When it fails, `again` brings the dialog back with what was typed. */
+async function runOrAskAgain<T>(options: RunOptions<T>, again: (error: GitError) => void) {
+  let failure: GitError | undefined;
+  const result = await runOperation({
+    ...options,
+    onError: (error) => {
+      if (error.kind !== "cancelled") failure = error;
+      return false;
+    },
+  });
+  if (failure) again(failure);
+  return result;
 }
 
 /** "https://host/team/project.git" and "git@host:team/project.git" both give "project". */
@@ -184,10 +200,10 @@ function useScan(path: string, enabled: boolean) {
   };
 }
 
-export function AddDialog() {
+export function AddDialog({ initialPath = "", initialScan = false }) {
   const { t } = useTranslation("repositories");
-  const [path, setPath] = useState("");
-  const [scan, setScan] = useState(false);
+  const [path, setPath] = useState(initialPath);
+  const [scan, setScan] = useState(initialScan);
   const [excluded, setExcluded] = useState<string[]>([]);
   const [group, setGroup] = useState(noGroup);
   const folder = path.trim();
@@ -196,11 +212,12 @@ export function AddDialog() {
   const groupId = groupIdOf(group);
   const addOne = async () =>
     show(
-      await runOperation({
-        repoId: null,
-        title: t("add.running"),
-        run: () => addRepository(folder, groupId),
-      }),
+      await runOrAskAgain(
+        { repoId: null, title: t("add.running"), run: () => addRepository(folder, groupId) },
+        // It may be the folder that contains the projects.
+        ({ kind }) =>
+          void openDialog(<AddDialog initialPath={folder} initialScan={kind === "notARepository"} />),
+      ),
     );
   const addMany = async () => {
     await runOperation({
@@ -243,15 +260,21 @@ const historyFlags: Record<HistoryChoice, string | null> = {
   shallow: "--depth=1",
 };
 
-export function CloneDialog() {
+const emptyClone = {
+  url: "",
+  folder: "",
+  group: noGroup,
+  branch: "",
+  history: "full" as HistoryChoice,
+  singleBranch: false,
+  submodules: false,
+};
+
+export function CloneDialog({ initial = emptyClone }: { initial?: typeof emptyClone }) {
   const { t } = useTranslation("repositories");
-  const [url, setUrl] = useState("");
-  const [folder, setFolder] = useState("");
-  const [group, setGroup] = useState(noGroup);
-  const [branch, setBranch] = useState("");
-  const [history, setHistory] = useState<HistoryChoice>("full");
-  const [singleBranch, setSingleBranch] = useState(false);
-  const [submodules, setSubmodules] = useState(false);
+  const [form, setForm] = useState(initial);
+  const { url, folder, group, branch, history, singleBranch, submodules } = form;
+  const change = (values: Partial<typeof form>) => setForm({ ...form, ...values });
   const name = nameFromUrl(url);
   const target = folder && name ? joinPath(folder, name) : "";
   const command = (address: string, path: string | null) =>
@@ -278,14 +301,17 @@ export function CloneDialog() {
       ready={target !== ""}
       onSubmit={async () =>
         show(
-          await runOperation({
-            repoId: null,
-            title: t("clone.running", { name }),
-            command: command(url.trim(), target),
-            run: (opId) =>
-              cloneRepository({ url: url.trim(), path: target, options, groupId: groupIdOf(group), opId }),
-            success: t("clone.done", { name }),
-          }),
+          await runOrAskAgain(
+            {
+              repoId: null,
+              title: t("clone.running", { name }),
+              command: command(url.trim(), target),
+              run: (opId) =>
+                cloneRepository({ url: url.trim(), path: target, options, groupId: groupIdOf(group), opId }),
+              success: t("clone.done", { name }),
+            },
+            () => void openDialog(<CloneDialog initial={form} />),
+          ),
         )
       }
     >
@@ -295,16 +321,16 @@ export function CloneDialog() {
           autoFocus
           placeholder="https://example.org/team/project.git"
           value={url}
-          onChange={(event) => setUrl(event.target.value)}
+          onChange={(event) => change({ url: event.target.value })}
         />
       </Field>
       <Field
         label={t("clone.parent")}
         help={target ? t("clone.into", { path: target }) : t("clone.parentHelp")}
       >
-        <FolderInput value={folder} onChange={setFolder} />
+        <FolderInput value={folder} onChange={(value) => change({ folder: value })} />
       </Field>
-      <GroupField value={group} onChange={setGroup} />
+      <GroupField value={group} onChange={(value) => change({ group: value })} />
       <details className="group">
         <summary className="flex cursor-default items-center gap-1.5 font-medium text-muted hover:text-fg">
           <ChevronRight className="size-icon transition-transform group-open:rotate-90" aria-hidden />
@@ -314,7 +340,7 @@ export function CloneDialog() {
           <Field label={t("clone.history")} help={t(`clone.${history}Help`)}>
             <Select<HistoryChoice>
               value={history}
-              onValueChange={setHistory}
+              onValueChange={(value) => change({ history: value })}
               options={(["full", "blobless", "shallow"] as const).map((value) => ({
                 value,
                 label: t(`clone.${value}`),
@@ -326,17 +352,17 @@ export function CloneDialog() {
               mono
               className="max-w-60"
               value={branch}
-              onChange={(event) => setBranch(event.target.value)}
+              onChange={(event) => change({ branch: event.target.value })}
             />
           </Field>
           <Checkbox
             checked={singleBranch}
-            onCheckedChange={setSingleBranch}
+            onCheckedChange={(value) => change({ singleBranch: value })}
             label={t("clone.singleBranch")}
           />
           <Checkbox
             checked={submodules}
-            onCheckedChange={setSubmodules}
+            onCheckedChange={(value) => change({ submodules: value })}
             label={t("clone.submodules")}
             help={t("clone.submodulesHelp")}
           />
@@ -349,13 +375,13 @@ export function CloneDialog() {
   );
 }
 
-export function CreateDialog() {
+const emptyRepository = { folder: "", name: "", branch: "main", bare: false, group: noGroup };
+
+export function CreateDialog({ initial = emptyRepository }: { initial?: typeof emptyRepository }) {
   const { t } = useTranslation("repositories");
-  const [folder, setFolder] = useState("");
-  const [name, setName] = useState("");
-  const [branch, setBranch] = useState("main");
-  const [bare, setBare] = useState(false);
-  const [group, setGroup] = useState(noGroup);
+  const [form, setForm] = useState(initial);
+  const { folder, name, branch, bare, group } = form;
+  const change = (values: Partial<typeof form>) => setForm({ ...form, ...values });
   const path = folder && name.trim() ? joinPath(folder, name.trim()) : "";
   return (
     <FormDialog
@@ -365,31 +391,39 @@ export function CreateDialog() {
       ready={path !== "" && branch.trim() !== ""}
       onSubmit={async () => {
         show(
-          await runOperation({
-            repoId: null,
-            title: t("create.running", { name }),
-            command: formatCommand("init", bare && "--bare", `--initial-branch=${branch}`, path),
-            run: () =>
-              createRepository({ path, initialBranch: branch.trim(), bare, groupId: groupIdOf(group) }),
-            success: t("create.done", { name }),
-          }),
+          await runOrAskAgain(
+            {
+              repoId: null,
+              title: t("create.running", { name }),
+              command: formatCommand("init", bare && "--bare", `--initial-branch=${branch}`, path),
+              run: () =>
+                createRepository({ path, initialBranch: branch.trim(), bare, groupId: groupIdOf(group) }),
+              success: t("create.done", { name }),
+            },
+            () => void openDialog(<CreateDialog initial={form} />),
+          ),
         );
       }}
     >
       <Field label={t("create.name")}>
-        <Input autoFocus value={name} onChange={(event) => setName(event.target.value)} />
+        <Input autoFocus value={name} onChange={(event) => change({ name: event.target.value })} />
       </Field>
       <Field label={t("create.parent")} help={path ? t("clone.into", { path }) : t("clone.parentHelp")}>
-        <FolderInput value={folder} onChange={setFolder} />
+        <FolderInput value={folder} onChange={(value) => change({ folder: value })} />
       </Field>
       <Field label={t("create.branch")}>
-        <Input mono className="max-w-60" value={branch} onChange={(event) => setBranch(event.target.value)} />
+        <Input
+          mono
+          className="max-w-60"
+          value={branch}
+          onChange={(event) => change({ branch: event.target.value })}
+        />
       </Field>
-      <GroupField value={group} onChange={setGroup} />
+      <GroupField value={group} onChange={(value) => change({ group: value })} />
       <div>
         <Checkbox
           checked={bare}
-          onCheckedChange={setBare}
+          onCheckedChange={(value) => change({ bare: value })}
           label={t("create.bare")}
           help={t("create.bareHelp")}
         />

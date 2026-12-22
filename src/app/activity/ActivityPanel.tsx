@@ -21,7 +21,7 @@ import { describeError } from "@/ipc/errors";
 import { cancelOperation } from "@/ipc/operation";
 import { useRegistry } from "@/ipc/repo";
 import type { LoggedCommand } from "@/ipc/types";
-import { isActive, type Operation, useOperations } from "@/stores/operations";
+import { isActive, isWrite, type Operation, useOperations } from "@/stores/operations";
 import { useUi } from "@/stores/ui";
 import { phaseLabel } from "./phase";
 
@@ -143,11 +143,8 @@ function Commands({ commands: all }: { commands: LoggedCommand[] }) {
   const repoName = useRepoName();
   const duration = useDuration();
   const [selected, setSelected] = useState<string | null>(null);
-  const [showInternal, setShowInternal] = useState(false);
-  const commands = useMemo(
-    () => (showInternal ? all : all.filter((command) => !command.isInternal)),
-    [all, showInternal],
-  );
+  const [showReads, setShowReads] = useState(false);
+  const commands = useMemo(() => (showReads ? all : all.filter(isWrite)), [all, showReads]);
   const stderr = commands.find((command) => keyOf(command) === selected)?.record.result?.stderr;
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -210,11 +207,7 @@ function Commands({ commands: all }: { commands: LoggedCommand[] }) {
         </code>
       )}
       <div className="flex shrink-0 items-center border-line border-t px-pad py-1.5 text-sm compact:py-0.5">
-        <Checkbox
-          checked={showInternal}
-          onCheckedChange={setShowInternal}
-          label={t("activity.showInternal")}
-        />
+        <Checkbox checked={showReads} onCheckedChange={setShowReads} label={t("activity.showInternal")} />
       </div>
     </div>
   );

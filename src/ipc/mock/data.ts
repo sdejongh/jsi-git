@@ -30,8 +30,11 @@ export interface MockRepo {
   stashes: StashEntry[];
   /** Newest first. Made when first read: one repository has 100,000. */
   commits: Commit[];
+  /** Newest first, like `redo`. */
   undo: UndoEntry[];
   redo: UndoEntry[];
+  /** What was undone or redone. */
+  reverted: UndoEntry[];
 }
 
 export interface MockState {
@@ -378,6 +381,7 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
     },
     undo: i === 0 ? [undoEntry("reset", "a81f0c2", hoursAgo(1))] : [],
     redo: [],
+    reverted: [],
   };
 }
 

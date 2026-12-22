@@ -21,7 +21,7 @@
     "tauri": "tauri",
     "i18n:fix": "node scripts/fix-french-typography.mjs",
     "bindings": "node scripts/bindings.mjs",
-    "e2e": "node scripts/not-available.mjs e2e"
+    "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
     "@codemirror/state": "^6.7.6",
@@ -61,6 +61,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "webdriverio": "^10.2.0"
   }
 }

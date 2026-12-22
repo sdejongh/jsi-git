@@ -2,6 +2,7 @@ import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import type { PullMode } from "@/bindings/PullMode";
 import type { PullOptions } from "@/bindings/PullOptions";
+import type { PullResult } from "@/bindings/PullResult";
 import type { PushedRef } from "@/bindings/PushedRef";
 import type { PushResult } from "@/bindings/PushResult";
 import { chooseAction } from "@/components/ChoiceDialog";
@@ -11,7 +12,9 @@ import { toast } from "@/components/Toast";
 import { guard, runOperation, showConflicts } from "@/extensions/actions";
 import { undoOperation } from "@/extensions/undo";
 import { GitError } from "@/ipc/errors";
+import { compareRevisions } from "@/ipc/history";
 import { fetchRemote, getPushDestination, listRemotes, pullBranch, pushRefs } from "@/ipc/remote";
+import { getSummary } from "@/ipc/repo";
 import type { ErrorKind, Repository } from "@/ipc/types";
 import { AddRemoteDialog } from "./AddRemoteDialog";
 
@@ -47,6 +50,18 @@ function chooseMode(repo: Repository) {
       { value: "rebase", label: text("diverged.rebase"), help: text("diverged.rebaseHelp", { upstream }) },
     ],
   });
+}
+
+/** How many commits of the other side came in, or null when it cannot be told. */
+async function countPulled(repoId: string, { outcome, oldOid, newOid }: PullResult): Promise<number | null> {
+  // After a rebase, the commits of the user are new too.
+  if (!oldOid || !newOid || outcome.type === "rebased") return null;
+  try {
+    const { rightTotal } = await compareRevisions(repoId, oldOid, newOid);
+    return (outcome.type === "merged" ? rightTotal - 1 : rightTotal) || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Resolves with whether the branch now has the commits of the remote. */
@@ -99,9 +114,10 @@ export async function runPull(repo: Repository, options: PullOptions = {}): Prom
   if (outcome.type === "upToDate") {
     toast({ tone: "success", title: text("nothingToPull") });
   } else {
+    const count = await countPulled(repo.id, result);
     toast({
       tone: "success",
-      title: repo.behind > 0 ? text("pulled", { count: repo.behind }) : text("pulledSome"),
+      title: count === null ? text("pulledSome") : text("pulled", { count }),
       description: outcome.type === "fastForwarded" ? undefined : text(outcome.type),
       onUndo,
     });
@@ -141,6 +157,8 @@ export async function runPush(repo: Repository): Promise<void> {
   const { branch } = repo;
   if (branch === null) return;
   await guard(repo.id, async () => {
+    // What is on screen can be late, for example after a pull.
+    const { ahead } = (await getSummary(repo.id)).branch;
     // An upstream that was deleted is published again.
     const known = repo.upstreamGone ? null : await getPushDestination(repo.id, branch);
     const remote = known?.remote ?? (await chooseRemote(repo));
@@ -162,7 +180,7 @@ export async function runPush(repo: Repository): Promise<void> {
       success: ({ refs }) => {
         if (publish) return text("published", { name: branch });
         const isUpToDate = refs.every(({ status }) => status === "upToDate");
-        return text("pushed", { count: isUpToDate ? 0 : Math.max(1, repo.ahead) });
+        return text("pushed", { count: isUpToDate ? 0 : Math.max(1, ahead) });
       },
     });
   });

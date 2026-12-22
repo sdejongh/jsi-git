@@ -37,6 +37,9 @@ const maxCommands = 1000;
 
 export const isActive = ({ status }: Operation) => status === "running" || status === "queued";
 
+/** Changes something, unlike what the interface reads to fill the screen. */
+export const isWrite = ({ isInternal, record }: LoggedCommand) => !isInternal && record.mode === "write";
+
 /** Operations started from the interface, those of the background, and the git commands the backend ran. */
 export const useOperations = create<OperationsState>((set) => {
   const add = (operation: Partial<Operation> & Pick<Operation, "opId" | "repoId" | "title" | "command">) =>
