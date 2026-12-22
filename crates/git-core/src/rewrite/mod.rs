@@ -246,7 +246,8 @@ pub struct RewritePlan {
     pub removed_paths: Vec<RepoPath>,
     /// Files where text is replaced, limited likewise.
     pub replaced_paths: Vec<RepoPath>,
-    /// Binary files that contain text to replace, and keep it. Limited likewise.
+    /// Binary files that contain text to replace, and keep it. Also those in UTF-16, which git
+    /// treats alike. Limited likewise.
     pub skipped_paths: Vec<RepoPath>,
     /// Whether one of these lists is incomplete.
     pub paths_truncated: bool,

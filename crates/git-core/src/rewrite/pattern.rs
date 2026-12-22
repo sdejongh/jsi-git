@@ -250,12 +250,15 @@ const DEFAULT_REPLACEMENT: &str = "***REMOVED***";
 pub(super) struct Replacer {
     texts: Vec<(Vec<u8>, Vec<u8>)>,
     starts: [bool; 256],
+    /// The texts to find, in both forms of UTF-16.
+    wide: Vec<Vec<u8>>,
 }
 
 impl Replacer {
     pub fn new(replacements: &[TextReplacement]) -> crate::Result<Self> {
         let mut starts = [false; 256];
         let mut texts = Vec::with_capacity(replacements.len());
+        let mut wide = Vec::with_capacity(replacements.len() * 2);
         for TextReplacement { find, replace } in replacements {
             let Some(first) = find.0.bytes().next() else {
                 return Err(GitError::invalid("the text to replace is empty"));
@@ -268,9 +271,25 @@ impl Replacer {
                 ));
             }
             texts.push((find.0.clone().into_bytes(), replace.as_bytes().to_vec()));
+            wide.push(find.0.encode_utf16().flat_map(u16::to_le_bytes).collect());
+            wide.push(find.0.encode_utf16().flat_map(u16::to_be_bytes).collect());
         }
         texts.sort_by_key(|(find, _)| std::cmp::Reverse(find.len()));
-        Ok(Self { texts, starts })
+        Ok(Self {
+            texts,
+            starts,
+            wide,
+        })
+    }
+
+    /// Whether a binary file contains some of the texts, also as Windows programs write them.
+    pub fn is_in_binary(&self, content: &[u8]) -> bool {
+        self.replace(content).is_some()
+            || self.wide.iter().any(|text| {
+                content
+                    .windows(text.len())
+                    .any(|part| part[0] == text[0] && part == text)
+            })
     }
 
     pub fn is_empty(&self) -> bool {

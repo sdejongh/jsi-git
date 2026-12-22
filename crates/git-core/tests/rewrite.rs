@@ -2141,3 +2141,18 @@ async fn commits_that_other_tools_wrote_badly_are_left_alone() {
     assert_eq!((plan.commits, refs), (1, vec!["refs/heads/main"]));
     assert_eq!(plan.refs[0].old, tip);
 }
+
+#[tokio::test]
+async fn text_to_replace_is_found_in_utf_16_files() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let text = |text: &str| -> Vec<u8> { text.encode_utf16().flat_map(u16::to_le_bytes).collect() };
+    repo.write("other.reg", text("\u{feff}nothing"));
+    repo.commit_file("password.reg", text("\u{feff}hunter2"), "one");
+    repo.commit_file("a", "hunter2", "two");
+    let rewrite = Rewrite::FilterHistory {
+        filter: replace("hunter2"),
+    };
+    let plan = planned(&repo, &rewrite, &RewriteOptions::default()).await;
+    assert_eq!(plan.skipped_paths, [path("password.reg")]);
+}

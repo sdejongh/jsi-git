@@ -257,14 +257,14 @@ impl Visitor for Contents<'_> {
             let mut replaced = Vec::new();
             objects
                 .read_sized(batch, |oid, content| {
-                    if let Some(new) = replacer.replace(content) {
-                        // The rule of git: a NUL near the start. Changing the length of parts of
-                        // such a file would damage it.
-                        if content[..content.len().min(8_000)].contains(&0) {
+                    // The rule of git: a NUL near the start. Changing the length of parts of such a
+                    // file would damage it.
+                    if content[..content.len().min(8_000)].contains(&0) {
+                        if replacer.is_in_binary(content) {
                             self.binary.insert(oid);
-                        } else {
-                            replaced.push((oid, new));
                         }
+                    } else if let Some(new) = replacer.replace(content) {
+                        replaced.push((oid, new));
                     }
                     Ok(())
                 })
