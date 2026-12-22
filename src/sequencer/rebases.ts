@@ -32,3 +32,8 @@ export const useRebaseHistory = create<RebaseHistory>()((set) => ({
     }),
   forget: (repoId) => set(({ last }) => ({ last: { ...last, [repoId]: undefined } })),
 }));
+
+export type FinishedRebase = RebaseRecord & { from: string; onto: string; after: string };
+/** Git compares two series that each start somewhere: a rebase from the very first commit has no start. */
+export const canCompare = (record: RebaseRecord | undefined): record is FinishedRebase =>
+  record !== undefined && record.after !== null && record.from !== null && record.onto !== null;

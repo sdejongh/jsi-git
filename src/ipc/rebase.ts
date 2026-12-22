@@ -7,7 +7,7 @@ import type { RebaseStep } from "@/bindings/RebaseStep";
 import type { RebaseTarget } from "@/bindings/RebaseTarget";
 import type { RevisionRange } from "@/bindings/RevisionRange";
 import { call } from "./client";
-import { getDiffFiles, getLogPage } from "./history";
+import { getDiffFiles } from "./history";
 import { repoKey, useRepoQuery } from "./queries";
 import type { RepoId } from "./types";
 
@@ -43,24 +43,6 @@ export const useSeriesComparison = (repoId: RepoId, old: RevisionRange, now: Rev
     () => compareSeries(repoId, old, now, crypto.randomUUID()),
     { enabled },
   );
-
-/**
- * The commits of a revision that no remote branch has, as far as `limit`. Changing the others means that
- * people who already have them must be told.
- */
-export function useUnpublished(repoId: RepoId, revision: string | null, remotes: string[], limit: number) {
-  return useRepoQuery(
-    repoId,
-    "refs",
-    ["unpublished", revision, remotes, limit],
-    async () => {
-      const scope = { type: "revisions" as const, include: [revision as string], exclude: remotes };
-      const page = await getLogPage(repoId, { scope }, null, limit);
-      return page.rows.map(({ commit }) => commit.oid);
-    },
-    { enabled: revision !== null },
-  );
-}
 
 /** The files changed by each of these commits. Undefined until all are read. */
 export function useFilesOfCommits(

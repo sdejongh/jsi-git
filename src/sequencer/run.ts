@@ -12,7 +12,7 @@ import { getRepository } from "@/ipc/repo";
 import type { RepoId, Scope } from "@/ipc/types";
 import { useUi } from "@/stores/ui";
 import { type Commits, type PlanItem, toSteps } from "./plan";
-import { useRebaseHistory } from "./rebases";
+import { type RebaseRecord, useRebaseHistory } from "./rebases";
 
 export const everything: Scope[] = ["status", "refs", "stash", "operation"];
 
@@ -80,6 +80,8 @@ function reportStop(repoId: RepoId, reason: StopReason, count: number, output: s
   const isFailure = reason === "commitRefused" || reason === "execFailed" || reason === "blocked";
   const isRebase = getRepository(repoId)?.operation?.kind === "rebase";
   if (isRebase || reason === "edit" || reason === "break") navigate(rebaseView, {}, repoId);
+  // Expected, and explained there.
+  if (reason === "edit" || reason === "break") return;
   toast({
     tone: isFailure ? "danger" : "info",
     title,
@@ -128,7 +130,8 @@ export interface PlanRun {
   options: RebaseOptions;
   /** The tip when the plan was made. */
   head: string;
-  /** What the commits are applied on, when it is known. */
+  /** The commits rebased are those that this one does not have. */
+  base: string | null;
   onto: string | null;
   items: readonly PlanItem[];
   commits: Commits;
@@ -139,19 +142,30 @@ export interface PlanRun {
 
 /** Runs a plan. The commits of before can be compared with the new ones once it is over. */
 export function runPlan(run: PlanRun): Promise<OperationResult | undefined> {
-  const { repoId, target, options, head, onto, items, commits, title, done, onError } = run;
-  useRebaseHistory.getState().begin(repoId, {
-    branch: target.branch ?? getRepository(repoId)?.branch ?? null,
-    before: head,
-    from: target.upstream ?? null,
-    onto: onto ?? target.onto ?? target.upstream ?? null,
-  });
-  return runOnHistory({
-    repoId,
-    title,
-    command: rebaseCommand(target, options, true),
-    run: (opId) => startRebase(repoId, target, options, head, toSteps(items, commits), opId),
-    done,
-    onError,
-  });
+  const { repoId, target, options, head, base, onto, items, commits, title, done, onError } = run;
+  const branch = target.branch ?? getRepository(repoId)?.branch ?? null;
+  return runRecorded(repoId, { branch, before: head, from: base, onto }, () =>
+    runOnHistory({
+      repoId,
+      title,
+      command: rebaseCommand(target, options, true),
+      run: (opId) => startRebase(repoId, target, options, head, toSteps(items, commits), opId),
+      done,
+      onError,
+    }),
+  );
+}
+
+/** Remembers where the branch was, to compare it with what it becomes, now or after a few stops. */
+export async function runRecorded(
+  repoId: RepoId,
+  record: Omit<RebaseRecord, "after">,
+  run: () => Promise<OperationResult | undefined>,
+): Promise<OperationResult | undefined> {
+  const { begin, finish, forget } = useRebaseHistory.getState();
+  begin(repoId, record);
+  const result = await run();
+  if (result?.outcome.type === "completed") finish(repoId, result.outcome.head);
+  else if (result?.outcome.type !== "stopped") forget(repoId);
+  return result;
 }

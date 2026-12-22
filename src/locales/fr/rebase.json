@@ -1,0 +1,338 @@
+{
+  "title": "Réorganiser les commits",
+  "description": "Réordonnez, combinez, reformulez ou écartez des commits, et voyez le résultat avant que quoi que ce soit ne change.",
+  "command": {
+    "open": "Réorganiser les commits (rebase interactif)"
+  },
+  "menu": {
+    "from": "Réorganiser à partir de ce commit…",
+    "onto": "Rebaser la branche actuelle avec un plan…"
+  },
+  "cancel": "Annuler",
+  "resolve": "Résoudre les conflits",
+  "quoted": "« {{text}} »",
+  "here": "Ici",
+  "choice": {
+    "pick": "Garder",
+    "reword": "Nouveau message",
+    "edit": "S’arrêter ici",
+    "squash": "Combiner",
+    "fixup": "Combiner sans message",
+    "fixupMessage": "Combiner, prendre le message",
+    "drop": "Écarter"
+  },
+  "chooseFor": "{{action}} : « {{subject}} »",
+  "unknownCommit": "Commit inconnu",
+  "noMessage": "Sans message",
+  "mergeOf": "fusion de {{names}}",
+  "melds_one": "+ {{count}} commit",
+  "melds_many": "+ {{count}} commits",
+  "melds_other": "+ {{count}} commits",
+  "newMessage": "message modifié",
+  "editMessage": "Modifier le message",
+  "published": "Déjà sur un serveur",
+  "step": {
+    "exec": "Exécuter",
+    "command": "Commande à exécuter",
+    "commandExample": "npm test",
+    "break": "Pause",
+    "breakHelp": "Le rebase attend ici que vous continuiez",
+    "message": "Nouveau message",
+    "updateRef": "cette branche suit les nouveaux commits",
+    "leaveBranch": "Laisser cette branche où elle est",
+    "remove": "Retirer cette étape"
+  },
+  "line": {
+    "end": "Ligne « {{name}} », rejointe plus tard par une fusion",
+    "fork": "Deux lignes partent de ce commit",
+    "fromStart": "Une autre ligne, depuis le point de départ",
+    "from": "Continue depuis « {{name}} »"
+  },
+  "message": {
+    "label": "Message du commit",
+    "empty": "Un commit a besoin d’un message.",
+    "ofGroup": "Un seul message pour les {{count}} commits combinés.",
+    "help": "La première ligne est le titre. Laissez une ligne vide avant les détails.",
+    "combine": "Réunir à nouveau les messages",
+    "restore": "Message d’origine",
+    "done": "Terminé"
+  },
+  "toolbar": {
+    "label": "Modifier les commits sélectionnés",
+    "up": "Monter",
+    "down": "Descendre",
+    "combine": "Combiner",
+    "combineOne": "Combiner avec le précédent",
+    "reword": "Message",
+    "drop": "Écarter",
+    "add": "Ajouter",
+    "addBreak": "Une pause",
+    "addCommand": "Une commande à exécuter",
+    "undo": "Annuler le dernier changement du plan",
+    "redo": "Rétablir le changement du plan"
+  },
+  "said": {
+    "chosen_one": "{{action}} : {{subject}}",
+    "chosen_many": "{{action}} : {{count}} commits",
+    "chosen_other": "{{action}} : {{count}} commits",
+    "up_one": "Monté : {{subject}}",
+    "up_many": "{{count}} étapes montées",
+    "up_other": "{{count}} étapes montées",
+    "down_one": "Descendu : {{subject}}",
+    "down_many": "{{count}} étapes descendues",
+    "down_other": "{{count}} étapes descendues",
+    "moved_one": "Déplacé : {{subject}}",
+    "moved_many": "{{count}} étapes déplacées",
+    "moved_other": "{{count}} étapes déplacées",
+    "atEnd_one": "{{subject}} est déjà au bout",
+    "atEnd_many": "Les {{count}} étapes sont déjà au bout",
+    "atEnd_other": "Les {{count}} étapes sont déjà au bout",
+    "combined_one": "{{count}} commit combiné",
+    "combined_many": "{{count}} commits combinés",
+    "combined_other": "{{count}} commits combinés",
+    "dropped_one": "Écarté : {{subject}}",
+    "dropped_many": "{{count}} étapes écartées",
+    "dropped_other": "{{count}} étapes écartées"
+  },
+  "dragging_one": "{{count}} étape",
+  "dragging_many": "{{count}} étapes",
+  "dragging_other": "{{count}} étapes",
+  "problems": "À savoir avant de commencer",
+  "checking": "Vérification des commits…",
+  "noProblem": "Rien à signaler. Vous pourrez annuler ensuite.",
+  "level": {
+    "error": "À corriger :",
+    "warning": "Attention :",
+    "note": "À noter :"
+  },
+  "showSteps_one": "Montrer",
+  "showSteps_many": "Montrer les {{count}} étapes",
+  "showSteps_other": "Montrer les {{count}} étapes",
+  "problem": {
+    "meldFirst_one": "{{count}} commit n’a rien avant lui avec quoi être combiné.",
+    "meldFirst_many": "{{count}} commits n’ont rien avant eux avec quoi être combinés.",
+    "meldFirst_other": "{{count}} commits n’ont rien avant eux avec quoi être combinés.",
+    "unknownLabel_one": "Une fusion vient avant la ligne qu’elle rejoint ({{names}}).",
+    "unknownLabel_many": "{{count}} fusions viennent avant les lignes qu’elles rejoignent ({{names}}).",
+    "unknownLabel_other": "{{count}} fusions viennent avant les lignes qu’elles rejoignent ({{names}}).",
+    "emptyMessage_one": "{{count}} commit n’a pas de message.",
+    "emptyMessage_many": "{{count}} commits n’ont pas de message.",
+    "emptyMessage_other": "{{count}} commits n’ont pas de message.",
+    "badCommand_one": "{{count}} étape n’a pas de commande à exécuter.",
+    "badCommand_many": "{{count}} étapes n’ont pas de commande à exécuter.",
+    "badCommand_other": "{{count}} étapes n’ont pas de commande à exécuter.",
+    "nothing": "Il n’y a rien à faire.",
+    "published_one": "{{count}} commit qui sera remplacé est déjà sur un serveur.",
+    "published_many": "{{count}} commits qui seront remplacés sont déjà sur un serveur.",
+    "published_other": "{{count}} commits qui seront remplacés sont déjà sur un serveur.",
+    "lost_one": "{{count}} commit ne ferait plus partie de la branche.",
+    "lost_many": "{{count}} commits ne feraient plus partie de la branche.",
+    "lost_other": "{{count}} commits ne feraient plus partie de la branche.",
+    "allDropped_one": "Le seul commit est écarté.",
+    "allDropped_many": "Les {{count}} commits sont tous écartés.",
+    "allDropped_other": "Les {{count}} commits sont tous écartés.",
+    "branchLeftBehind_one": "La branche {{names}} restera sur les anciens commits.",
+    "branchLeftBehind_many": "{{count}} branches resteront sur les anciens commits : {{names}}.",
+    "branchLeftBehind_other": "{{count}} branches resteront sur les anciens commits : {{names}}.",
+    "mayConflict_one": "Le nouvel ordre peut provoquer des conflits dans {{names}}.",
+    "mayConflict_many": "Le nouvel ordre peut provoquer des conflits dans {{names}} ({{count}} commits).",
+    "mayConflict_other": "Le nouvel ordre peut provoquer des conflits dans {{names}} ({{count}} commits).",
+    "emptyCommit_one": "{{count}} commit ne modifie aucun fichier.",
+    "emptyCommit_many": "{{count}} commits ne modifient aucun fichier.",
+    "emptyCommit_other": "{{count}} commits ne modifient aucun fichier.",
+    "pendingFixups_one": "{{count}} correction attend le commit qu’elle complète.",
+    "pendingFixups_many": "{{count}} corrections attendent les commits qu’elles complètent.",
+    "pendingFixups_other": "{{count}} corrections attendent les commits qu’elles complètent.",
+    "localChanges_one": "{{count}} fichier a des modifications non validées.",
+    "localChanges_many": "{{count}} fichiers ont des modifications non validées.",
+    "localChanges_other": "{{count}} fichiers ont des modifications non validées."
+  },
+  "problemHelp": {
+    "meldFirst": "Gardez-le comme commit, ou déplacez-le après celui qu’il complète.",
+    "unknownLabel": "Replacez la fusion après les commits de cette ligne.",
+    "emptyMessage": "Écrivez-en un, ou revenez à l’original.",
+    "badCommand": "Saisissez une commande sur une ligne, ou retirez l’étape.",
+    "nothing": "Choisissez un point de départ plus ancien.",
+    "published": "D’autres ont pu s’appuyer dessus : prévenez-les. Le prochain push devra remplacer la branche sur le serveur.",
+    "lost": "La fusion qui les rejoignait est écartée. Gardez-la, ou déplacez ces commits.",
+    "allDropped": "La branche reviendra à son point de départ.",
+    "branchLeftBehind": "Activez « Déplacer aussi les autres branches » dans les options pour les emmener.",
+    "mayConflict": "Ces commits modifient les mêmes fichiers. Le rebase s’arrêterait pour vous laisser choisir, ou revenir en arrière.",
+    "emptyCommit": "Il est gardé, sauf si vous l’écartez.",
+    "pendingFixups": "Son message commence par « fixup ! » ou « squash ! ». Elle peut être combinée pour vous.",
+    "localChanges": "Elles sont mises de côté pendant le rebase, puis remises en place, si cette option est active."
+  },
+  "fix": {
+    "pendingFixups": "Les combiner automatiquement",
+    "localChanges": "Les mettre de côté en attendant"
+  },
+  "result": {
+    "title": "Résultat",
+    "counts": "{{before}} → {{after}} commits",
+    "kept_one": "{{count}} inchangé",
+    "kept_many": "{{count}} inchangés",
+    "kept_other": "{{count}} inchangés",
+    "base": "Point de départ : {{name}}",
+    "root": "début de l’historique",
+    "stops": "Le rebase s’arrête ici",
+    "new": "nouveau",
+    "newHelp": "Git écrit ici un nouveau commit, avec un nouvel identifiant",
+    "combined_one": "{{count}} en 1",
+    "combined_many": "{{count}} en 1",
+    "combined_other": "{{count}} en 1"
+  },
+  "order": {
+    "toNewest": "Afficher le commit le plus récent d’abord",
+    "toOldest": "Afficher le commit le plus ancien d’abord, comme git"
+  },
+  "options": {
+    "title": "Options",
+    "apply": "Appliquer",
+    "restart": "Appliquer et recommencer le plan",
+    "loses": "Ces options changent la liste : ce que vous y avez fait sera perdu."
+  },
+  "option": {
+    "more": "Options rares",
+    "autostash": "Mettre de côté les modifications non validées",
+    "autostashHelp": "Elles reviennent une fois le rebase terminé.",
+    "updateRefs": "Déplacer aussi les autres branches",
+    "updateRefsHelp": "Les branches locales qui pointent vers un commit remplacé suivent le nouveau.",
+    "rebaseMerges": "Garder les fusions",
+    "rebaseMergesHelp": "Sinon, tous les commits sont mis sur une seule ligne.",
+    "autosquash": "Combiner les corrections en attente",
+    "autosquashHelp": "Les commits marqués « fixup ! » ou « squash ! » rejoignent le commit qu’ils complètent.",
+    "signoff": "Ajouter ma ligne de signature",
+    "signoffHelp": "« Signed-off-by », demandée par certains projets. Tous les commits sont réécrits.",
+    "force": "Réécrire tous les commits",
+    "forceHelp": "Même ceux qui resteraient identiques.",
+    "reapplyCherryPicks": "Appliquer les commits déjà présents",
+    "reapplyCherryPicksHelp": "Normalement, git passe ceux dont l’autre branche a déjà les changements.",
+    "forkPoint": "Chercher où la branche a vraiment commencé",
+    "forkPointHelp": "Utile quand l’autre branche a elle-même été réécrite.",
+    "noVerify": "Passer la vérification avant le rebase",
+    "noVerifyHelp": "Le hook « pre-rebase » n’est pas exécuté.",
+    "dates": "Dates",
+    "empty": "Commits qui deviennent vides",
+    "emptyHelp": "Leurs changements sont déjà présents.",
+    "exec": "Commande à exécuter après chaque commit",
+    "execHelp": "Le rebase s’arrête si elle échoue."
+  },
+  "dates": {
+    "keep": "Normales",
+    "keepHelp": "Écrits à leur date, appliqués aujourd’hui",
+    "author": "Toutes comme à l’origine",
+    "authorHelp": "Ne montre pas que les commits ont été réappliqués",
+    "now": "Toutes à maintenant",
+    "nowHelp": "Comme s’ils étaient écrits aujourd’hui"
+  },
+  "empty": {
+    "skip": "Les écarter",
+    "keep": "Les garder",
+    "stop": "S’arrêter et demander"
+  },
+  "start": {
+    "noCommit": "Cette branche n’a pas encore de commit",
+    "intro": "Un rebase réécrit vos commits l’un après l’autre, pour que l’historique se lise mieux. Vous voyez d’abord le résultat, et vous pouvez l’annuler ensuite."
+  },
+  "tidy": {
+    "title": "Mettre mes commits au propre",
+    "help": "Réordonner, combiner, reformuler ou écarter. La branche garde son point de départ.",
+    "since": "Les commits qui ne sont pas dans",
+    "count_one": "{{count}} commit",
+    "count_many": "{{count}} commits",
+    "count_other": "{{count}} commits",
+    "open": "Choisir quoi en faire",
+    "nothingYet": "Rien ne change tant que vous ne lancez pas le plan."
+  },
+  "replay": {
+    "title": "Déplacer ma branche sur une autre",
+    "help": "Vos commits sont réappliqués au-dessus du dernier commit de l’autre branche, sans fusion.",
+    "onto": "Placer {{branch}} au-dessus de",
+    "commits_one": "{{count}} commit à vous",
+    "commits_many": "{{count}} commits à vous",
+    "commits_other": "{{count}} commits à vous",
+    "published": "Certains de ces commits ont déjà été envoyés.",
+    "publishedHelp": "Ils seront remplacés : prévenez les personnes qui utilisent cette branche.",
+    "now": "Rebaser maintenant",
+    "choose": "Choisir d’abord les commits",
+    "running": "Rebase de {{branch}} sur {{onto}}",
+    "done": "{{branch}} est maintenant au-dessus de {{onto}}",
+    "upToDate": "{{branch}} était déjà au-dessus de {{onto}}"
+  },
+  "plan": {
+    "title": "Plan pour {{branch}}",
+    "commits_one": "{{count}} commit",
+    "commits_many": "{{count}} commits",
+    "commits_other": "{{count}} commits",
+    "tip": "Faites glisser les commits pour les réordonner, et choisissez pour chacun ce qu’il devient. Ce n’est qu’un plan : rien ne change tant que vous ne le lancez pas.",
+    "list": "Étapes du plan",
+    "close": "Fermer le plan",
+    "start": "Réécrire la branche",
+    "startHelp": "Exécute le plan. Annuler ramène la branche.",
+    "blocked": "Corrigez d’abord le plan"
+  },
+  "stale": {
+    "title": "La branche a bougé depuis ce plan.",
+    "help": "Rechargez les commits pour commencer.",
+    "reload": "Recharger"
+  },
+  "leave": {
+    "title": "Fermer ce plan ?",
+    "help": "Le dépôt n’a pas été modifié. Seul le plan est oublié.",
+    "confirm": "Oublier le plan",
+    "confirmHelp": "Vos commits restent tels quels."
+  },
+  "run": {
+    "title": "Réécriture de {{branch}}",
+    "done": "Branche réécrite : {{before}} → {{after}} commits"
+  },
+  "progress": {
+    "title": "Rebase de {{branch}} en cours",
+    "count_one": "{{done}} sur {{count}} commit",
+    "count_many": "{{done}} sur {{count}} commits",
+    "count_other": "{{done}} sur {{count}} commits",
+    "done": "Fait",
+    "remaining_one": "{{count}} étape restante",
+    "remaining_many": "{{count}} étapes restantes",
+    "remaining_other": "{{count}} étapes restantes",
+    "saved": "Enregistré",
+    "saving": "Enregistrement…",
+    "notSaved": "Non enregistré : corrigez le plan"
+  },
+  "waiting": {
+    "conflicts": {
+      "title": "Des fichiers sont en conflit",
+      "help": "Choisissez ce qu’il faut garder dans chaque fichier, puis continuez avec la bannière ci-dessus."
+    },
+    "edit": {
+      "title": "Prêt pour vos modifications",
+      "help": "Ce commit est appliqué, et vous pouvez le modifier maintenant."
+    },
+    "break": {
+      "title": "En pause, comme prévu",
+      "help": "Regardez, testez, faites un commit si besoin."
+    },
+    "emptyCommit": {
+      "title": "Ce commit ne change plus rien",
+      "help": "Ses changements sont déjà présents. Passez-le, ou gardez-le vide."
+    },
+    "execFailed": {
+      "title": "Une commande a échoué",
+      "help": "Corrigez ce qu’elle signale, puis continuez. Sa sortie est dans le panneau d’activité."
+    },
+    "commitRefused": {
+      "title": "Le commit a été refusé",
+      "help": "Un hook ou la signature l’a arrêté. La raison est dans le panneau d’activité."
+    },
+    "blocked": {
+      "title": "Des fichiers gênent",
+      "help": "Le prochain commit écraserait des fichiers que git ne suit pas. Déplacez-les, puis continuez."
+    }
+  },
+  "stopped": {
+    "showChanges_one": "Voir les modifications ({{count}})",
+    "showChanges_many": "Voir les modifications ({{count}})",
+    "showChanges_other": "Voir les modifications ({{count}})",
+    "goOn": "Quand vous avez terminé, continuez avec la bannière ci-dessus."
+  }
+}

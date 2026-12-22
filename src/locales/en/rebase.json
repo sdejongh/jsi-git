@@ -1,0 +1,308 @@
+{
+  "title": "Reorganise commits",
+  "description": "Reorder, combine, reword or leave out commits, and see the result before anything changes.",
+  "command": {
+    "open": "Reorganise commits (interactive rebase)"
+  },
+  "menu": {
+    "from": "Reorganise from this commit…",
+    "onto": "Rebase the current branch with a plan…"
+  },
+  "cancel": "Cancel",
+  "resolve": "Resolve conflicts",
+  "quoted": "“{{text}}”",
+  "here": "Here",
+  "choice": {
+    "pick": "Keep",
+    "reword": "New message",
+    "edit": "Stop to change it",
+    "squash": "Combine",
+    "fixup": "Combine, drop message",
+    "fixupMessage": "Combine, take message",
+    "drop": "Leave out"
+  },
+  "chooseFor": "{{action}}: “{{subject}}”",
+  "unknownCommit": "Unknown commit",
+  "noMessage": "No message",
+  "mergeOf": "merge of {{names}}",
+  "melds_one": "+ {{count}} commit",
+  "melds_other": "+ {{count}} commits",
+  "newMessage": "message changed",
+  "editMessage": "Edit the message",
+  "published": "Already on a server",
+  "step": {
+    "exec": "Run",
+    "command": "Command to run",
+    "commandExample": "npm test",
+    "break": "Pause",
+    "breakHelp": "The rebase waits here until you continue",
+    "message": "New message",
+    "updateRef": "this branch follows the new commits",
+    "leaveBranch": "Leave this branch where it is",
+    "remove": "Remove this step"
+  },
+  "line": {
+    "end": "Line “{{name}}”, joined later by a merge",
+    "fork": "Two lines start from this commit",
+    "fromStart": "Another line, from the starting point",
+    "from": "Continues from “{{name}}”"
+  },
+  "message": {
+    "label": "Message of the commit",
+    "empty": "A commit needs a message.",
+    "ofGroup": "One message for the {{count}} combined commits.",
+    "help": "The first line is the title. Leave an empty line before the details.",
+    "combine": "Put the messages together again",
+    "restore": "Original message",
+    "done": "Done"
+  },
+  "toolbar": {
+    "label": "Change the selected commits",
+    "up": "Move up",
+    "down": "Move down",
+    "combine": "Combine",
+    "combineOne": "Combine with the previous one",
+    "reword": "Message",
+    "drop": "Leave out",
+    "add": "Add",
+    "addBreak": "A pause",
+    "addCommand": "A command to run",
+    "undo": "Undo the last change of the plan",
+    "redo": "Redo the change of the plan"
+  },
+  "said": {
+    "chosen_one": "{{action}}: {{subject}}",
+    "chosen_other": "{{action}}: {{count}} commits",
+    "up_one": "Moved up: {{subject}}",
+    "up_other": "{{count}} steps moved up",
+    "down_one": "Moved down: {{subject}}",
+    "down_other": "{{count}} steps moved down",
+    "moved_one": "Moved: {{subject}}",
+    "moved_other": "{{count}} steps moved",
+    "atEnd_one": "{{subject}} is already at the end",
+    "atEnd_other": "The {{count}} steps are already at the end",
+    "combined_one": "{{count}} commit combined",
+    "combined_other": "{{count}} commits combined",
+    "dropped_one": "Left out: {{subject}}",
+    "dropped_other": "{{count}} steps left out"
+  },
+  "dragging_one": "{{count}} step",
+  "dragging_other": "{{count}} steps",
+  "problems": "To know before starting",
+  "checking": "Checking the commits…",
+  "noProblem": "Nothing to report. You can undo afterwards.",
+  "level": {
+    "error": "Must be corrected:",
+    "warning": "Warning:",
+    "note": "Note:"
+  },
+  "showSteps_one": "Show it",
+  "showSteps_other": "Show the {{count}} steps",
+  "problem": {
+    "meldFirst_one": "{{count}} commit has nothing before it to combine with.",
+    "meldFirst_other": "{{count}} commits have nothing before them to combine with.",
+    "unknownLabel_one": "A merge comes before the line it joins ({{names}}).",
+    "unknownLabel_other": "{{count}} merges come before the lines they join ({{names}}).",
+    "emptyMessage_one": "{{count}} commit has no message.",
+    "emptyMessage_other": "{{count}} commits have no message.",
+    "badCommand_one": "{{count}} step has no command to run.",
+    "badCommand_other": "{{count}} steps have no command to run.",
+    "nothing": "There is nothing to do.",
+    "published_one": "{{count}} commit that will be replaced is already on a server.",
+    "published_other": "{{count}} commits that will be replaced are already on a server.",
+    "lost_one": "{{count}} commit would no longer be part of the branch.",
+    "lost_other": "{{count}} commits would no longer be part of the branch.",
+    "allDropped_one": "The only commit is left out.",
+    "allDropped_other": "All {{count}} commits are left out.",
+    "branchLeftBehind_one": "The branch {{names}} will stay on the old commits.",
+    "branchLeftBehind_other": "{{count}} branches will stay on the old commits: {{names}}.",
+    "mayConflict_one": "The new order may cause conflicts in {{names}}.",
+    "mayConflict_other": "The new order may cause conflicts in {{names}} ({{count}} commits).",
+    "emptyCommit_one": "{{count}} commit changes no file.",
+    "emptyCommit_other": "{{count}} commits change no file.",
+    "pendingFixups_one": "{{count}} correction waits for the commit it completes.",
+    "pendingFixups_other": "{{count}} corrections wait for the commits they complete.",
+    "localChanges_one": "{{count}} file has uncommitted changes.",
+    "localChanges_other": "{{count}} files have uncommitted changes."
+  },
+  "problemHelp": {
+    "meldFirst": "Keep it as a commit, or move it after the one it completes.",
+    "unknownLabel": "Move the merge back after the commits of that line.",
+    "emptyMessage": "Write one, or go back to the original.",
+    "badCommand": "Type a command on one line, or remove the step.",
+    "nothing": "Choose an older starting point.",
+    "published": "Others may have built on them: tell them. The next push will have to replace the branch on the server.",
+    "lost": "The merge that joined them is left out. Keep it, or move the commits.",
+    "allDropped": "The branch will go back to its starting point.",
+    "branchLeftBehind": "Turn on “Move the other branches too” in the options to take them along.",
+    "mayConflict": "These commits change the same files. The rebase would stop and let you choose, or go back.",
+    "emptyCommit": "It is kept, unless you leave it out.",
+    "pendingFixups": "Its message starts with “fixup!” or “squash!”. It can be combined for you.",
+    "localChanges": "They are set aside during the rebase, then put back, if that option is on."
+  },
+  "fix": {
+    "pendingFixups": "Combine them automatically",
+    "localChanges": "Set them aside meanwhile"
+  },
+  "result": {
+    "title": "Result",
+    "counts": "{{before}} → {{after}} commits",
+    "kept_one": "{{count}} unchanged",
+    "kept_other": "{{count}} unchanged",
+    "base": "Starting point: {{name}}",
+    "root": "start of the history",
+    "stops": "The rebase stops here",
+    "new": "new",
+    "newHelp": "Git writes a new commit here, with a new identifier",
+    "combined_one": "{{count}} in 1",
+    "combined_other": "{{count}} in 1"
+  },
+  "order": {
+    "toNewest": "Show the newest commit first",
+    "toOldest": "Show the oldest commit first, like git"
+  },
+  "options": {
+    "title": "Options",
+    "apply": "Apply",
+    "restart": "Apply and start the plan again",
+    "loses": "These options change the list: what you did in it will be lost."
+  },
+  "option": {
+    "more": "Rare options",
+    "autostash": "Set uncommitted changes aside",
+    "autostashHelp": "They come back once the rebase is over.",
+    "updateRefs": "Move the other branches too",
+    "updateRefsHelp": "Local branches that point to a replaced commit follow the new one.",
+    "rebaseMerges": "Keep the merges",
+    "rebaseMergesHelp": "Otherwise all commits are put on a single line.",
+    "autosquash": "Combine pending corrections",
+    "autosquashHelp": "Commits marked “fixup!” or “squash!” join the commit they complete.",
+    "signoff": "Add my signature line",
+    "signoffHelp": "“Signed-off-by”, asked by some projects. Every commit is written again.",
+    "force": "Write every commit again",
+    "forceHelp": "Even those that would stay the same.",
+    "reapplyCherryPicks": "Apply commits that are already there",
+    "reapplyCherryPicksHelp": "Normally git skips those whose changes the other branch already has.",
+    "forkPoint": "Look at where the branch really started",
+    "forkPointHelp": "Useful when the other branch was itself rewritten.",
+    "noVerify": "Skip the check before the rebase",
+    "noVerifyHelp": "The “pre-rebase” hook does not run.",
+    "dates": "Dates",
+    "empty": "Commits that become empty",
+    "emptyHelp": "Their changes are already there.",
+    "exec": "Command to run after each commit",
+    "execHelp": "The rebase stops if it fails."
+  },
+  "dates": {
+    "keep": "Normal",
+    "keepHelp": "Written on their date, applied today",
+    "author": "All as originally written",
+    "authorHelp": "Hides that the commits were applied again",
+    "now": "All as of now",
+    "nowHelp": "As if they were written today"
+  },
+  "empty": {
+    "skip": "Leave them out",
+    "keep": "Keep them",
+    "stop": "Stop and ask"
+  },
+  "start": {
+    "noCommit": "This branch has no commit yet",
+    "intro": "A rebase writes your commits again, one after the other, so that the history reads better. You see the result first, and you can undo it afterwards."
+  },
+  "tidy": {
+    "title": "Tidy up my commits",
+    "help": "Reorder, combine, reword or leave out. The branch keeps its starting point.",
+    "since": "The commits that are not in",
+    "count_one": "{{count}} commit",
+    "count_other": "{{count}} commits",
+    "open": "Choose what to do with them",
+    "nothingYet": "Nothing changes until you start the plan."
+  },
+  "replay": {
+    "title": "Move my branch onto another",
+    "help": "Your commits are applied again on top of the latest commit of the other branch, without a merge.",
+    "onto": "Put {{branch}} on top of",
+    "commits_one": "{{count}} commit of yours",
+    "commits_other": "{{count}} commits of yours",
+    "published": "Some of these commits were already pushed.",
+    "publishedHelp": "They will be replaced: tell the people who use this branch.",
+    "now": "Rebase now",
+    "choose": "Choose the commits first",
+    "running": "Rebasing {{branch}} onto {{onto}}",
+    "done": "{{branch}} is now on top of {{onto}}",
+    "upToDate": "{{branch}} was already on top of {{onto}}"
+  },
+  "plan": {
+    "title": "Plan for {{branch}}",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "tip": "Drag commits to reorder them, and choose for each what happens to it. This is only a plan: nothing changes until you start it.",
+    "list": "Steps of the plan",
+    "close": "Close the plan",
+    "start": "Rewrite the branch",
+    "startHelp": "Runs the plan. Undo brings the branch back.",
+    "blocked": "Correct the plan first"
+  },
+  "stale": {
+    "title": "The branch moved since this plan was made.",
+    "help": "Load the commits again to start.",
+    "reload": "Load again"
+  },
+  "leave": {
+    "title": "Close this plan?",
+    "help": "The repository was not changed. Only the plan is forgotten.",
+    "confirm": "Forget the plan",
+    "confirmHelp": "Your commits stay as they are."
+  },
+  "run": {
+    "title": "Rewriting {{branch}}",
+    "done": "Branch rewritten: {{before}} → {{after}} commits"
+  },
+  "progress": {
+    "title": "Rebase of {{branch}} in progress",
+    "count_one": "{{done}} of {{count}} commit",
+    "count_other": "{{done}} of {{count}} commits",
+    "done": "Done",
+    "remaining_one": "{{count}} remaining step",
+    "remaining_other": "{{count}} remaining steps",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "notSaved": "Not saved: correct the plan"
+  },
+  "waiting": {
+    "conflicts": {
+      "title": "Some files are in conflict",
+      "help": "Choose what to keep in each file, then continue with the banner above."
+    },
+    "edit": {
+      "title": "Ready for your changes",
+      "help": "This commit is applied, and you can change it now."
+    },
+    "break": {
+      "title": "Paused, as planned",
+      "help": "Look around, test, commit if needed."
+    },
+    "emptyCommit": {
+      "title": "This commit no longer changes anything",
+      "help": "Its changes are already there. Skip it, or keep it empty."
+    },
+    "execFailed": {
+      "title": "A command failed",
+      "help": "Correct what it complains about, then continue. Its output is in the activity panel."
+    },
+    "commitRefused": {
+      "title": "The commit was refused",
+      "help": "A hook or the signature stopped it. The reason is in the activity panel."
+    },
+    "blocked": {
+      "title": "Files are in the way",
+      "help": "The next commit would overwrite files that git does not follow. Move them, then continue."
+    }
+  },
+  "stopped": {
+    "showChanges_one": "Show the changes ({{count}})",
+    "showChanges_other": "Show the changes ({{count}})",
+    "goOn": "When you are done, continue with the banner above."
+  }
+}

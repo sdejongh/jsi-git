@@ -39,6 +39,9 @@ export function openRepo(repoId: RepoId): MockRepo {
       branches: { value: branches, writable: true, enumerable: true, configurable: true },
     });
     known.set(repo, new Map(commits.map((commit) => [commit.oid, commit])));
+    // The summary of the examples has an id of its own, to not make their history at startup.
+    if (repo.summary.branch.name !== null)
+      updateSummary(repoId, { branch: { oid: headOid(repo) } }, "status");
   }
   return repo;
 }
@@ -49,20 +52,26 @@ const read = (repo: MockRepo): State => ({
   session: structuredClone(sessions.get(repo)),
 });
 
-function write(repo: MockRepo, { session, ...state }: State): void {
-  Object.assign(repo, state);
-  if (session) sessions.set(repo, session);
+function write(repo: MockRepo, { session, commits, ...state }: State): void {
+  // Copies: the same point can be restored again.
+  Object.assign(repo, { commits }, structuredClone(state));
+  if (session) sessions.set(repo, structuredClone(session));
   else sessions.delete(repo);
 }
 
 /** Call it before changing anything. */
 export function takeRestorePoint(repoId: RepoId, operation: string, detail: string | null = null): void {
   const repo = openRepo(repoId);
+  // The past is made up from the state before.
+  movesOf(repoId);
   const entry = undoEntry(operation, detail);
   snapshots.set(entry, read(repo));
   repo.undo.unshift(entry);
   repo.redo.length = 0;
 }
+
+/** Whether this restore point was taken here. */
+export const hasState = (entry: UndoEntry) => snapshots.has(entry);
 
 /** Goes back to the state before `target`, and keeps the current one with `entry`. */
 export function restoreState(repoId: RepoId, target: UndoEntry, entry: UndoEntry | undefined): void {
@@ -71,6 +80,7 @@ export function restoreState(repoId: RepoId, target: UndoEntry, entry: UndoEntry
   if (!before) return;
   if (entry) snapshots.set(entry, read(repo));
   write(repo, before);
+  recordMoves(repoId);
   updateSummary(repoId, {}, "refs", "status", "operation", "stash");
 }
 
@@ -243,6 +253,7 @@ export function settle(repoId: RepoId, summary: Partial<Omit<RepoSummary, "branc
     }
   }
   const { files } = repo;
+  recordMoves(repoId);
   updateSummary(
     repoId,
     {
@@ -535,6 +546,8 @@ export function advance(repoId: RepoId): OperationResult {
       case "merge": {
         const model = step.commit === undefined ? undefined : original(step.commit);
         const parents = [at(), ...step.heads.map((name) => session.labels[name] ?? name)];
+        const included = ancestors(repo, [at()]);
+        if (parents.every((oid) => included.has(oid))) break;
         const isSame =
           !session.isForced && step.message === undefined && model?.commit.parents.join() === parents.join();
         head.oid = isSame
@@ -654,4 +667,124 @@ export function stateOfSession(repoId: RepoId): RebaseState | null {
     commits,
     canEditTodo: true,
   };
+}
+
+/* ----------------------------------------------------------------- reflog */
+
+export interface Move {
+  oid: string;
+  time: number;
+  action: string;
+  message: string;
+}
+/** By ref, newest first. HEAD is "". */
+const moves = new WeakMap<MockRepo, Map<string, Move[]>>();
+
+const positions = (repo: MockRepo): [string, string][] => [
+  ["", headOid(repo)],
+  ...repo.branches.local.map(({ fullName, tip }): [string, string] => [fullName, tip.oid]),
+];
+
+/** The past positions of the refs. A short past is made up the first time. */
+export function movesOf(repoId: RepoId): Map<string, Move[]> {
+  const repo = openRepo(repoId);
+  let all = moves.get(repo);
+  if (!all) {
+    all = new Map();
+    for (const [ref, tip] of positions(repo)) all.set(ref, inventPast(repo, tip, ref === ""));
+    moves.set(repo, all);
+  }
+  return all;
+}
+
+function inventPast(repo: MockRepo, tip: string, isHead: boolean): Move[] {
+  const list: Move[] = [];
+  let time = Math.floor(Date.now() / 1000) - 1800;
+  let commit = find(repo, tip);
+  const add = (oid: string, action: string, message: string) => {
+    list.push({ oid, time, action, message });
+    time -= 5400;
+  };
+  for (let i = 0; commit && i < 6; i++) {
+    const isMerge = commit.parents.length > 1;
+    add(
+      commit.oid,
+      isMerge ? "merge" : "commit",
+      isMerge ? "Merge made by the 'ort' strategy." : commit.subject,
+    );
+    if (isHead && i === 1) {
+      const lost = lose(repo, commit, "wip: try a token bucket", time);
+      add(commit.oid, "reset", `moving to ${commit.oid.slice(0, 8)}`);
+      add(lost.oid, "commit", lost.subject);
+    }
+    if (isHead && i === 2) {
+      add(commit.oid, "rebase (finish)", `returning to refs/heads/${repo.summary.branch.name ?? "main"}`);
+      add(commit.oid, "rebase (pick)", commit.subject);
+      add(commit.oid, "rebase (start)", "checkout origin/main");
+      add(commit.oid, "checkout", `moving from develop to ${repo.summary.branch.name ?? "main"}`);
+      const amended = lose(repo, commit, `${commit.subject} (first version)`, time);
+      add(commit.oid, "commit (amend)", commit.subject);
+      add(amended.oid, "commit", amended.subject);
+    }
+    commit = find(repo, commit.parents[0] ?? "");
+  }
+  return list;
+}
+
+/** A commit that no branch leads to. */
+function lose(repo: MockRepo, model: Commit, subject: string, time: number): Commit {
+  const oid = createOid(createRandom(700_000 + ++made));
+  const committer = { ...model.committer, time };
+  const commit: Commit = { oid, parents: model.parents, author: committer, committer, subject, refs: [] };
+  writtenCommits.set(oid, { body: "", files: filesOf(model.oid) });
+  known.get(repo)?.set(oid, commit);
+  return commit;
+}
+
+export const subjectOfCommit = (repoId: RepoId, oid: string) => find(openRepo(repoId), oid)?.subject ?? "";
+
+/** Those no ref leads to, newest first. */
+export function lostCommits(repoId: RepoId): Commit[] {
+  movesOf(repoId);
+  const repo = openRepo(repoId);
+  const tips = [...positions(repo).map(([, oid]) => oid), ...repo.commits.map(({ oid }) => oid)];
+  const reachable = ancestors(repo, tips);
+  return [...(known.get(repo)?.values() ?? [])]
+    .filter(({ oid }) => !reachable.has(oid))
+    .sort((a, b) => b.committer.time - a.committer.time);
+}
+
+/** What git calls each operation in the reflog. */
+const actions: Record<string, string> = {
+  rebase: "rebase (finish)",
+  rebaseContinue: "rebase (finish)",
+  rebaseSkip: "rebase (finish)",
+  rebaseAbort: "rebase (abort)",
+  cherryPick: "cherry-pick",
+  pickContinue: "cherry-pick",
+  revert: "revert",
+  am: "am",
+};
+
+/** Writes in the reflog what an operation moved. */
+function recordMoves(repoId: RepoId): void {
+  const repo = openRepo(repoId);
+  const all = movesOf(repoId);
+  const { operation = "reset" } = repo.undo[0] ?? {};
+  for (const [ref, oid] of positions(repo)) {
+    const list = all.get(ref);
+    if (list?.[0]?.oid === oid) continue;
+    const subject = find(repo, oid)?.subject ?? "";
+    const move: Move = {
+      oid,
+      time: Math.floor(Date.now() / 1000),
+      action: list ? (actions[operation] ?? "reset") : "branch",
+      message: !list
+        ? `Created from ${oid.slice(0, 8)}`
+        : operation === "cherryPick" || operation === "revert"
+          ? subject
+          : `moving to ${oid.slice(0, 8)}`,
+    };
+    all.set(ref, [move, ...(list ?? [])]);
+  }
 }

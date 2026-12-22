@@ -37,7 +37,7 @@ export interface Result {
   commits: ResultCommit[];
   /** The last one, or `baseId` when nothing remains. */
   tip: string;
-  /** Commits left out on purpose. */
+  /** Commits left out on purpose, and merges with nothing left to join. */
   dropped: string[];
   /** Commits made that nothing leads to at the end, because the merge that joined them is gone. */
   lost: string[];
@@ -48,6 +48,20 @@ export interface SimulateOptions {
   onto: string | null;
   /** Options such as "sign off" make new commits even where nothing changes. */
   isForced?: boolean;
+}
+
+/** Whether `from` leads to `id`. */
+function isIncluded(made: ReadonlyMap<string, ResultCommit>, id: string, from: string): boolean {
+  if (id === baseId) return true;
+  const seen = new Set<string>();
+  const queue = [from];
+  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+    if (next === id) return true;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    queue.push(...(made.get(next)?.parents ?? []));
+  }
+  return false;
 }
 
 export function simulate(
@@ -86,8 +100,13 @@ export function simulate(
           break;
         }
         const heads = item.kind === "merge" ? item.heads.map((name) => labels.get(name) ?? baseId) : [];
-        const parents = [current, ...heads];
         const oid = oidOf(item);
+        // Git makes no merge of what is already there, as when a line lost all its commits.
+        if (heads.length > 0 && heads.every((head) => isIncluded(made, head, current))) {
+          if (oid !== null) dropped.push(oid);
+          break;
+        }
+        const parents = [current, ...heads];
         const original = oid === null ? undefined : commits.get(oid);
         const before = original?.commit.parents ?? [];
         const isInPlace =

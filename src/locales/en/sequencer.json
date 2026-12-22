@@ -1,0 +1,31 @@
+{
+  "upToDate": "Nothing to change",
+  "autostash": {
+    "title": "Your uncommitted changes could not be put back",
+    "help": "They are safe in the latest stash. Resolve the conflicts, or apply the stash later."
+  },
+  "stopped": {
+    "conflicts": "Stopped: some files are in conflict",
+    "conflictsHelp_one": "{{count}} file to resolve, then continue. Abort goes back to where you were.",
+    "conflictsHelp_other": "{{count}} files to resolve, then continue. Abort goes back to where you were.",
+    "emptyCommit": "Stopped: this commit no longer changes anything",
+    "edit": "Stopped at the commit to edit",
+    "break": "Paused, as planned",
+    "execFailed": "Stopped: a command failed",
+    "commitRefused": "Stopped: the commit was refused",
+    "blocked": "Stopped: files are in the way"
+  },
+  "message": {
+    "label": "Message",
+    "help": "The first line is the title. Leave an empty line before the details.",
+    "empty": "A commit needs a message."
+  },
+  "published": {
+    "title_one": "This commit is already on a server",
+    "title_other": "These commits are already on a server",
+    "help_one": "{{count}} commit will be replaced by a new one. People who have it must be told, and the next push will have to replace the branch on the server.",
+    "help_other": "{{count}} commits will be replaced by new ones. People who have them must be told, and the next push will have to replace the branch on the server.",
+    "confirm": "Rewrite them anyway",
+    "confirmHelp": "Undo stays available in this repository."
+  }
+}
