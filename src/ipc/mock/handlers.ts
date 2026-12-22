@@ -1,6 +1,6 @@
 import type { RepoId, RepoSummary, Scope } from "../types";
 import { cancelMock, changed, logCommand, type MockHandlers, mockError, pause, playProgress } from "./core";
-import { createDiff, createFileChanges, createMockState, type MockRepo } from "./data";
+import { createDiff, createMockState, type MockRepo } from "./data";
 
 let state = createMockState();
 
@@ -39,8 +39,6 @@ function addRepo(name: string, path: string, groupId: string | null, upstream: s
 }
 
 const nameOf = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
-
-const pageSize = 200;
 
 export const baseHandlers: MockHandlers = {
   app_info: () => ({ version: "0.1.0", gitVersion: "2.52.0", platform: "linux" }),
@@ -145,28 +143,6 @@ export const baseHandlers: MockHandlers = {
   },
   tag_list: ({ repoId }: { repoId: RepoId }) => mockRepo(repoId).tags,
   stash_list: ({ repoId }: { repoId: RepoId }) => mockRepo(repoId).stashes,
-
-  history_page: ({ repoId, cursor }: { repoId: RepoId; cursor: string | null }) => {
-    const { commits } = mockRepo(repoId);
-    const start = Number(cursor ?? 0);
-    const end = start + pageSize;
-    logCommand(repoId, ["log", "--topo-order", "-z", `--max-count=${pageSize}`, `--skip=${start}`], 42);
-    return { rows: commits.slice(start, end), cursor: end < commits.length ? String(end) : null };
-  },
-  history_commit: ({ repoId, sha }: { repoId: RepoId; sha: string }) => {
-    const commit = mockRepo(repoId).commits.find((row) => row.sha === sha);
-    if (!commit) throw mockError("Unknown", `fatal: bad object ${sha}`);
-    return {
-      ...commit,
-      body:
-        commit.parents.length > 1
-          ? ""
-          : "The previous version counted requests per minute, so a client could send twice the limit across the boundary. A bucket that refills continuously has no boundary.\n\nRefs: HRB-214",
-      committer: commit.author,
-      committedAt: commit.authoredAt,
-      files: createFileChanges(sha),
-    };
-  },
 
   remote_fetch: async ({ repoId, opId }: { repoId: RepoId; opId: string }) => {
     mockRepo(repoId);

@@ -1,12 +1,9 @@
+import type { Commit } from "@/bindings/Commit";
+import type { StashEntry as LogStash } from "@/bindings/StashEntry";
 import type {
   Branch,
   ChangeKind,
-  CommitRow,
-  FileChange,
-  GraphEdge,
   OperationState,
-  Person,
-  RefLabel,
   Registry,
   RepoDetails,
   RepoSummary,
@@ -15,6 +12,7 @@ import type {
   TagInfo,
   UndoEntry,
 } from "../types";
+import { createHistory, createOid, createRandom, type Random } from "./history";
 
 /** Everything the mock backend knows about one repository. */
 export interface MockRepo {
@@ -23,8 +21,9 @@ export interface MockRepo {
   status: StatusEntry[];
   branches: Branch[];
   tags: TagInfo[];
-  stashes: StashEntry[];
-  commits: CommitRow[];
+  stashes: (StashEntry & LogStash)[];
+  /** Newest first. Made when first read: one repository has 100,000. */
+  commits: Commit[];
   undo: UndoEntry[];
   redo: UndoEntry[];
 }
@@ -32,194 +31,6 @@ export interface MockRepo {
 export interface MockState {
   registry: Registry;
   repos: Map<string, MockRepo>;
-}
-
-/** A small seeded generator, so the same data comes back at every start. */
-function createRandom(seed: number) {
-  let state = seed >>> 0;
-  const next = () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return {
-    next,
-    int: (max: number) => Math.floor(next() * max),
-    pick: <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)] as T,
-  };
-}
-type Random = ReturnType<typeof createRandom>;
-
-const people: Person[] = [
-  { name: "Inès Marchal", email: "ines@example.org" },
-  { name: "Tomasz Wrona", email: "tomasz@example.org" },
-  { name: "Priya Raman", email: "priya@example.org" },
-  { name: "Robin Mercier", email: "robin@example.org" },
-  { name: "Oluwaseun Ade", email: "seun@example.org" },
-  { name: "Mei-Ling Sato", email: "mei@example.org" },
-  { name: "Renovate", email: "bot@example.org" },
-];
-
-const subjects = [
-  "fix: return 429 with a Retry-After header",
-  "feat: token bucket per API key",
-  "refactor: extract the retry policy",
-  "test: cover the expired session path",
-  "docs: explain how to run the migrations",
-  "chore: bump sqlx to 0.9",
-  "fix: trim trailing slashes before matching routes",
-  "feat: export invoices as CSV",
-  "perf: stream large responses instead of buffering",
-  "fix: keep the cursor when the page is refreshed",
-  "feat: dark theme for the status page",
-  "refactor: move validation out of the handlers",
-  "ci: cache the cargo registry",
-  "fix: do not log request bodies",
-  "test: replay the failing webhook",
-  "feat: soft-delete projects for thirty days",
-  "chore: drop support for Node 20",
-  "fix: handle repositories with spaces in their path",
-  "docs: fix the example in the README",
-  "feat: search by commit author",
-  "fix: race when two workers claim the same job",
-  "refactor: rename Account to Workspace",
-  "style: apply the new formatter",
-  "feat: webhooks for deployment events",
-];
-
-const topics = [
-  "rate-limits",
-  "csv-export",
-  "dark-theme",
-  "retry-policy",
-  "audit-log",
-  "sso",
-  "search",
-  "webhooks",
-];
-
-function createSha(random: Random): string {
-  return Array.from({ length: 40 }, () => random.int(16).toString(16)).join("");
-}
-
-interface HistoryOptions {
-  random: Random;
-  count: number;
-  /** Refs to place: name of the branch on the main line, then others on recent side branches. */
-  branch: string;
-  upstream: string | null;
-  ahead: number;
-  behind: number;
-}
-
-/** Grows a history from oldest to newest, with side branches that merge back, then lays it out. */
-function createHistory({ random, count, branch, upstream, ahead, behind }: HistoryOptions): CommitRow[] {
-  interface Raw {
-    sha: string;
-    parents: string[];
-    subject: string;
-    author: Person;
-  }
-  const commits: Raw[] = [];
-  let main = "";
-  const side: { tip: string; name: string }[] = [];
-  const add = (parents: string[], subject = random.pick(subjects)) => {
-    const sha = createSha(random);
-    commits.push({ sha, parents, subject, author: random.pick(people) });
-    return sha;
-  };
-  main = add([], "Initial commit");
-  while (commits.length < count) {
-    const roll = random.next();
-    if (roll < 0.14 && side.length < 4) {
-      side.push({ tip: add([main]), name: `feat/${random.pick(topics)}` });
-    } else if (roll < 0.46 && side.length > 0) {
-      const target = random.pick(side);
-      target.tip = add([target.tip]);
-    } else if (roll < 0.58 && side.length > 0) {
-      const [merged] = side.splice(random.int(side.length), 1);
-      if (merged) main = add([main, merged.tip], `Merge branch '${merged.name}'`);
-    } else {
-      main = add([main]);
-    }
-  }
-  const remoteTip = main;
-  let localTip = main;
-  // The remote part comes first so that the two sides are drawn as a fork.
-  let remote = remoteTip;
-  for (let i = 0; i < behind; i++) remote = add([remote]);
-  for (let i = 0; i < ahead; i++) localTip = add([localTip]);
-
-  const refs = new Map<string, RefLabel[]>();
-  const label = (sha: string, ref: RefLabel) => refs.set(sha, [...(refs.get(sha) ?? []), ref]);
-  label(localTip, { kind: "head", name: branch });
-  if (upstream) label(remote, { kind: "remoteBranch", name: upstream });
-  side.forEach((entry, i) => {
-    label(entry.tip, {
-      kind: i % 2 ? "remoteBranch" : "branch",
-      name: i % 2 ? `origin/${entry.name}` : entry.name,
-    });
-  });
-  const mainLine = commits.filter((commit) => commit.parents.length === 2);
-  mainLine
-    .slice(-9)
-    .filter((_, i) => i % 3 === 0)
-    .forEach((commit, i) => {
-      label(commit.sha, { kind: "tag", name: `v2.${i + 4}.0` });
-    });
-
-  commits.reverse();
-  let time = Date.now() - 22 * 60_000;
-  return layoutGraph(
-    commits.map((commit) => {
-      const authoredAt = new Date(time).toISOString();
-      time -= (0.2 + random.next() * random.next() * 26) * 3_600_000;
-      return { ...commit, authoredAt, refs: refs.get(commit.sha) ?? [] };
-    }),
-  );
-}
-
-/** Assigns lanes, newest first. The Rust side will do this page by page. */
-export function layoutGraph(commits: Omit<CommitRow, "lane" | "color" | "edges">[]): CommitRow[] {
-  const lanes: ({ sha: string; color: number } | null)[] = [];
-  let colors = 0;
-  const claim = (sha: string): number => {
-    const known = lanes.findIndex((lane) => lane?.sha === sha);
-    if (known !== -1) return known;
-    const free = lanes.indexOf(null);
-    const index = free === -1 ? lanes.length : free;
-    lanes[index] = { sha, color: colors++ % 8 };
-    return index;
-  };
-  return commits.map((commit, i) => {
-    const lane = claim(commit.sha);
-    const color = lanes[lane]?.color ?? 0;
-    const passing = lanes.map((slot, index) => (index === lane ? null : slot));
-    lanes[lane] = null;
-    const [first, ...others] = commit.parents;
-    const targets: { index: number; color: number }[] = [];
-    if (first !== undefined) {
-      const known = lanes.findIndex((slot) => slot?.sha === first);
-      if (known === -1) lanes[lane] = { sha: first, color };
-      targets.push({ index: known === -1 ? lane : known, color });
-    }
-    for (const parent of others) {
-      const index = claim(parent);
-      targets.push({ index, color: lanes[index]?.color ?? 0 });
-    }
-    const nextSha = commits[i + 1]?.sha;
-    const land = (index: number) =>
-      lanes[index]?.sha === nextSha ? lanes.findIndex((l) => l?.sha === nextSha) : index;
-    const edges: GraphEdge[] = [
-      ...passing.flatMap((slot, index) =>
-        slot ? [{ from: index, to: land(index), color: slot.color }] : [],
-      ),
-      ...targets.map((target) => ({ from: lane, to: land(target.index), color: target.color })),
-    ];
-    return { ...commit, lane, color, edges };
-  });
 }
 
 function entry(
@@ -244,6 +55,8 @@ interface RepoSeed {
   status?: StatusEntry[];
   operation?: OperationState;
   commits?: number;
+  /** Side branches open at once. */
+  width?: number;
   missing?: boolean;
 }
 
@@ -343,11 +156,21 @@ const seeds: RepoSeed[] = [
     ],
   },
   { name: "recettes", folder: "/media/usb/recettes", group: null, branch: "main", missing: true, commits: 1 },
+  {
+    name: "atlas-monorepo",
+    folder: "/home/robin/work/atlas-monorepo",
+    group: "oss",
+    branch: "main",
+    commits: 100_000,
+    width: 14,
+  },
 ];
 
-function createBranches(random: Random, summary: RepoSummary, commits: CommitRow[]): Branch[] {
-  const at = (i: number) => commits[Math.min(i, commits.length - 1)] as CommitRow;
-  const make = (name: string, commit: CommitRow, extra: Partial<Branch> = {}): Branch => ({
+const iso = (commit: Commit) => new Date(commit.committer.time * 1000).toISOString();
+
+function createBranches(random: Random, summary: RepoSummary, commits: Commit[]): Branch[] {
+  const at = (i: number) => commits[Math.min(i, commits.length - 1)] as Commit;
+  const make = (name: string, commit: Commit, extra: Partial<Branch> = {}): Branch => ({
     name,
     fullName: extra.remote ? `refs/remotes/${name}` : `refs/heads/${name}`,
     remote: null,
@@ -356,9 +179,9 @@ function createBranches(random: Random, summary: RepoSummary, commits: CommitRow
     ahead: 0,
     behind: 0,
     current: false,
-    sha: commit.sha,
+    sha: commit.oid,
     subject: commit.subject,
-    committedAt: commit.authoredAt,
+    committedAt: iso(commit),
     ...extra,
   });
   const current = summary.branch ?? "main";
@@ -398,7 +221,19 @@ export function createMockState(): MockState {
     const ahead = seed.ahead ?? 0;
     const behind = seed.behind ?? 0;
     const count = seed.commits ?? 420;
-    const commits = createHistory({ random, count, branch, upstream, ahead, behind });
+    let history: Commit[] | undefined;
+    const commits = () => {
+      history ??= createHistory({
+        random,
+        count,
+        branch,
+        upstream,
+        ahead,
+        behind,
+        width: seed.width,
+      });
+      return history;
+    };
     const status = seed.status ?? [];
     const summary: RepoSummary = {
       id: `repo-${i + 1}`,
@@ -406,7 +241,7 @@ export function createMockState(): MockState {
       path: seed.folder,
       groupId: seed.group,
       branch,
-      headSha: commits.find((commit) => commit.refs.some((ref) => ref.kind === "head"))?.sha ?? null,
+      headSha: createOid(createRandom(i + 1)),
       upstream,
       ahead,
       behind,
@@ -418,38 +253,57 @@ export function createMockState(): MockState {
       bare: false,
     };
     const url = `git@git.example.org:${seed.group ?? "robin"}/${seed.folder.split("/").at(-1)}.git`;
+    let branches: Branch[] | undefined;
     repos.set(summary.id, {
       summary,
       details: {
         remotes: upstream ? [{ name: "origin", fetchUrl: url, pushUrl: url }] : [],
         defaultBranch: "main",
-        commitCount: commits.length,
-        objectsSize: commits.length * 21_400,
+        commitCount: count,
+        objectsSize: count * 21_400,
         objectFormat: "sha1",
         shallow: seed.name === "harbor-infra",
         userName: "Robin Mercier",
         userEmail: "robin@example.org",
       },
       status,
-      branches: createBranches(random, summary, commits),
-      tags: commits.flatMap((commit) =>
-        commit.refs
-          .filter((ref) => ref.kind === "tag")
-          .map((ref) => ({ name: ref.name, sha: commit.sha, annotated: true, createdAt: commit.authoredAt })),
-      ),
-      stashes:
-        i === 0
-          ? [
-              { index: 0, sha: createSha(random), message: "WIP: sliding window", createdAt: at(26) },
-              {
-                index: 1,
-                sha: createSha(random),
-                message: "On develop: local TLS setup",
-                createdAt: at(190),
-              },
-            ]
-          : [],
-      commits,
+      get commits() {
+        return commits();
+      },
+      get branches() {
+        branches ??= createBranches(createRandom(i + 500), summary, commits());
+        return branches;
+      },
+      get tags() {
+        return commits().flatMap((commit) =>
+          commit.refs
+            .filter((ref) => ref.kind === "tag")
+            .map((ref) => ({ name: ref.name, sha: commit.oid, annotated: true, createdAt: iso(commit) })),
+        );
+      },
+      get stashes() {
+        if (i !== 0) return [];
+        const list = commits();
+        const stash = (index: number, base: number, message: string, hoursAgo: number) => {
+          const oid = createOid(createRandom(900 + index));
+          const createdAt = at(hoursAgo);
+          return {
+            index,
+            oid,
+            sha: oid,
+            message,
+            branch: index === 0 ? branch : "develop",
+            base: (list[base] as Commit).oid,
+            time: Math.floor(Date.parse(createdAt) / 1000),
+            createdAt,
+            hasUntracked: index === 0,
+          };
+        };
+        return [
+          stash(0, 0, `On ${branch}: sliding window`, 2),
+          stash(1, 7, "On develop: local TLS setup", 190),
+        ];
+      },
       undo: i === 0 ? [{ id: "u1", label: "Reset feat/rate-limits to a81f0c2", createdAt: at(1) }] : [],
       redo: [],
     });
@@ -468,35 +322,6 @@ export function createMockState(): MockState {
 
 function at(hoursAgo: number): string {
   return new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
-}
-
-const changedPaths = [
-  "src/middleware/rate_limit.rs",
-  "src/routes/session.rs",
-  "src/routes/mod.rs",
-  "src/config.rs",
-  "src/jobs/worker.rs",
-  "tests/session.rs",
-  "docs/limits.md",
-  "Cargo.toml",
-  "Cargo.lock",
-  "migrations/0042_api_keys.sql",
-];
-
-export function createFileChanges(sha: string): FileChange[] {
-  const random = createRandom(Number.parseInt(sha.slice(0, 8), 16));
-  const kinds: ChangeKind[] = ["modified", "modified", "modified", "added", "deleted", "renamed"];
-  const paths = changedPaths.filter(() => random.next() < 0.4);
-  return (paths.length > 0 ? paths : ["src/config.rs"]).map((path) => {
-    const kind = random.pick(kinds);
-    return {
-      path,
-      origPath: kind === "renamed" ? path.replace("src/", "src/old/") : null,
-      kind,
-      additions: kind === "deleted" ? 0 : 1 + random.int(70),
-      deletions: kind === "added" ? 0 : random.int(40),
-    };
-  });
 }
 
 export function createDiff(path: string): string {

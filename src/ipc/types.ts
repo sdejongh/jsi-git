@@ -105,62 +105,6 @@ export interface Branch {
   committedAt: string;
 }
 
-export interface RefLabel {
-  kind: "head" | "branch" | "remoteBranch" | "tag";
-  name: string;
-}
-
-export interface Person {
-  name: string;
-  email: string;
-}
-
-/** A line from this row's centre to the next row's centre. */
-export interface GraphEdge {
-  from: number;
-  to: number;
-  color: number;
-}
-
-export interface CommitRow {
-  sha: string;
-  parents: string[];
-  subject: string;
-  author: Person;
-  authoredAt: string;
-  refs: RefLabel[];
-  lane: number;
-  color: number;
-  edges: GraphEdge[];
-}
-
-export interface LogPage {
-  rows: CommitRow[];
-  /** Pass back to read the next page; null at the end. */
-  cursor: string | null;
-}
-
-export interface FileChange {
-  path: string;
-  origPath: string | null;
-  kind: ChangeKind;
-  additions: number;
-  deletions: number;
-}
-
-export interface CommitDetail {
-  sha: string;
-  parents: string[];
-  subject: string;
-  body: string;
-  author: Person;
-  authoredAt: string;
-  committer: Person;
-  committedAt: string;
-  refs: RefLabel[];
-  files: FileChange[];
-}
-
 export interface StashEntry {
   index: number;
   sha: string;
