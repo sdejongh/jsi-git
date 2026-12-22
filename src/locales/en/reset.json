@@ -1,0 +1,98 @@
+{
+  "command": {
+    "open": "Move the branch to another commit (reset)…"
+  },
+  "menu": {
+    "here": "Move {{branch}} to here (reset)…"
+  },
+  "title": "Move {{branch}} to this commit",
+  "target": "Commit",
+  "targetHelp": "A commit, a branch, a tag, or HEAD~1 for the one before the last.",
+  "unknown": "No commit has this name",
+  "choose": "What to do with my files",
+  "rare": "Two careful variants of hard",
+  "mode": {
+    "mixed": {
+      "title": "Keep my files as they are",
+      "help": "The work of the commits left behind comes back as ordinary changes, to be sorted and committed again."
+    },
+    "soft": {
+      "title": "Keep my files, everything staged",
+      "help": "The same, already staged. Handy to turn several commits into one."
+    },
+    "hard": {
+      "title": "Make everything as in this commit",
+      "help": "The files take the content of the commit. Changes that are not committed go away."
+    },
+    "keep": {
+      "title": "As in this commit, but keep my changes",
+      "help": "Refuses to run rather than lose a change."
+    },
+    "merge": {
+      "title": "As in this commit, but keep what is not staged",
+      "help": "Made to leave a merge that went wrong. What is staged goes away."
+    }
+  },
+  "places": "What happens to the three places",
+  "place": {
+    "branch": "{{branch}}",
+    "branchHelp": "The branch points to {{sha}}.",
+    "staged": "Staged files",
+    "files": "Your files"
+  },
+  "effect": {
+    "moves": "moves",
+    "kept": "not touched",
+    "replaced": "replaced",
+    "merged": "updated"
+  },
+  "staged": {
+    "soft": "They stay, and the work of the commits left behind is added.",
+    "mixed": "Nothing is staged any more.",
+    "hard": "Nothing is staged any more.",
+    "keep": "Nothing is staged any more.",
+    "merge": "Nothing is staged any more."
+  },
+  "files": {
+    "soft": "Not one line changes.",
+    "mixed": "Not one line changes.",
+    "hard": "They become those of the commit. New files that git does not follow stay.",
+    "keep": "They become those of the commit, and your changes are kept.",
+    "merge": "They become those of the commit, and changes that are not staged are kept."
+  },
+  "lost_one": "{{count}} file with uncommitted changes that go away",
+  "lost_other": "{{count}} files with uncommitted changes that go away",
+  "leaving_one": "{{count}} commit leaves the branch",
+  "leaving_other": "{{count}} commits leave the branch",
+  "arriving_one": "{{count}} commit joins the branch.",
+  "arriving_other": "{{count}} commits join the branch.",
+  "nothingLeaves": "The branch is already on this commit: only the files can change.",
+  "more_one": "and {{count}} more",
+  "more_other": "and {{count}} more",
+  "different": {
+    "soft_one": "{{count}} file will be staged",
+    "soft_other": "{{count}} files will be staged",
+    "mixed_one": "{{count}} file will show as changed",
+    "mixed_other": "{{count}} files will show as changed",
+    "hard_one": "{{count}} file changes content",
+    "hard_other": "{{count}} files change content",
+    "keep_one": "{{count}} file changes content",
+    "keep_other": "{{count}} files change content",
+    "merge_one": "{{count}} file changes content",
+    "merge_other": "{{count}} files change content"
+  },
+  "blocked_one": "Git will refuse: this file has changes that would be lost",
+  "blocked_other": "Git will refuse: these files have changes that would be lost",
+  "published": {
+    "title_one": "{{count}} of these commits is already on a server",
+    "title_other": "{{count}} of these commits are already on a server",
+    "help": "The next push will have to replace the branch there. To undo published work without surprising anyone, a revert is better."
+  },
+  "undoable": "Undo will be offered afterwards.",
+  "cancel": "Cancel",
+  "confirm": "Move {{branch}}",
+  "confirmLoss_one": "Discard {{count}} changed file and move",
+  "confirmLoss_other": "Discard {{count}} changed files and move",
+  "running": "Moving {{branch}} (reset)",
+  "done": "{{branch}} is now on {{sha}}"
+}
