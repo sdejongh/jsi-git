@@ -49,7 +49,11 @@ export function CompareDialog({ repoId, record }: { repoId: RepoId; record: Fini
       onOpenChange={(next) => !next && close()}
       size="lg"
       title={t("title", { branch: branch ?? "HEAD" })}
-      footer={<Button onClick={() => close()}>{t("close")}</Button>}
+      footer={
+        <Button autoFocus onClick={() => close()}>
+          {t("close")}
+        </Button>
+      }
     >
       <Explain className="mb-3">{t("explain")}</Explain>
       {error ? (

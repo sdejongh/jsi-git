@@ -229,8 +229,17 @@ export class App {
     );
     await field.waitForDisplayed({ timeout: 15_000, timeoutMsg: `No field labelled "${label}"` });
     await field.setValue(value);
-    // On a busy machine, the driver sometimes releases Shift too early.
-    for (let i = 0; i < 3 && (await field.getValue()) !== value; i++) await field.setValue(value);
+    if ((await field.getValue()) === value) return;
+    // After a click with the right button, the driver of WebKit types without Shift.
+    await this.browser.execute(
+      (element: HTMLElement, text: string) => {
+        const type = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+        Object.getOwnPropertyDescriptor(type.prototype, "value")?.set?.call(element, text);
+        element.dispatchEvent(new Event("input", { bubbles: true }));
+      },
+      (await field.getElement()) as unknown as HTMLElement,
+      value,
+    );
   }
 
   /** Clicks a checkbox or a radio button by its label, which can be longer. */

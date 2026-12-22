@@ -74,6 +74,13 @@ describe("the plan with the keyboard", () => {
     expect(screen.getByText(/Commit a.*moved|moved.*Commit a/i)).toBeInTheDocument();
   });
 
+  it("keeps the row that the first click chose", async () => {
+    await renderInApp(<Editor oldestFirst />);
+    // The click comes before the focus, as in WebKit.
+    fireEvent.click(screen.getByRole("option", { name: /Commit c/ }));
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("Commit c");
+  });
+
   it("moves several commits at once", async () => {
     const { press } = await open();
     press("ArrowDown", { shiftKey: true });

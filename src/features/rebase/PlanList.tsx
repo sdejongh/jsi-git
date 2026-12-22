@@ -378,9 +378,12 @@ export function PlanList(props: PlanListProps) {
             tabIndex={0}
             onKeyDown={onKeyDown}
             onFocus={(event) => {
-              if (event.target !== event.currentTarget || active !== null) return;
+              if (event.target !== event.currentTarget) return;
               const [first] = keys;
-              if (first !== undefined) setChosen(select(selection, keys, first));
+              // The click that gives the focus may just have chosen a row.
+              setChosen((now) =>
+                first === undefined || retain(now, keys).active !== null ? now : select(now, keys, first),
+              );
             }}
             className="outline-none"
           >
