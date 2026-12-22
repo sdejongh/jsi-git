@@ -377,6 +377,21 @@ pub(super) async fn run(
     if contents.is_empty() && text.is_empty() && filter.directory.is_none() {
         return Err(GitError::invalid("no change is requested").into());
     }
+    // The directory to extract can be removed itself, or one that contains it.
+    let ends = (0..=subdirectory.len())
+        .filter(|end| *end == subdirectory.len() || subdirectory[*end] == b'/');
+    let removed = ends
+        .map(|end| &subdirectory[..end])
+        .find(|path| {
+            filter
+                .remove_paths
+                .iter()
+                .any(|remove| remove.matches(path, true))
+        })
+        .filter(|_| is_extraction);
+    if let Some(path) = removed {
+        contents.report.removed.add(path.to_vec());
+    }
     let root = contents.directory(if is_extraction {
         [&subdirectory[..], b"/"].concat()
     } else {
@@ -424,7 +439,9 @@ pub(super) async fn run(
         for oid in batch {
             roots.push(Some(commits[oid].tree()?));
         }
-        if is_extraction {
+        if removed.is_some() {
+            roots.fill(None);
+        } else if is_extraction {
             roots = enter(objects, roots, &subdirectory).await?;
         }
         if !contents.is_empty() {

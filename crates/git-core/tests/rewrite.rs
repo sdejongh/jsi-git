@@ -1960,3 +1960,24 @@ async fn detached_heads_are_rewritten_with_their_files() {
     let impact = purge_impact(&repo.git().await, &[rev(&alone)]).await;
     assert_eq!(impact.unwrap().kept_by, ["HEAD"]);
 }
+
+#[tokio::test]
+async fn extracting_a_directory_that_is_removed_leaves_nothing() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a/b/file", "1", "one");
+    for remove in ["a", "a/b", "a/b/"] {
+        let filter = HistoryFilter {
+            remove_paths: vec![PathPattern::Path { path: path(remove) }],
+            directory: Some(DirectoryChange::Extract { path: path("a/b") }),
+            ..HistoryFilter::default()
+        };
+        let rewrite = Rewrite::FilterHistory { filter };
+        assert_eq!(
+            refused(&repo, &rewrite, &RewriteOptions::default()).await,
+            RewriteRefusal::NothingLeft {
+                name: "refs/heads/main".to_owned()
+            }
+        );
+    }
+}
