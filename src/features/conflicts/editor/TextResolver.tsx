@@ -15,7 +15,7 @@ import { useSettings } from "@/stores/settings";
 import { FileHeader } from "../FileHeader";
 import type { FileResolverProps } from "../FileResolver";
 import { displayPath } from "../model/paths";
-import { otherSide, sides } from "../model/sides";
+import { sides } from "../model/sides";
 import { setActiveEditor } from "../store";
 import { saveSession } from "./finish";
 import { GuidedLayout } from "./GuidedLayout";
@@ -53,7 +53,7 @@ export default function TextResolver(props: FileResolverProps & { detail: TextCo
     ...sides.map(
       (side): MenuEntry => ({
         id: `each-${side}`,
-        label: t("each.keep", { name: names[side].short, other: names[otherSide(side)].short }),
+        label: t("each.keep", { name: names[side].short }),
         onSelect: () => session.chooseAll(side),
       }),
     ),
@@ -106,6 +106,7 @@ export default function TextResolver(props: FileResolverProps & { detail: TextCo
               size="sm"
               icon={remaining === 0 ? Check : undefined}
               variant={remaining === 0 ? "primary" : "secondary"}
+              disabled={snapshot.isOutdated}
               className="mx-1"
               title={remaining === 0 ? undefined : t("finish.remaining", { count: remaining })}
               onClick={() => finish(session)}

@@ -11,8 +11,8 @@
   "quit": "S’arrêter là et tout garder",
   "skip": "Ignorer ce commit",
   "skipPatch": "Ignorer ce patch",
-  "progress": "{{done}} sur {{count}} résolus",
-  "draft": "{{done}} conflits sur {{count}} ont un choix",
+  "progress": "Résolus : {{done}} sur {{count}}",
+  "draft": "Choix faits : {{done}} sur {{count}}",
   "group": {
     "open": "À résoudre",
     "resolved": "Résolus"
@@ -139,7 +139,7 @@
   },
   "each": {
     "title": "Tous les conflits de ce fichier",
-    "keep": "Garder {{name}}, avec les autres changements de {{other}}",
+    "keep": "Garder {{name}} à chaque conflit",
     "both": "Garder les deux, {{ours}} en premier",
     "reset": "Effacer tous les choix"
   },
@@ -318,9 +318,9 @@
     "am": "Application de patchs sur {{ours}}",
     "stash": "Le stash est en conflit avec vos fichiers",
     "loose": "Certains fichiers sont en conflit",
-    "open_one": "{{done}} fichier résolu sur {{count}}.",
-    "open_many": "{{done}} fichiers résolus sur {{count}}.",
-    "open_other": "{{done}} fichiers résolus sur {{count}}.",
+    "open_one": "Fichiers résolus : {{done}} sur {{count}}.",
+    "open_many": "Fichiers résolus : {{done}} sur {{count}}.",
+    "open_other": "Fichiers résolus : {{done}} sur {{count}}.",
     "step": "Étape {{step}} sur {{total}}",
     "help": "Que font ces actions ?",
     "more": "Autres actions"
@@ -389,7 +389,7 @@
     "help": "Vous pouvez modifier le message du commit qui sera créé.",
     "later": "Le message sera décidé à une étape suivante du rebase.",
     "label": "Message",
-    "noVerify": "Passer les contrôles de ce dépôt",
+    "noVerify": "Ignorer les contrôles de ce dépôt",
     "noVerifyHelp": "N’exécute pas les hooks qui peuvent refuser un commit.",
     "cancel": "Annuler"
   },

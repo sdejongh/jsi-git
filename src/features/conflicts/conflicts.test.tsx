@@ -1,14 +1,19 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockError, overrideMock } from "@/ipc/mock";
-import { renderApp, type TestOptions } from "@/test/app";
+import { prepare, renderApp, type TestOptions } from "@/test/app";
 import { findStashPoint } from "./banner/run";
 import { closeSession } from "./editor/session";
 import { getActiveEditor, useSeenConflicts } from "./store";
 
 const restores: (() => void)[] = [];
 const override = (...args: Parameters<typeof overrideMock>) => restores.push(overrideMock(...args));
+
+// Loaded with the view, which takes a while the first time on a busy machine.
+beforeAll(async () => {
+  await Promise.all([prepare(), import("./ConflictsView"), import("./editor/TextResolver")]);
+}, 60_000);
 
 beforeEach(() => {
   useSeenConflicts.setState({ repos: {} });

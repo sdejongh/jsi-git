@@ -3,7 +3,7 @@ import type { Mode } from "@/stores/settings";
 import type { Side } from "./model/sides";
 
 // "oklab" keeps the hue of the colour; "oklch" would turn it towards that of the surface.
-const soft = (color: string) => `color-mix(in oklab, ${color} 14%, var(--surface))`;
+const soft = (color: string) => `color-mix(in oklab, ${color} 12%, var(--surface))`;
 const blue = "color-mix(in oklab, var(--lane-2) 75%, var(--fg))";
 
 /** The two colours of the sides. Visual borrows them from the branches of the graph. */

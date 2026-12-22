@@ -138,7 +138,7 @@
   },
   "each": {
     "title": "Every conflict of this file",
-    "keep": "Keep {{name}}, with the other changes of {{other}}",
+    "keep": "Keep {{name}} in each conflict",
     "both": "Keep both, {{ours}} first",
     "reset": "Clear all choices"
   },
