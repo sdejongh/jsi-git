@@ -276,7 +276,7 @@ describe("tags", () => {
     expect(oidOf(remote, "v1.0.0")).toBe(oidOf(folder, "v1.0.0"));
 
     await ui.click("option", "v1.0.0", { part: true });
-    await ui.click("button", "More actions");
+    await ui.more();
     await ui.click("menuitem", "Delete on the remote…");
     await ui.see("Delete the tag v1.0.0 on origin?");
     await ui.click("button", "Delete on origin");
@@ -286,8 +286,11 @@ describe("tags", () => {
 
     await ui.click("option", "v1.0.0", { part: true });
     await ui.browser.keys("Delete");
-    await ui.see("Tag v1.0.0 deleted");
-    await expect.poll(() => oidOf(folder, "refs/tags/v1.0.0")).toBeNull();
+    // Not "deleted on origin", which is still on the screen.
+    await ui.browser
+      .$("(//*[normalize-space(.)='Tag v1.0.0 deleted'])[last()]")
+      .waitForExist({ timeout: 15_000 });
+    expect(oidOf(folder, "refs/tags/v1.0.0")).toBeNull();
     await ui.click("button", "Undo");
     await ui.see("Undone");
     expect(oidOf(folder, "refs/tags/v1.0.0")).not.toBeNull();
@@ -300,7 +303,7 @@ describe("remotes", () => {
     const folder = desk.repository("copy");
     const ui = await open(folder);
     await ui.command("Remotes");
-    await ui.click("button", "Add", { part: true });
+    await ui.click("button", "Add");
     await ui.fill("Address", remote);
     await ui.browser.$("//*[@role='dialog']//button[normalize-space(.)='Add']").click();
     await ui.see("origin added");

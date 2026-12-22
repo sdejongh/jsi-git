@@ -1,6 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { connect } from "node:net";
+import { type AddressInfo, connect, createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -110,7 +111,14 @@ export class Desk {
   }
 }
 
-const driverPort = 4444;
+/** Any free port: other tests may be running on this machine. */
+async function freePort(): Promise<number> {
+  const server = createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address() as AddressInfo;
+  await new Promise((done) => server.close(done));
+  return port;
+}
 
 function isListening(port: number): Promise<boolean> {
   return new Promise((done) => {
@@ -141,16 +149,19 @@ export class App {
   }
 
   static async start(desk: Desk): Promise<App> {
-    if (await isListening(driverPort)) {
-      throw new Error(`Port ${driverPort} is in use: another tauri-driver is running.`);
-    }
+    const driverPort = await freePort();
+    const nativePort = await freePort();
     mkdirSync(artifacts, { recursive: true });
-    const driver = spawn("tauri-driver", ["--port", String(driverPort)], {
-      env: desk.env,
-      stdio: "pipe",
-      // Its own group, to end all it started.
-      detached: true,
-    });
+    const driver = spawn(
+      "tauri-driver",
+      ["--port", String(driverPort), "--native-port", String(nativePort)],
+      {
+        env: desk.env,
+        stdio: "pipe",
+        // Its own group, to end all it started.
+        detached: true,
+      },
+    );
     const log = join(artifacts, "driver.log");
     for (const stream of [driver.stdout, driver.stderr]) {
       stream?.on("data", (data: Buffer) => appendFileSync(log, data));
@@ -190,7 +201,7 @@ export class App {
     );
     const isClosed = await Promise.race([closed, sleep(20_000, false, { ref: false })]);
     const ended = new Promise((done) => this.driver.once("close", done));
-    // The driver, WebKitWebDriver and the application: the next test needs the port.
+    // The driver, WebKitWebDriver and the application.
     process.kill(-(this.driver.pid as number), isClosed ? "SIGTERM" : "SIGKILL");
     await ended;
     if (!isClosed) throw new Error("The application did not close");
@@ -222,6 +233,13 @@ export class App {
     await element.click();
   }
 
+  /** Opens the menu "More actions" of the page: the bar at the top has one too. */
+  async more(): Promise<void> {
+    const button = this.browser.$("//main//button[@aria-label='More actions']");
+    await button.waitForClickable({ timeout: 15_000, timeoutMsg: "No menu of actions in the page" });
+    await button.click();
+  }
+
   /** Waits for a text on the screen. */
   async see(text: string): Promise<void> {
     await this.browser.$(`(//body//*[contains(normalize-space(.), ${literal(text)})])[last()]`).waitForExist({
@@ -232,8 +250,13 @@ export class App {
 
   async goneFrom(role: Role, name: string): Promise<void> {
     const element = this.browser.$(xpath(role, name, false));
-    await element.waitForExist({
-      reverse: true,
+    // The driver fails when the page changes while it looks: ask again.
+    const isGone = () =>
+      element.isExisting().then(
+        (exists) => !exists,
+        () => false,
+      );
+    await this.browser.waitUntil(isGone, {
       timeout: 15_000,
       timeoutMsg: `${role} "${name}" is still there`,
     });
@@ -277,7 +300,7 @@ const tags: Partial<Record<Role, string>> = {
 function xpath(role: Role, name: string, part: boolean): string {
   const text = literal(name);
   const matches = (value: string) => (part ? `contains(${value}, ${text})` : `${value}=${text}`);
-  const path = `//*[${tags[role] ?? ""}@role='${role}'][${matches("normalize-space(.)")} or ${matches("@aria-label")} or @aria-labelledby=//*[${matches("normalize-space(.)")}]/@id or @id=//label[${matches("normalize-space(.)")}]/@for]`;
+  const path = `//*[${tags[role] ?? ""}@role='${role}'][${matches("normalize-space(.)")} or ${matches("@aria-label")} or @aria-labelledby=//*[${matches("normalize-space(.)")}]/@id or @id=//label[${matches("normalize-space(.)")}]/@for or ancestor::label[${matches("normalize-space(.)")}]]`;
   // Several may contain the same words.
   return part ? `(${path})[1]` : path;
 }
