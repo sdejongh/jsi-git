@@ -1,14 +1,21 @@
 import { ArrowLeftRight, Copy, FileClock, Rows3, ScrollText } from "lucide-react";
-import { lazy } from "react";
+import { lazy, type ReactElement, Suspense } from "react";
 import { openDialog } from "@/components";
 import { defineFeature } from "@/extensions";
 import { getCommit } from "@/ipc/history";
 import { CompareDialog } from "./CompareDialog";
 import { copyText } from "./clipboard";
-import { FileHistoryDialog } from "./FileHistoryDialog";
 import { searchInputId } from "./FilterBar";
 import { GoToDialog } from "./GoToDialog";
-import { LineHistoryDialog } from "./LineHistoryDialog";
+
+// They hold the viewer of differences, which is only loaded when needed.
+const FileHistoryDialog = lazy(async () => ({
+  default: (await import("./FileHistoryDialog")).FileHistoryDialog,
+}));
+const LineHistoryDialog = lazy(async () => ({
+  default: (await import("./LineHistoryDialog")).LineHistoryDialog,
+}));
+const openLazily = (dialog: ReactElement) => openDialog(<Suspense>{dialog}</Suspense>);
 
 /**
  * The commit graph, its filters and what can be read about commits. Actions that change the repository come
@@ -93,7 +100,7 @@ export default defineFeature({
         icon: FileClock,
         when: (target) => target.files.length === 1 && target.files[0]?.kind !== null,
         run: ({ repoId, files, sha }) =>
-          openDialog(<FileHistoryDialog repoId={repoId} path={files[0]?.path ?? ""} revision={sha} />),
+          openLazily(<FileHistoryDialog repoId={repoId} path={files[0]?.path ?? ""} revision={sha} />),
       },
       {
         id: "history.lineHistory",
@@ -102,7 +109,7 @@ export default defineFeature({
         icon: Rows3,
         when: (target) => target.files.length === 1 && target.files[0]?.kind !== null,
         run: ({ repoId, files, sha }) =>
-          openDialog(<LineHistoryDialog repoId={repoId} path={files[0]?.path ?? ""} revision={sha} />),
+          openLazily(<LineHistoryDialog repoId={repoId} path={files[0]?.path ?? ""} revision={sha} />),
       },
     ],
   },

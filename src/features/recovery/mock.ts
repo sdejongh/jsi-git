@@ -8,22 +8,18 @@ import {
   asOperation,
   changed,
   logCommand,
-  type MockHandler,
   type MockHandlers,
   mockError,
   playProgress,
   undoEntry,
 } from "@/ipc/mock";
-import { baseHandlers } from "@/ipc/mock/handlers";
 import type { RepoId } from "@/ipc/types";
 import {
   compareState,
   createBranch,
-  hasState,
   lostCommits,
   movesOf,
   openRepo,
-  restoreState,
   subjectOfCommit,
   takeRestorePoint,
 } from "@/sequencer/mock";
@@ -37,19 +33,6 @@ function listOf({ repoId, reference }: Ref) {
 }
 
 const refuse = (what: string) => mockError("confirmationRequired", `${what} cannot be undone`);
-
-/** What the entries of the sequencer changed comes back too. The others only change the lists. */
-const withState =
-  (name: "undo_undo" | "undo_redo"): MockHandler =>
-  async (args: Repo) => {
-    const repo = openRepo(args.repoId);
-    const target = (name === "undo_undo" ? repo.undo : repo.redo)[0];
-    const result = (await baseHandlers[name]?.(args)) as UndoOutcome;
-    if (!target || !hasState(target) || result.type !== "done") return result;
-    const entry = [...repo.undo, ...repo.redo].find(({ id }) => id === result.redo);
-    restoreState(args.repoId, target, entry);
-    return result;
-  };
 
 export const mockHandlers: MockHandlers = {
   reflog_entries: ({
@@ -121,13 +104,12 @@ export const mockHandlers: MockHandlers = {
     const conflicts = entry === repo.undo[0] ? [] : refs.map((name) => ({ type: "ref" as const, name }));
     return { entry, conflicts, refs, written: files, deleted: [] };
   },
-  undo_undo: withState("undo_undo"),
-  undo_redo: withState("undo_redo"),
   undo_restore: async (args: Repo & { undoId: string; force: boolean }): Promise<UndoOutcome> => {
     const { repoId, undoId, force } = args;
     const repo = openRepo(repoId);
     const target = [...repo.undo, ...repo.redo, ...repo.reverted].find(({ id }) => id === undoId);
-    if (!target || !hasState(target)) {
+    const restore = repo.restores.get(undoId);
+    if (!target || !restore) {
       return ((await conflicts.undo_restore?.(args)) as UndoOutcome) ?? { type: "done", redo: null };
     }
     if (target !== repo.undo[0] && !force) {
@@ -135,8 +117,9 @@ export const mockHandlers: MockHandlers = {
       return { type: "changedSince", conflicts: names.map((name) => ({ type: "ref", name })) };
     }
     const entry = { ...undoEntry("undo", null), reverts: target.id };
+    repo.restores.set(entry.id, restore());
     repo.undo.unshift(entry);
-    restoreState(repoId, target, entry);
+    changed(repoId, "refs", "status", "stash", "operation");
     return { type: "done", redo: entry.id };
   },
 };

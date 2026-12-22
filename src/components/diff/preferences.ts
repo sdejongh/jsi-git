@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { DiffOptions } from "@/bindings/DiffOptions";
 import type { WhitespaceMode } from "@/bindings/WhitespaceMode";
-import { useSettings } from "@/stores/settings";
+import { createPreferences } from "@/stores/settings";
 
 export type ImageComparison = "sideBySide" | "swipe" | "onion" | "difference";
 
@@ -19,7 +19,7 @@ export interface DiffPreferences {
   imageComparison: ImageComparison;
 }
 
-const defaults: DiffPreferences = {
+const preferences = createPreferences<DiffPreferences>("diff", {
   view: "unified",
   wrap: true,
   showWhitespace: false,
@@ -27,26 +27,15 @@ const defaults: DiffPreferences = {
   tabSize: 4,
   whitespace: "show",
   imageComparison: "sideBySide",
-};
+});
 
-const name = "diff";
-type Stored = Partial<DiffPreferences> | undefined;
-// A preference added since it was saved is missing: it keeps its default.
-const complete = (stored: Stored): DiffPreferences => ({ ...defaults, ...stored });
-
-export const getDiffPreferences = (): DiffPreferences =>
-  complete(useSettings.getState().views[name] as Stored);
-
-export function setDiffPreferences(values: Partial<DiffPreferences>): void {
-  const { views, set } = useSettings.getState();
-  set({ views: { ...views, [name]: { ...getDiffPreferences(), ...values } } });
-}
-
+export const getDiffPreferences = preferences.get;
+export const setDiffPreferences = preferences.set;
 /** How the user wants differences shown, remembered with the other interface settings. */
-export function useDiffPreferences(): [DiffPreferences, (values: Partial<DiffPreferences>) => void] {
-  const stored = useSettings((state) => state.views[name]) as Stored;
-  return [useMemo(() => complete(stored), [stored]), setDiffPreferences];
-}
+export const useDiffPreferences = (): [DiffPreferences, typeof setDiffPreferences] => [
+  preferences.use(),
+  setDiffPreferences,
+];
 
 /**
  * The options to read a difference with, as chosen in the toolbar. Put them in the query key, and give them

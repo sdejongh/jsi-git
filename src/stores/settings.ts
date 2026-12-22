@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { normalizeError } from "@/ipc/errors";
 import { subscribe } from "@/ipc/events";
@@ -105,6 +105,30 @@ export function useViewPreference<T>(name: string, initial: T): [T, (value: T) =
       set({ views: { ...views, [name]: next } });
     },
   ];
+}
+
+export interface Preferences<T> {
+  get: () => T;
+  set: (values: Partial<T>) => void;
+  use: () => T;
+}
+
+/** The preferences of one part of the interface, saved together with the other settings. */
+export function createPreferences<T extends object>(name: string, defaults: T): Preferences<T> {
+  // A preference added since they were saved is missing: it keeps its default.
+  const complete = (stored: unknown): T => ({ ...defaults, ...(stored as Partial<T> | undefined) });
+  const get = () => complete(useSettings.getState().views[name]);
+  return {
+    get,
+    set: (values) => {
+      const { views, set } = useSettings.getState();
+      set({ views: { ...views, [name]: { ...get(), ...values } } });
+    },
+    use: () => {
+      const stored = useSettings((state) => state.views[name]);
+      return useMemo(() => complete(stored), [stored]);
+    },
+  };
 }
 
 /** Pixel heights for virtualised lists. Must match --row-h in tokens.css (checked by a test). */

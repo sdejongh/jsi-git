@@ -239,6 +239,25 @@ export interface ErrorFixContribution {
   run: (error: GitError, ctx: RepoContext) => unknown;
 }
 
+/**
+ * Places a feature leaves in its own screens for others, with what it tells them. A feature can add one by
+ * declaration merging, and shows it with `<Slot name="..." />`.
+ */
+export interface Slots {
+  /** Under the list of changes: the commit form. */
+  "changes.footer": { repoId: RepoId };
+  /** Under "Nothing to commit": other useful actions, as buttons. */
+  "changes.clean": { repoId: RepoId };
+}
+
+export type SlotName = keyof Slots;
+
+export interface SlotContribution<K extends SlotName = SlotName> {
+  id: string;
+  order?: number;
+  component: ComponentType<Slots[K]>;
+}
+
 /** Mounted once for the life of the window: background work, listeners, dialogs opened by the backend. */
 export type BackgroundContribution = ComponentType;
 
@@ -249,6 +268,7 @@ export type ByTarget<C extends { [K in TargetType]: unknown }> = { [K in TargetT
 type Menus = { [K in TargetType]: MenuContribution<K> };
 type DetailTabs = { [K in TargetType]: DetailTabContribution<K> };
 type Decorations = { [K in TargetType]: DecorationContribution<K> };
+type SlotContributions = { [K in SlotName]?: SlotContribution<K>[] };
 
 export interface FeatureManifest {
   /** The folder name in src/features. */
@@ -264,6 +284,7 @@ export interface FeatureManifest {
   banners?: BannerContribution[];
   operationBanners?: OperationBannerContribution[];
   errorFixes?: ErrorFixContribution[];
+  slots?: SlotContributions;
   background?: BackgroundContribution[];
 }
 

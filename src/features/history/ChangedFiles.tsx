@@ -15,10 +15,10 @@ import {
   VirtualTree,
 } from "@/components";
 import { targetMenuEntries } from "@/extensions";
-import { useDiffFiles, useHistoryDiff } from "@/ipc/history";
+import { useDiffFiles } from "@/ipc/history";
 import type { RepoId } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
-import { SimpleDiff } from "./SimpleDiff";
+import { RevisionDiff } from "./RevisionDiff";
 import { useFileLayout } from "./store";
 import { fileTree } from "./tree";
 
@@ -161,23 +161,9 @@ export function ChangedFiles({ repoId, target, sha }: { repoId: RepoId; target: 
           />
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto">
-        {file && <FileDiffPane repoId={repoId} target={target} file={file} />}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {file && <RevisionDiff key={`${sha}:${file.path}`} repoId={repoId} target={target} file={file} />}
       </div>
     </div>
-  );
-}
-
-function FileDiffPane({ repoId, target, file }: { repoId: RepoId; target: DiffTarget; file: FileChange }) {
-  const { data, error, isPending, refetch } = useHistoryDiff(repoId, target, file.path, file.originalPath);
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (isPending) return <SkeletonRows count={4} />;
-  return (
-    <>
-      <p className="sticky left-0 truncate border-line border-b px-pad py-1 font-mono text-muted text-xs">
-        {file.originalPath ? `${file.originalPath} → ${file.path}` : file.path}
-      </p>
-      <SimpleDiff diff={data} />
-    </>
   );
 }
