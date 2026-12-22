@@ -9,6 +9,7 @@ import { watchPrompts } from "@/stores/prompts";
 import { loadSettings, startAppearance, useSettings } from "@/stores/settings";
 import { loadWorkspace } from "@/stores/workspace";
 import { onWriteError } from "@/stores/writer";
+import { watchPushes } from "./pushes";
 import { shellFeature } from "./shellFeature";
 
 /** What an operation that did not start in this page is about. */
@@ -22,6 +23,7 @@ export async function start(): Promise<void> {
   onWriteError(reportError);
   watchRepositories();
   watchConsole();
+  watchPushes();
   const [{ features }] = await Promise.all([
     loadFeatures(),
     loadSettings().then(async () => {

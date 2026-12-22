@@ -364,6 +364,11 @@
       "worktreeAdd": "Ajout d’un worktree",
       "writeAttributes": "Modification des attributs",
       "writeMailmap": "Modification du mailmap"
+    },
+    "published": {
+      "title": "Déjà sur {{upstream}}",
+      "help": "Annuler « {{name}} » ne change que cet ordinateur : {{upstream}} ne bouge pas, et d’autres personnes l’ont peut-être déjà récupéré. Le prochain pull ramènera ces commits, sauf si vous forcez un push. Pour revenir en arrière pour tout le monde, créez plutôt un commit inverse (revert).",
+      "confirm": "Annuler ici quand même"
     }
   },
   "views": "Vues",

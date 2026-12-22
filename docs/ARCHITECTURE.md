@@ -188,6 +188,8 @@ With `list` and `detail`, the shell does the layout: side by side in Guided, one
 - Change with `runOperation({ repoId, title, command, run, success, undoable })`. It tracks progress, reports success with Undo, and explains errors. Return true from `onError` for an error that the view explains itself, as the commit form does when a hook refuses.
 - Open dialogs with `openDialog(<MyDialog />)`, and close them from inside with `useDialogHandle()`.
 - When an operation cannot be undone, `await confirmDestructive(...)` first and name what is lost.
+- For an operation that makes a commit, add `untilPushed: true`: its message stops offering Undo once the branch is pushed, and Undo then asks first. Its restore point also has to be in `makesCommits` of `src/extensions/undo.ts`.
+- `onReverted(listener)` tells what was undone or redone, for a view that has something to give back, as the commit form does.
 
 ### Showing differences
 

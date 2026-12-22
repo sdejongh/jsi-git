@@ -192,6 +192,37 @@ describe("a commit", () => {
     expect(desk.git(folder, "show", ":liste d’achats.txt")).toBe("zero\none\ntwo\nthree");
     expect(readFileSync(list, "utf8")).toBe("zero\none\ntwo\nthree\nfour\n");
     await app.find("button", "Commit 1 file", { part: true });
+    // The message is back, to correct it.
+    const summary = app.browser.$("#commit-summary");
+    await expect.poll(() => summary.getValue()).toBe("docs: start from zero");
+    await app.click("button", "Redo: Commit", { part: true });
+    await app.see("Redone");
+    await expect.poll(() => summary.getValue()).toBe("");
+    expect(desk.git(folder, "log", "-1", "--format=%s")).toBe("docs: start from zero");
+  });
+
+  it("warns before undoing a commit that is on the remote", async () => {
+    const { folder, remote } = share("public");
+    await open(folder);
+    desk.write(join(folder, "README.md"), "# public\n\nMore\n");
+    await app.fill("Summary", "docs: say more");
+    await app.click("button", "Commit everything", { part: true });
+    await app.find("button", "Undo");
+    const ours = headOf(folder);
+    await app.clickAbove("Push 1 commit");
+    await app.see("1 commit pushed");
+    await app.goneFrom("button", "Undo");
+    expect(desk.git(remote, "rev-parse", "main")).toBe(ours);
+
+    await app.click("button", "Undo: Commit");
+    await app.see("Already on origin/main");
+    await app.click("button", "Cancel");
+    expect(headOf(folder)).toBe(ours);
+    await app.click("button", "Undo: Commit");
+    await app.click("button", "Undo here anyway");
+    await app.see("Undone");
+    expect(headOf(folder)).not.toBe(ours);
+    expect(desk.git(remote, "rev-parse", "main")).toBe(ours);
   });
 });
 
