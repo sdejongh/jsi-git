@@ -152,7 +152,7 @@ describe("dropping a branch onto another", () => {
   });
 });
 
-describe("the keyboard", { timeout: 30_000 }, () => {
+describe("the keyboard", () => {
   it("opens the dialog, chooses a branch and merges", async () => {
     await renderApp({ tabs: [repoId] });
     await screen.findByRole("button", { name: /Current branch: feat\/rate-limits/ });

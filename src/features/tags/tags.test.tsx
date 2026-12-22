@@ -8,6 +8,7 @@ import { serverOf } from "@/ipc/mock/refs";
 import type { Tag } from "@/ipc/types";
 import { renderApp, renderInApp } from "@/test/app";
 import { spyOn } from "@/test/spy";
+import { clickInToast } from "@/test/toast";
 import { deleteOnRemote, deleteTags, openMove, openPush } from "./actions";
 import { mockHandlers } from "./mock";
 import { compareVersions } from "./model";
@@ -29,7 +30,7 @@ describe("deleting tags", () => {
     const before = names();
     await act(async () => deleteTags(repoId, [await find("stable"), await find("v2.7.0")]));
     expect(names()).toHaveLength(before.length - 2);
-    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await clickInToast("Undo");
     await waitFor(() => expect(names().sort()).toEqual([...before].sort()));
   });
 
@@ -58,6 +59,11 @@ describe("pushing tags", () => {
     const stable = await within(dialog).findByRole("checkbox", { name: "stable" });
     expect(stable).not.toBeChecked();
     expect(within(dialog).getByRole("button", { name: "Push 1 tag" })).toBeEnabled();
+    // The keyboard starts in the list, which comes after the answer of the server.
+    expect(within(dialog).getByRole("listbox")).toHaveFocus();
+    await userEvent.keyboard(" ");
+    expect(within(dialog).getByRole("checkbox", { name: "v2.9.0" })).not.toBeChecked();
+    await userEvent.keyboard(" ");
     await userEvent.click(stable);
     await userEvent.click(within(dialog).getByRole("button", { name: "Push 2 tags" }));
     const question = await screen.findByRole("alertdialog", { name: "Replace 1 tag on origin?" });
@@ -85,7 +91,7 @@ describe("moving a tag", () => {
   });
 });
 
-describe("the list", { timeout: 30_000 }, () => {
+describe("the list", () => {
   it("shows the signature of the selected tag", async () => {
     await renderApp({ tabs: [repoId], viewId: "tags" });
     const list = await screen.findByRole("listbox", { name: "Tags" });

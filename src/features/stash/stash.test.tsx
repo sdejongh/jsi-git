@@ -7,6 +7,7 @@ import type { StashEntry } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { renderApp, renderInApp } from "@/test/app";
 import { spyOn } from "@/test/spy";
+import { clickInToast } from "@/test/toast";
 import { apply, applyFiles, clear, drop, openCreate, rename } from "./actions";
 import { mockHandlers } from "./mock";
 import { type StashedFile, sourcesOf, titleOf } from "./model";
@@ -38,7 +39,7 @@ describe("deleting stashes", () => {
     const before = names();
     await act(async () => drop(repoId, await at(0)));
     expect(names()).toEqual(before.slice(1));
-    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await clickInToast("Undo");
     await waitFor(() => expect(names()).toEqual(before));
   });
 
@@ -125,7 +126,7 @@ describe("creating and renaming", () => {
   });
 });
 
-describe("the list", { timeout: 30_000 }, () => {
+describe("the list", () => {
   it("deletes with the keyboard", async () => {
     await renderApp({ tabs: [repoId], viewId: "stashes" });
     const before = names();

@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
-// The first render of the whole application takes more than a second on a busy machine.
-configure({ asyncUtilTimeout: 8000 });
+// The first view with a difference loads the viewer and the languages: long on a busy machine.
+configure({ asyncUtilTimeout: 15_000 });
 
 // jsdom has no layout. These give virtual lists and Radix popovers something to measure.
 Object.defineProperties(HTMLElement.prototype, {

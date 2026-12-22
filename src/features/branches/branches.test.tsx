@@ -9,6 +9,7 @@ import { useSettings } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
 import { prepare, renderApp, renderInApp } from "@/test/app";
 import { spyOn } from "@/test/spy";
+import { clickInToast } from "@/test/toast";
 import { deleteBranches, deleteOnRemote, fastForward, readBranches } from "./actions";
 import { mockHandlers } from "./mock";
 import { sortBranches, toTree } from "./model";
@@ -52,7 +53,7 @@ describe("deleting branches", () => {
     );
     expect(localNames()).toHaveLength(before.length - 2);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await clickInToast("Undo");
     await waitFor(() => expect(localNames().sort()).toEqual([...before].sort()));
   });
 
@@ -144,7 +145,7 @@ describe("catching up without switching", () => {
   });
 });
 
-describe("the list", { timeout: 30_000 }, () => {
+describe("the list", () => {
   const open = async () => {
     await renderApp({ tabs: [repoId], viewId: "branches" });
     const tree = await screen.findByRole("tree", { name: "Branches" });
