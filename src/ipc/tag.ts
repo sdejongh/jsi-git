@@ -4,7 +4,7 @@ import type { TagDetail } from "@/bindings/TagDetail";
 import type { TagVerification } from "@/bindings/TagVerification";
 import { call } from "./client";
 import { useRepoQuery } from "./queries";
-import type { RepoId } from "./types";
+import type { RepoId, Tag } from "./types";
 
 /** `force` moves a tag that exists, and can be undone. */
 export const createTag = (repoId: RepoId, opId: string, name: string, options: CreateTagOptions) =>
@@ -23,3 +23,6 @@ export const useTag = (repoId: RepoId, name: string) =>
   useRepoQuery(repoId, "refs", ["tag", name], () => getTag(repoId, name));
 export const useTagVerification = (repoId: RepoId, name: string, enabled: boolean) =>
   useRepoQuery(repoId, "refs", ["tagVerification", name], () => verifyTag(repoId, name), { enabled });
+
+/** What a server announces for a tag: its own object when it is annotated, the commit otherwise. */
+export const tagOid = (tag: Tag): string => tag.annotation?.oid ?? tag.target;

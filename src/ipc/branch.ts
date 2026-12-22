@@ -1,3 +1,4 @@
+import { useQueries } from "@tanstack/react-query";
 import type { BranchComparison } from "@/bindings/BranchComparison";
 import type { CreateBranchOptions } from "@/bindings/CreateBranchOptions";
 import type { DeleteBranchOutcome } from "@/bindings/DeleteBranchOutcome";
@@ -7,7 +8,7 @@ import type { RemoteBranch } from "@/bindings/RemoteBranch";
 import type { SwitchOutcome } from "@/bindings/SwitchOutcome";
 import type { SwitchTarget } from "@/bindings/SwitchTarget";
 import { call } from "./client";
-import { useRepoQuery } from "./queries";
+import { repoKey, useRepoQuery } from "./queries";
 import type { Branch, BranchList, RepoId, StashEntry, Tag } from "./types";
 
 export const listBranches = (repoId: RepoId) => call<BranchList>("branch_list", { repoId });
@@ -97,3 +98,18 @@ export const useBranchComparison = (repoId: RepoId, left: string | null, right: 
     () => compareBranches(repoId, left as string, right as string),
     { enabled: left !== null && right !== null && left !== right },
   );
+
+/** Several comparisons at once, in the order of `pairs`. A pair without a left side is not compared. */
+export function useBranchComparisons(
+  repoId: RepoId,
+  pairs: readonly { left: string | null; right: string }[],
+): (BranchComparison | undefined)[] {
+  return useQueries({
+    queries: pairs.map(({ left, right }) => ({
+      queryKey: repoKey(repoId, "refs", "branchComparison", left, right),
+      queryFn: () => compareBranches(repoId, left as string, right),
+      enabled: left !== null,
+    })),
+    combine: (results) => results.map(({ data }) => data),
+  });
+}

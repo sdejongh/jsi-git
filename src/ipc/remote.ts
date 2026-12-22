@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import type { AddRemoteOptions } from "@/bindings/AddRemoteOptions";
+import type { ConfigEntry } from "@/bindings/ConfigEntry";
 import type { FetchedRef } from "@/bindings/FetchedRef";
 import type { FetchOptions } from "@/bindings/FetchOptions";
 import type { PullOptions } from "@/bindings/PullOptions";
@@ -62,3 +64,20 @@ export const pushRefs = (
 
 export const useRemotes = (repoId: RepoId) =>
   useRepoQuery(repoId, "config", ["remotes"], () => listRemotes(repoId));
+
+/** Which refs a push sends when none is named. Empty with the usual behaviour. */
+export const getPushRefspecs = async (repoId: RepoId, name: string) => {
+  const entries = await call<ConfigEntry[]>("config_get_all", { repoId, key: `remote.${name}.push` });
+  return entries.flatMap(({ value }) => value ?? []);
+};
+
+/** What a server has now, which only asking it can tell. Nothing is asked before `refetch()`. */
+export function useServerRefs(repoId: RepoId, name: string) {
+  return useQuery({
+    queryKey: ["server", repoId, name],
+    queryFn: () => getRemoteRefs(repoId, crypto.randomUUID(), { type: "name", name }),
+    enabled: false,
+    // Late as soon as it is read: it must not come back when the screen opens again.
+    gcTime: 0,
+  });
+}

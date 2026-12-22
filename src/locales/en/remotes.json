@@ -1,0 +1,312 @@
+{
+  "title": "Remotes",
+  "description": "The servers this repository exchanges commits with.",
+  "gone": "This remote no longer exists",
+  "actions": "More actions",
+  "empty": "No remote",
+  "emptyHelp": "A remote is a copy of the repository on a server. Add one to share your work or to back it up.",
+  "branches_one": "{{count}} branch",
+  "branches_other": "{{count}} branches",
+  "facts": {
+    "url": "Address",
+    "pushUrl": "Address for pushing",
+    "default": "Default branch",
+    "refspecs": "What is fetched"
+  },
+  "default": {
+    "none": "Not set",
+    "auto": "Ask the server",
+    "running": "Changing the default branch of {{name}}"
+  },
+  "server": {
+    "title": "What the server has",
+    "help": "Checks that the connection works, and shows what a fetch would bring. Nothing is changed.",
+    "ask": "Ask the server",
+    "asking": "Asking {{name}}",
+    "again": "Ask again",
+    "works": "The connection works. Default branch: {{name}}.",
+    "empty": "The connection works, and the repository there is empty.",
+    "changes": "Differences",
+    "refs": "On the server",
+    "nothing": "You already have everything",
+    "change": {
+      "new": "new branch",
+      "moved": "new commits",
+      "gone": "deleted there",
+      "newTag": "new tag",
+      "movedTag": "moved tag, kept as it is here"
+    }
+  },
+  "test": {
+    "action": "Test the connection",
+    "works_one": "The connection works. {{count}} branch there.",
+    "works_other": "The connection works. {{count}} branches there.",
+    "works_zero": "The connection works, and the repository there is empty.",
+    "failed": "The connection failed."
+  },
+  "add": {
+    "open": "Add",
+    "title": "Add a remote",
+    "help": "A copy of the repository on a server, or in another folder.",
+    "submit": "Add",
+    "url": "Address",
+    "urlHelp": "From the page of the project on the server.",
+    "password": "This address contains a password. Git would keep it in clear in the configuration: remove it, and JSI Git will ask for it when it is needed.",
+    "name": "Name",
+    "nameHelp": "The main one is usually called origin, and the project you copied yours from, upstream.",
+    "taken": "A remote already has this name.",
+    "invalid": "Git does not accept this name.",
+    "fetch": "Fetch its branches now",
+    "fetchHelp": "Otherwise they appear at the next fetch.",
+    "branches": "Only follow these branches",
+    "branchesHelp": "One per line. All of them if empty.",
+    "mirror": "Mirror",
+    "mirrors": {
+      "none": "No, an ordinary remote",
+      "fetch": "This repository copies the server",
+      "push": "The server copies this repository"
+    },
+    "mirrorHelp": {
+      "none": "What almost everyone needs.",
+      "fetch": "Each fetch overwrites the local branches. Only for bare repositories.",
+      "push": "Each push overwrites everything on the server."
+    },
+    "running": "Adding {{name}}",
+    "done": "{{name}} added"
+  },
+  "edit": {
+    "open": "Edit",
+    "title": "Edit {{name}}",
+    "submit": "Save",
+    "running": "Changing {{name}}",
+    "done": "{{name}} changed",
+    "pushUrls": "Addresses for pushing",
+    "pushUrlsHelp": "One per line. Same as above if empty.",
+    "moreUrls": "Other addresses",
+    "moreUrlsHelp": "Git pushes to them too, but only fetches from the first one.",
+    "fetchRefspecs": "What is fetched (refspecs)",
+    "fetchRefspecsHelp": "One per line. Usually {{usual}}.",
+    "fetchRefspecsNeeded": "Without any, a fetch would bring no branch.",
+    "pushRefspecs": "What a plain git push sends (refspecs)",
+    "pushRefspecsHelp": "Only for git in a terminal: JSI Git always says what it sends."
+  },
+  "rename": {
+    "title": "Rename {{name}}",
+    "name": "New name",
+    "help": "Its branches here follow, as in origin/main.",
+    "submit": "Rename",
+    "running": "Renaming {{name}}",
+    "done": "{{from}} is now {{to}}"
+  },
+  "remove": {
+    "title": "Remove {{name}}?",
+    "help": "Nothing changes on the server. Undo brings back the remote branches, but not the address or the settings.",
+    "list": "Forgotten by this repository",
+    "address": "address",
+    "branches_one": "{{count}} remote branch",
+    "branches_other": "{{count}} remote branches",
+    "follows": "no longer follows {{upstream}}",
+    "confirm": "Remove {{name}}",
+    "running": "Removing {{name}}",
+    "done": "{{name}} removed"
+  },
+  "prune": {
+    "open": "Clean up",
+    "running": "Looking for deleted branches on {{name}}",
+    "done_one": "{{count}} branch deleted on {{name}} was removed here",
+    "done_other": "{{count}} branches deleted on {{name}} were removed here",
+    "done_zero": "Nothing to clean up: all the branches still exist on {{name}}"
+  },
+  "deleteRef": {
+    "open": "Delete on {{remote}}…",
+    "title": "Delete {{name}} on {{remote}}?",
+    "help": "Everyone who uses {{remote}} loses it. This repository still has its commits. Undo does not reach the server.",
+    "helpUnknown": "Everyone who uses {{remote}} loses it, and this repository may not have its commits. Fetch first to keep a copy. Undo does not reach the server.",
+    "list": "Deleted on {{remote}} for everyone",
+    "confirm": "Delete on {{remote}}",
+    "running": "Deleting {{name}} on {{remote}}",
+    "done": "{{name}} deleted on {{remote}}"
+  },
+  "submodules": {
+    "label": "Submodules",
+    "configured": "As configured",
+    "push": {
+      "check": "Refuse if their commits are not pushed",
+      "onDemand": "Push them too",
+      "no": "Ignore them"
+    },
+    "fetch": {
+      "onDemand": "Fetch those that changed",
+      "yes": "Fetch them all",
+      "no": "Ignore them"
+    }
+  },
+  "fetch": {
+    "open": "Fetch with options…",
+    "title": "Fetch",
+    "help": "Downloads what is new. Your branches and files do not change.",
+    "submit": "Fetch",
+    "from": "From",
+    "all": "All remotes",
+    "prune": "Remove the branches deleted there",
+    "pruneHelp": "Only their copies here, such as origin/old. Your own branches stay.",
+    "tags": "Tags",
+    "allTags": "All tags",
+    "allTagsHelp": "Even those of commits that are not fetched.",
+    "tag": {
+      "usual": "Those of the fetched commits",
+      "all": "All",
+      "none": "None"
+    },
+    "pruneTags": "Remove the tags that are not there",
+    "pruneTagsHelp": "Also removes those you made and never pushed.",
+    "force": "Replace what has moved",
+    "forceHelp": "Also updates tags and branches that were moved elsewhere on the server.",
+    "depth": "History",
+    "depthHelp": "For a repository cloned without its whole history.",
+    "deep": {
+      "usual": "What is new",
+      "deepen": "More old commits",
+      "since": "Since a date",
+      "unshallow": "The whole history"
+    },
+    "count": "Number of commits to add",
+    "since": "Since",
+    "refspecs": "Only these references",
+    "refspecsHelp": "One refspec per line, such as refs/pull/12/head:pr-12.",
+    "running": "Fetching {{name}}",
+    "runningAll": "Fetching all remotes",
+    "done_one": "{{count}} reference updated",
+    "done_other": "{{count}} references updated",
+    "done_zero": "Nothing new on the remote"
+  },
+  "pull": {
+    "open": "Pull with options…",
+    "title": "Pull into {{name}}",
+    "explain": "A pull downloads the commits of a remote branch, then combines them with yours.",
+    "submit": "Pull",
+    "check": "Check for new commits",
+    "from": "From",
+    "unknown": "{{name}} is not a known remote branch. Fetch if it is new.",
+    "incoming_one": "{{count}} commit to bring in",
+    "incoming_other": "{{count}} commits to bring in",
+    "incoming_zero": "Nothing new since the last fetch",
+    "lastFetch": "According to the last fetch.",
+    "diverged_one": "You also have {{count}} commit that is not there, so the two must be combined.",
+    "diverged_other": "You also have {{count}} commits that are not there, so the two must be combined.",
+    "how": "How to combine",
+    "autostash": "Set my local changes aside meanwhile",
+    "autostashHelp": "Git stashes them first, and puts them back at the end.",
+    "mode": {
+      "configured": "As configured",
+      "configuredHelp": "Asks if both sides have new commits and nothing is configured.",
+      "merge": "Merge",
+      "mergeHelp": "Joins the two histories with a commit.",
+      "rebase": "Rebase",
+      "rebaseHelp": "Puts your commits after the new ones, in a straight line.",
+      "fastForwardOnly": "Only if I have nothing of my own",
+      "fastForwardOnlyHelp": "Refuses when both sides have new commits.",
+      "mergeCommit": "Always make a merge commit",
+      "mergeCommitHelp": "Even when the branch could simply move forward.",
+      "rebaseMerges": "Rebase and keep my merges",
+      "rebaseMergesHelp": "Recreates your merge commits instead of flattening them."
+    }
+  },
+  "push": {
+    "open": "Push with options…",
+    "title": "Push",
+    "explain": "A push sends your commits to the server, where others can get them.",
+    "to": "To",
+    "what": "Send",
+    "where": "To {{remote}}",
+    "destination": "Destination of {{name}}",
+    "remove": "Do not push {{name}}",
+    "add": "Add a branch or a tag",
+    "check": "Simulate",
+    "submit": {
+      "push": "Push",
+      "replace": "Replace",
+      "pull": "Pull, then push"
+    },
+    "effect": {
+      "unknown": "Comparing…",
+      "new": "New on the server",
+      "same": "Up to date",
+      "send_one": "{{count}} commit to send",
+      "send_other": "{{count}} commits to send",
+      "diverged_one": "{{count}} commit to send, and {{lost}} that only the server has",
+      "diverged_other": "{{count}} commits to send, and {{lost}} that only the server has"
+    },
+    "answer": {
+      "created": "The server will create it",
+      "fastForwarded": "The server will accept it",
+      "forced": "The server will replace what it has",
+      "deleted": "The server will delete it",
+      "upToDate": "Up to date",
+      "nonFastForward": "Refused: the server has commits that you do not have",
+      "leaseRejected": "Refused: someone pushed since your last fetch",
+      "alreadyExists": "Refused: the tag already exists there",
+      "remoteRejected": "Refused by the server",
+      "rejected": "Refused"
+    },
+    "diverged_one": "{{remote}} has {{count}} commit that you do not have",
+    "diverged_other": "{{remote}} has {{count}} commits that you do not have",
+    "force": {
+      "pull": "Pull first, then push",
+      "pullHelp": "Keeps everything. The usual choice.",
+      "pullElsewhere": "Only for the current branch, pushed alone.",
+      "withLease": "Replace, unless someone pushed since (force with lease)",
+      "withLeaseHelp": "The commits above disappear from {{remote}}. If others came in since your last fetch, the server refuses and nothing is lost.",
+      "yes": "Replace whatever is there (force)",
+      "yesHelp": "Even commits that you have never seen. JSI Git looks at the server first, and tells you what would be lost."
+    },
+    "follow_one": "Follow this destination",
+    "follow_other": "Follow these destinations",
+    "followHelp": "The next pull and push will use it without asking.",
+    "tagsLabel": "Tags",
+    "tag": {
+      "configured": "As configured",
+      "follow": "Annotated tags of the commits sent",
+      "all": "All tags",
+      "none": "None"
+    },
+    "atomic": "All or nothing",
+    "atomicHelp": "If the server refuses one, it changes none.",
+    "noVerify": "Skip the pre-push hook",
+    "noVerifyHelp": "The checks of the project will not run.",
+    "overwrite": "Replace whatever is there (force)",
+    "overwriteHelp": "JSI Git looks at the server first, and tells you if something would be lost.",
+    "options": "Options for the server",
+    "optionsHelp": "One per line. The server decides what they mean.",
+    "forceTitle": "Replace {{names}} on {{remote}}?",
+    "leaseHelp": "These commits disappear from {{remote}} for everyone. The server refuses if someone pushed since. Undo does not reach the server.",
+    "forceHelp": "This disappears from {{remote}} for everyone, whatever happens in the meantime. Undo does not reach the server.",
+    "lost": "Lost on {{remote}}",
+    "moreLost_one": "and {{count}} more commit",
+    "moreLost_other": "and {{count}} more commits",
+    "movedTag": "now on {{oid}}",
+    "unseen": "on {{oid}}, with commits that you never fetched",
+    "acknowledge": "I accept losing commits that I have never seen",
+    "forceConfirm": "Replace",
+    "running": "Pushing {{names}} to {{remote}}",
+    "done": "{{names}} pushed to {{remote}}",
+    "nothing": "{{remote}} already had everything",
+    "tags": "Tags"
+  },
+  "menu": {
+    "prune": "Clean up deleted branches",
+    "edit": "Edit…",
+    "rename": "Rename…",
+    "copyUrl": "Copy the address",
+    "copyName": "Copy the name",
+    "remove": "Remove…",
+    "push": "Push…",
+    "pushAll_one": "Push {{count}} branch…",
+    "pushAll_other": "Push {{count}} branches…",
+    "pushHere": "Push the current branch here…",
+    "pull": "Pull into the current branch…"
+  },
+  "drop": {
+    "push": "Push {{source}} to {{target}}…"
+  }
+}

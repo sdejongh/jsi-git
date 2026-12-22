@@ -218,7 +218,10 @@ function serverRefs(repo: MockRepo, source: RemoteSource): RemoteRefs {
   }
   const remote = remoteOf(repo, source.name);
   connect(remote.urls[0] ?? "");
-  const refs = [...serverOf(repo, source.name)].map(([name, oid]) => ({ name, oid, peeled: null }));
+  const refs = [...serverOf(repo, source.name)].map(([name, oid]) => {
+    const tag = repo.tags.find((item) => item.fullName === name && item.target === oid);
+    return tag?.annotation ? { name, oid: tag.annotation.oid, peeled: oid } : { name, oid, peeled: null };
+  });
   return { defaultBranch: refs.length > 0 ? "refs/heads/main" : null, refs };
 }
 

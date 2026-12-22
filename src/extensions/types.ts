@@ -91,6 +91,8 @@ interface CommandBase {
   danger?: boolean;
   /** Shows the command in the toolbar of Visual mode, in this order. */
   toolbar?: number;
+  /** Order in the menu next to the button of the header that fetches, pulls and pushes. */
+  syncMenu?: number;
   /** One word for the toolbar, when the title is too long. */
   toolbarTitle?: I18nKey;
 }
