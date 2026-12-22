@@ -17,7 +17,7 @@ import {
   Select,
   useDialogHandle,
 } from "@/components";
-import { type RunOptions, runOperation } from "@/extensions";
+import { type RunOptions, runOperation, Slot } from "@/extensions";
 import { pickDirectory } from "@/ipc/app";
 import type { GitError } from "@/ipc/errors";
 import { appKey } from "@/ipc/queries";
@@ -315,6 +315,7 @@ export function CloneDialog({ initial = emptyClone }: { initial?: typeof emptyCl
         )
       }
     >
+      <Slot name="repository.clone" url={url} onChoose={(address) => change({ url: address })} />
       <Field label={t("clone.url")} help={t("clone.urlHelp")}>
         <Input
           mono

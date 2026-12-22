@@ -258,6 +258,10 @@ export interface Slots {
   "changes.clean": { repoId: RepoId };
   /** Under the title of a commit in its details: what to do with it, as buttons. */
   "history.commit": { repoId: RepoId; commit: CommitTarget };
+  /** Above the address of a remote to add: other ways to get one. `onAdded` closes the dialog. */
+  "remote.add": { repoId: RepoId; onAdded: (remote: string) => void };
+  /** Above the address to clone: other ways to choose it. */
+  "repository.clone": { url: string; onChoose: (url: string) => void };
 }
 
 export type SlotName = keyof Slots;

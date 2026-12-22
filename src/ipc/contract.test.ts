@@ -62,7 +62,8 @@ function toTypeScript(rust: string): string {
   if (["String", "PathBuf"].includes(name)) return "string";
   if (name === "bool") return "boolean";
   if (/^[ui](\d+|size)$/.test(name)) return "number";
-  return name.split("::").at(-1) ?? name;
+  const type = name.split("::").at(-1) ?? name;
+  return inner ? `${type}<${of()}>` : type;
 }
 
 function registeredCommands(): Map<string, Command> {

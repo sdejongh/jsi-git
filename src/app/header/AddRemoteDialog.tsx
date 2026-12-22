@@ -6,6 +6,7 @@ import { Dialog } from "@/components/Dialog";
 import { Field } from "@/components/Field";
 import { Input } from "@/components/Input";
 import { useDialogHandle } from "@/components/overlays";
+import { Slot } from "@/extensions/targets";
 import { normalizeError } from "@/ipc/errors";
 import { addRemote } from "@/ipc/remote";
 import type { RepoId } from "@/ipc/types";
@@ -44,6 +45,7 @@ export function AddRemoteDialog({ repoId }: { repoId: RepoId }) {
       }
     >
       <div className="flex flex-col gap-5 compact:gap-3">
+        <Slot name="remote.add" repoId={repoId} onAdded={close} />
         <Field label={t("addRemote.url")} help={t("addRemote.urlHelp")} error={error}>
           <Input
             mono
