@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a feature or a git workflow the app should cover
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should JSI Git help? Mention the git command if you know it.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Repository and branches
+        - Commits and history
+        - Staging and diff
+        - Remotes and sync
+        - Stash, tags and worktrees
+        - Hosting platforms (GitHub, GitLab, Gitea/Forgejo)
+        - Interface and themes
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
