@@ -1,19 +1,18 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { DiffOptions } from "@/bindings/DiffOptions";
 import type { FileDiff } from "@/bindings/FileDiff";
 import { createDiff, createFileDiff, createLongDiff, createSides, createTextDiff } from "@/ipc/mock/diffs";
-import { defaultDiffPreferences, useSettings } from "@/stores/settings";
+import { getSettings } from "@/ipc/settings";
 import { renderInApp, type TestOptions } from "@/test/app";
 import { type DiffAction, FileDiffView, type FileDiffViewProps } from ".";
+import { getDiffPreferences, setDiffPreferences } from "./preferences";
 
 const patch = "@@ -11,4 +11,4 @@ fn main\n a\n-b\n-c\n+B\n+C\n d\n@@ -40,4 +40,4 @@\n x\n-y\n+Y\n z\n w\n v";
 const mock = (path: string, options: DiffOptions = {}) =>
   createDiff({ path, options, target: { type: "unstaged" } });
-
-afterEach(() => useSettings.getState().setDiff(defaultDiffPreferences));
 
 let showInHost: (next: FileDiff) => void;
 
@@ -111,8 +110,8 @@ describe("choosing lines", () => {
   });
 
   it("follows one column, side by side", async () => {
-    useSettings.getState().setDiff({ view: "split" });
     const { press } = await setup(createTextDiff("a", patch));
+    act(() => setDiffPreferences({ view: "split" }));
     act(() => grid().focus());
     await press("n{ArrowDown}{ArrowDown}");
     expect(active()).toHaveTextContent("Line 12, added: B");
@@ -173,11 +172,11 @@ describe("when only the whole file can be chosen", () => {
   });
 
   it("can show the hidden whitespace again", async () => {
-    useSettings.getState().setDiff({ whitespace: "ignoreAll" });
+    setDiffPreferences({ whitespace: "ignoreAll" });
     const options = { whitespace: "ignoreAll" as const };
     await setup(mock("src/config.rs", options), { options });
     await userEvent.click(screen.getByRole("button", { name: "Show space changes" }));
-    expect(useSettings.getState().diff.whitespace).toBe("show");
+    expect(getDiffPreferences().whitespace).toBe("show");
   });
 });
 
@@ -230,7 +229,7 @@ describe("lines", () => {
     await setup(createTextDiff("a", "@@ -1 +1 @@\n-a\r\n+a\n\\ No newline at end of file"));
     expect(cell(/added:\s*a/)).toHaveTextContent("No line break at end of file");
     expect(screen.queryByText("CRLF")).not.toBeInTheDocument();
-    act(() => useSettings.getState().setDiff({ showWhitespace: true }));
+    act(() => setDiffPreferences({ showWhitespace: true }));
     expect(screen.getByText("CRLF")).toBeInTheDocument();
   });
 
@@ -263,7 +262,7 @@ describe("lines", () => {
   it("are coloured", async () => {
     await setup(mock("src/config.rs"));
     await waitFor(() => expect(document.querySelector(".tok-keyword")).toHaveTextContent("pub"));
-    act(() => useSettings.getState().setDiff({ syntaxColours: false }));
+    act(() => setDiffPreferences({ syntaxColours: false }));
     expect(document.querySelector(".tok-keyword")).toBeNull();
   });
 
@@ -356,7 +355,7 @@ describe("images", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Fade" }));
     fireEvent.change(screen.getByRole("slider"), { target: { value: "80" } });
     expect(screen.getByRole("img", { name: /new version/ })).toHaveStyle({ opacity: "0.8" });
-    expect(useSettings.getState().diff.imageComparison).toBe("onion");
+    expect(getDiffPreferences().imageComparison).toBe("onion");
   });
 
   it("say why they cannot be shown", async () => {
@@ -373,8 +372,10 @@ it("remembers the view options", async () => {
   expect(grid()).toHaveAttribute("aria-colcount", "2");
   await userEvent.click(screen.getByRole("button", { name: "View options" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Wrap long lines" }));
-  expect(useSettings.getState().diff).toMatchObject({ view: "split", wrap: false });
-  expect(useSettings.getState().views.diff).toMatchObject({ view: "split" });
+  expect(getDiffPreferences()).toMatchObject({ view: "split", wrap: false });
+  await waitFor(async () =>
+    expect((await getSettings()).interface.views.diff).toMatchObject({ view: "split" }),
+  );
 });
 
 it("speaks French", async () => {

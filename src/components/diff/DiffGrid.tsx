@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import type { DiffHunk } from "@/bindings/DiffHunk";
 import type { DiffLine } from "@/bindings/DiffLine";
 import type { HunkSelection } from "@/bindings/HunkSelection";
-import { type DiffPreferences, type Mode, useSettings } from "@/stores/settings";
+import { type Mode, useSettings } from "@/stores/settings";
 import { cn } from "../cn";
 import { ContextMenu } from "../Menu";
 import type { MenuEntry } from "../types";
@@ -44,6 +44,7 @@ import {
   toHunkSelections,
 } from "./lineSelection";
 import { columnsOf, type DiffRow, findRow, type Gap, hunkOf, type LineModel, type RevealFrom } from "./model";
+import type { DiffPreferences } from "./preferences";
 import type { SyntaxHighlighter } from "./syntax";
 import type { DiffAction, LineAnchor, LineAnchorKey, Side } from "./types";
 import { useCodeMetrics } from "./useCodeMetrics";

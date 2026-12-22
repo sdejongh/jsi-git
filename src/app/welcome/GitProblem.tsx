@@ -64,7 +64,7 @@ export function GitProblem({ error }: { error: AppError }) {
               {isOld ? t("git.oldHelp") : t("git.help")}
             </p>
           </div>
-          <LanguagePicker label={t("settings:language.label")} className="w-44 shrink-0" />
+          <LanguagePicker label={t("settings:language.label")} className="w-56 shrink-0" />
         </header>
 
         <section className="mt-7 rounded-panel border border-line bg-raised p-5">

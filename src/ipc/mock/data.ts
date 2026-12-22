@@ -30,8 +30,11 @@ export interface MockRepo {
   stashes: StashEntry[];
   /** Newest first. Made when first read: one repository has 100,000. */
   commits: Commit[];
+  /** Newest first, like `redo`. */
   undo: UndoEntry[];
   redo: UndoEntry[];
+  /** What was undone or redone. */
+  reverted: UndoEntry[];
 }
 
 export interface MockState {
@@ -77,6 +80,8 @@ export interface RepoSeed {
   /** Side branches open at once. */
   width?: number;
   missing?: boolean;
+  /** What Undo offers to revert. */
+  lastOperation?: string;
 }
 
 const seeds: RepoSeed[] = [
@@ -88,6 +93,7 @@ const seeds: RepoSeed[] = [
     ahead: 2,
     behind: 3,
     commits: 2400,
+    lastOperation: "reset",
     files: [
       file("src/middleware/rate_limit.rs", "modified", null),
       file("src/middleware/mod.rs", "modified", null),
@@ -222,6 +228,7 @@ const seeds: RepoSeed[] = [
     branch: "main",
     commits: 60,
     files: [conflicted("notes/ideas.md")],
+    lastOperation: "stashApply",
   },
 ];
 
@@ -421,14 +428,16 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
         stash(1, 7, "On develop: local TLS setup", 190),
       ];
     },
-    undo: i === 0 ? [undoEntry("reset", "a81f0c2", hoursAgo(1))] : [],
+    undo: seed.lastOperation ? [undoEntry(seed.lastOperation, null, hoursAgo(1))] : [],
     redo: [],
+    reverted: [],
   };
 }
 
 export function createMockState(): MockState {
   const repos = new Map<string, MockRepo>();
-  seeds.forEach((seed, i) => {
+  // Copies, because handlers change what they find here.
+  structuredClone(seeds).forEach((seed, i) => {
     const repo: RegisteredRepo = {
       id: `repo-${i + 1}`,
       name: seed.name,

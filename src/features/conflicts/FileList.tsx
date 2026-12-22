@@ -154,7 +154,7 @@ export function FileList({ repoId, files, resolved, selected, info, names }: Fil
           const added = targetMenuEntries("file", {
             repoId,
             area: "conflicted",
-            files: [{ path, originalPath: null, kind: null }],
+            files: [{ path, originalPath: null, kind: "unmerged" }],
           });
           return added.length === 0 ? own : [...own, { type: "separator", id: "features" }, ...added];
         }}

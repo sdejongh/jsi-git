@@ -18,7 +18,7 @@ import type { UndoOutcome } from "@/bindings/UndoOutcome";
 import { call } from "./client";
 import { GitError } from "./errors";
 import { useRepoQuery } from "./queries";
-import type { RepoId } from "./types";
+import type { ErrorKind, RepoId } from "./types";
 
 /* --------------------------------------------------------- files in conflict */
 
@@ -104,14 +104,15 @@ export const skipPick = (repoId: RepoId, opId: string) =>
 export const skipAm = (repoId: RepoId, opId: string) => call<AmOutcome>("am_skip", { repoId, opId });
 
 type OperationDomain = "merge" | "rebase" | "pick" | "am";
-type Leave = Record<OperationDomain, (repoId: RepoId, opId: string) => Promise<void>>;
-const abort: Leave = {
+type Finish = (repoId: RepoId, opId: string) => Promise<void>;
+// Written in full, so that the contract test finds each command.
+const aborts: Record<OperationDomain, Finish> = {
   merge: (repoId, opId) => call<void>("merge_abort", { repoId, opId }),
   rebase: (repoId, opId) => call<void>("rebase_abort", { repoId, opId }),
   pick: (repoId, opId) => call<void>("pick_abort", { repoId, opId }),
   am: (repoId, opId) => call<void>("am_abort", { repoId, opId }),
 };
-const quit: Leave = {
+const quits: Record<OperationDomain, Finish> = {
   merge: (repoId, opId) => call<void>("merge_quit", { repoId, opId }),
   rebase: (repoId, opId) => call<void>("rebase_quit", { repoId, opId }),
   pick: (repoId, opId) => call<void>("pick_quit", { repoId, opId }),
@@ -119,15 +120,15 @@ const quit: Leave = {
 };
 /** Goes back to the state before the operation. */
 export const abortInProgress = (repoId: RepoId, domain: OperationDomain, opId: string) =>
-  abort[domain](repoId, opId);
+  aborts[domain](repoId, opId);
 /** Forgets the operation and leaves everything as it is now. */
 export const quitInProgress = (repoId: RepoId, domain: OperationDomain, opId: string) =>
-  quit[domain](repoId, opId);
+  quits[domain](repoId, opId);
 
 /** The part of a restore point that is used here. */
 export type RestorePoint = Pick<UndoEntry, "id" | "operation" | "reverts">;
 /** Newest first. */
-export const listRestorePoints = async (repoId: RepoId): Promise<RestorePoint[]> =>
+export const listRestorePoints = async (repoId: RepoId) =>
   (await call<UndoHistory>("undo_state", { repoId })).entries;
 export const restorePoint = (repoId: RepoId, undoId: string, opId: string) =>
   call<UndoOutcome>("undo_restore", { repoId, undoId, force: true, opId });
@@ -149,7 +150,5 @@ export const useRerereStatus = (repoId: RepoId) =>
 export const useMergeTools = (repoId: RepoId) =>
   useRepoQuery(repoId, "config", ["merge-tools"], () => listMergeTools(repoId));
 
-/** Whether an error has this kind, in the spelling of git-core or in the older one of the interface. */
-export function isErrorKind(error: unknown, kind: string): boolean {
-  return error instanceof GitError && error.kind.toLowerCase() === kind.toLowerCase();
-}
+export const isErrorKind = (error: unknown, kind: ErrorKind): boolean =>
+  error instanceof GitError && error.kind === kind;

@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
-import type { WhitespaceMode } from "@/bindings/WhitespaceMode";
 import { normalizeError } from "@/ipc/errors";
 import { subscribe } from "@/ipc/events";
 import {
@@ -17,39 +16,11 @@ export type Mode = InterfaceSettings["mode"];
 export type Theme = InterfaceSettings["theme"];
 export type LanguageSetting = InterfaceSettings["language"];
 
-export type ImageComparison = "sideBySide" | "swipe" | "onion" | "difference";
-
-/** How differences are shown, everywhere in the application. Saved among the preferences of the views. */
-export interface DiffPreferences {
-  view: "unified" | "split";
-  /** Long lines continue on the next one, instead of scrolling sideways. */
-  wrap: boolean;
-  /** Marks spaces, tabs and line endings. */
-  showWhitespace: boolean;
-  syntaxColours: boolean;
-  tabSize: 2 | 4 | 8;
-  /** Which changes of spaces git leaves out. Lines can only be staged one by one with "show". */
-  whitespace: WhitespaceMode;
-  imageComparison: ImageComparison;
-}
-
-export const defaultDiffPreferences: DiffPreferences = {
-  view: "unified",
-  wrap: true,
-  showWhitespace: false,
-  syntaxColours: true,
-  tabSize: 4,
-  whitespace: "show",
-  imageComparison: "sideBySide",
-};
-
 interface SettingsState extends InterfaceSettings, Omit<Settings, "interface"> {
   /** Changes the interface at once, then saves. */
   set: (values: Partial<InterfaceSettings>) => void;
   /** Changes the other sections, once the backend accepted the values. */
   update: (patch: Omit<SettingsPatch, "interface">) => Promise<void>;
-  diff: DiffPreferences;
-  setDiff: (values: Partial<DiffPreferences>) => void;
   dismissTip: (id: string) => void;
   toggleSidebar: () => void;
   toggleSection: (id: string) => void;
@@ -117,6 +88,9 @@ const writer = createWriter(async () => {
   const settings = await getSettings();
   if (!writer.isBusy()) useSettings.setState(flat(settings));
 });
+
+/** Resolves once every change was saved. */
+export const settingsSaved = () => writer.write(async () => {});
 
 /** Reads the settings, and follows the changes made elsewhere. Called once, before rendering. */
 export async function loadSettings(): Promise<void> {

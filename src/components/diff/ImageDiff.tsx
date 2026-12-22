@@ -3,13 +3,13 @@ import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BlobContent } from "@/bindings/BlobContent";
 import type { DiffSides } from "@/bindings/DiffSides";
-import { type ImageComparison, useSettings } from "@/stores/settings";
+import { useSettings } from "@/stores/settings";
 import { cn } from "../cn";
 import { Explain } from "../Explain";
 import { EmptyState } from "../Feedback";
 import { Segmented } from "../Toggle";
 import { formatBytes, toImageBlob } from "./images";
-import { useDiffPreferences } from "./preferences";
+import { type ImageComparison, useDiffPreferences } from "./preferences";
 import type { Side } from "./types";
 
 interface Size {

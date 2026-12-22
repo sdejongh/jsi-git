@@ -1,0 +1,284 @@
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { App, Desk } from "./app";
+import { serveGit } from "./server";
+
+let desk: Desk;
+let app: App;
+
+beforeEach(async () => {
+  desk = new Desk();
+});
+
+afterEach(async ({ task }) => {
+  if (app) {
+    if (task.result?.state === "fail") await app.screenshot(`failed-${task.name}`).catch(() => {});
+    await app.stop();
+  }
+  desk.remove();
+});
+
+const start = async () => {
+  app = await App.start(desk);
+};
+
+/** Opens a repository from the welcome screen, as on a first day. */
+async function open(folder: string): Promise<void> {
+  await start();
+  await app.click("button", "Open a folder", { part: true });
+  await app.fill("Folder", folder);
+  await app.click("button", "Open");
+  await app.find("tab", folder.split("/").at(-1) as string);
+}
+
+const headOf = (folder: string) => desk.git(folder, "rev-parse", "HEAD");
+const branchOf = (folder: string) => desk.git(folder, "branch", "--show-current");
+
+/** A repository, its bare remote, and the clone of a colleague. */
+function share(name: string) {
+  const folder = desk.repository(name);
+  const remote = desk.path("server", `${name}.git`);
+  desk.git(desk.root, "init", "--quiet", "--bare", remote);
+  desk.git(folder, "remote", "add", "origin", remote);
+  desk.git(folder, "push", "--quiet", "--set-upstream", "origin", "main");
+  const colleague = desk.path("colleague", name);
+  desk.git(desk.root, "clone", "--quiet", remote, colleague);
+  const publish = (file: string, content: string, message: string) => {
+    const oid = desk.commit(colleague, file, content, message);
+    desk.git(colleague, "push", "--quiet");
+    return oid;
+  };
+  return { folder, remote, publish };
+}
+
+describe("first start", () => {
+  it("welcomes, then opens a repository in a tab", async () => {
+    const folder = desk.repository("été à Liège");
+    await start();
+    await app.find("heading", "Welcome to JSI Git");
+    await app.click("button", "Open a folder", { part: true });
+    await app.fill("Folder", folder);
+    await app.click("button", "Open");
+    await app.find("tab", "été à Liège");
+    await app.find("button", "Current branch: main. Switch branch");
+    await app.see("Nothing to commit");
+  });
+
+  it("finds the repositories of a folder", async () => {
+    desk.repository("alpha");
+    desk.repository("beta");
+    await start();
+    await app.click("button", "Open a folder", { part: true });
+    await app.fill("Folder", desk.path("projects"));
+    await app.browser.$("//label[contains(., 'subfolders')]").click();
+    await app.see("2 repositories found");
+    await app.click("button", "Add 2 repositories");
+    await app.see("2 repositories added");
+    await app.see("alpha");
+    await app.see("beta");
+  });
+
+  it("explains a folder that is not a repository", async () => {
+    await start();
+    await app.click("button", "Open a folder", { part: true });
+    await app.fill("Folder", desk.home);
+    await app.click("button", "Open");
+    await app.see("This folder is not a git repository");
+  });
+
+  it("creates a repository", async () => {
+    await start();
+    await app.click("button", "Create", { part: true });
+    await app.fill("Name", "nouveau projet");
+    await app.fill("Where to put it", desk.path("home"));
+    await app.click("button", "Create");
+    await app.find("tab", "nouveau projet");
+    expect(existsSync(join(desk.home, "nouveau projet", ".git"))).toBe(true);
+  });
+});
+
+describe("an open repository", () => {
+  it("shows changes made on the disk", async () => {
+    const folder = desk.repository("notes");
+    await open(folder);
+    await app.see("Nothing to commit");
+    desk.write(join(folder, "idées.md"), "Tout de suite\n");
+    await app.see("idées.md");
+    desk.write(join(folder, "README.md"), "# notes\n\nChanged in an editor\n");
+    await app.click("treeitem", "README.md", { part: true });
+    await app.see("Changed in an editor");
+  });
+
+  it("shows the history, and commits made elsewhere", async () => {
+    const folder = desk.repository("journal");
+    desk.commit(folder, "a.txt", "a\n", "feat: add the first page");
+    await open(folder);
+    await app.click("button", "History");
+    await app.click("option", "feat: add the first page", { part: true });
+    await app.find("heading", "feat: add the first page");
+    await app.see("a.txt");
+    desk.commit(folder, "b.txt", "b\n", "feat: add the second page");
+    await app.find("option", "feat: add the second page", { part: true });
+  });
+
+  it("switches branch, and offers a way when changes are in the way", async () => {
+    const folder = desk.repository("branches");
+    desk.git(folder, "switch", "--quiet", "--create", "feat/menu");
+    desk.commit(folder, "README.md", "# branches\n\nWith a menu\n", "feat: add a menu");
+    desk.git(folder, "switch", "--quiet", "main");
+    await open(folder);
+    const choose = async (from: string, to: string) => {
+      await app.click("button", `Current branch: ${from}. Switch branch`);
+      await app.click("option", to, { part: true });
+    };
+    await choose("main", "feat/menu");
+    await app.see("Now on feat/menu");
+    expect(branchOf(folder)).toBe("feat/menu");
+    await choose("feat/menu", "main");
+    await app.find("button", "Current branch: main. Switch branch");
+
+    desk.write(join(folder, "README.md"), "# branches\n\nNot finished\n");
+    await app.see("README.md");
+    await choose("main", "feat/menu");
+    await app.see("Your changes are in the way of feat/menu");
+    expect(branchOf(folder)).toBe("main");
+    await app.click("button", "Put them in a stash", { part: true });
+    await app.see("Your changes are in a stash.");
+    expect(branchOf(folder)).toBe("feat/menu");
+    expect(desk.git(folder, "stash", "list")).not.toBe("");
+  });
+});
+
+describe("with a remote", () => {
+  it("fetches, pulls and pushes", async () => {
+    const { folder, remote, publish } = share("shared");
+    await open(folder);
+    const theirs = publish("theirs.txt", "theirs\n", "feat: from a colleague");
+    await app.click("button", "Fetch");
+    await app.see("1 reference updated");
+    await app.click("button", "Pull 1 commit");
+    await app.see("1 commit pulled");
+    expect(headOf(folder)).toBe(theirs);
+    const ours = desk.commit(folder, "ours.txt", "ours\n", "feat: from here");
+    await app.click("button", "Push 1 commit");
+    await app.see("1 commit pushed");
+    expect(desk.git(remote, "rev-parse", "main")).toBe(ours);
+  });
+
+  it("explains a refused push, asks how to combine, and undoes the pull", async () => {
+    const { folder, remote, publish } = share("diverged");
+    await open(folder);
+    const ours = desk.commit(folder, "ours.txt", "ours\n", "feat: from here");
+    await app.find("button", "Push 1 commit");
+    publish("theirs.txt", "theirs\n", "feat: from a colleague");
+    await app.click("button", "Push 1 commit");
+    await app.see("The remote has commits you don’t have");
+    await app.click("button", "Pull, then push");
+    await app.see("How should main be brought together?");
+    await app.click("button", "Merge", { part: true });
+    await app.see("2 commits pushed");
+    const merged = headOf(folder);
+    expect(desk.git(remote, "rev-parse", "main")).toBe(merged);
+    expect(desk.git(folder, "rev-list", "--parents", "-n1", "HEAD").split(" ")).toHaveLength(3);
+
+    await app.click("button", "Undo: Pull");
+    await app.see("Undone");
+    expect(headOf(folder)).toBe(ours);
+    await app.click("button", "Redo: Pull");
+    await app.see("Redone");
+    expect(headOf(folder)).toBe(merged);
+  });
+
+  it("publishes a branch that has no remote yet", async () => {
+    const folder = desk.repository("solo");
+    const remote = desk.path("server", "solo.git");
+    desk.git(desk.root, "init", "--quiet", "--bare", remote);
+    await open(folder);
+    await app.click("button", "Publish");
+    await app.fill("Address", remote);
+    await app.click("button", "Add and publish");
+    await app.see("main is now on the remote");
+    expect(desk.git(remote, "rev-parse", "main")).toBe(headOf(folder));
+    expect(desk.git(folder, "rev-parse", "--abbrev-ref", "main@{upstream}")).toBe("origin/main");
+  });
+
+  it("clones from a server that asks for a password, and never shows or writes it", async () => {
+    const { remote } = share("private");
+    const password = "s3cret-from-the-test";
+    const server = await serveGit(join(remote, ".."), { name: "robin", password }, desk.env);
+    try {
+      await start();
+      await app.click("button", "Clone", { part: true });
+      await app.fill("Address", `${server.url}/private.git`);
+      await app.fill("Where to put it", desk.home);
+      await app.click("button", "Clone");
+      await app.find("heading", "Sign in to", { part: true });
+      await app.fill("User name", "robin");
+      await app.click("button", "Continue");
+      await app.fill("Password or access token", "wrong");
+      await app.click("button", "Sign in");
+      await app.see("The server refused the sign-in");
+      // What was typed is still there, except the password.
+      await app.click("button", "Clone");
+      await app.fill("User name", "robin");
+      await app.click("button", "Continue");
+      await app.fill("Password or access token", password);
+      await app.click("button", "Sign in");
+      await app.find("tab", "private");
+      expect(existsSync(join(desk.home, "private", "README.md"))).toBe(true);
+
+      await app.browser.keys(["Control", "j"]);
+      expect(await app.browser.getPageSource()).not.toContain(password);
+    } finally {
+      await server.close();
+    }
+    await app.stop();
+    for (const file of readdirSync(desk.config, { recursive: true, encoding: "utf8", withFileTypes: true })) {
+      if (!file.isFile()) continue;
+      expect(readFileSync(join(file.parentPath, file.name), "utf8")).not.toContain(password);
+    }
+  });
+});
+
+describe("settings", () => {
+  it("keeps the mode, the language, the tabs and the view after a restart", async () => {
+    const folder = desk.repository("durable");
+    await open(folder);
+    await app.click("button", "History");
+    await app.command("Use Compact mode");
+    await app.browser.keys(["Control", ","]);
+    await app.click("button", "Language");
+    await app.click("combobox", "Interface language");
+    await app.click("option", "Français");
+    await app.see("Langue de l’interface");
+    await app.browser.keys("Escape");
+    await app.stop();
+
+    await start();
+    await app.find("tab", "durable");
+    await app.find("button", "Branche actuelle\u00a0: main. Changer de branche");
+    const { mode, lang } = await app.browser.execute(() => ({
+      mode: document.documentElement.dataset.mode,
+      lang: document.documentElement.lang,
+    }));
+    expect({ mode, lang }).toEqual({ mode: "compact", lang: "fr" });
+    await app.find("option", "docs: describe the project", { part: true });
+  });
+});
+
+describe("without a usable git", () => {
+  it("says how to get it, and goes on once it is there", async () => {
+    const old = desk.path("old-git");
+    writeFileSync(old, "#!/bin/sh\necho 'git version 2.10.0'\n", { mode: 0o755 });
+    desk.configure({ tools: { gitPath: old } });
+    await start();
+    await app.find("heading", "Your version of git is too old");
+    await app.see("sudo dnf install git");
+    await app.click("button", "Check again");
+    await app.see("Still no usable git");
+    await app.fill("Git is somewhere else?", "/usr/bin/git");
+    await app.click("button", "Check again");
+    await app.find("heading", "Welcome to JSI Git");
+  });
+});

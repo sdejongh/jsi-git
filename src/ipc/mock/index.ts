@@ -11,6 +11,7 @@ export {
   asOperation,
   changed,
   logCommand,
+  type MockHandler,
   type MockHandlers,
   mockError,
   mockListen,

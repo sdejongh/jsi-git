@@ -11,7 +11,7 @@ import { configureMock, resetMockState } from "@/ipc/mock";
 import { queryClient } from "@/ipc/queries";
 import { loadRegistry } from "@/ipc/repo";
 import { getSettings } from "@/ipc/settings";
-import { type Mode, useSettings } from "@/stores/settings";
+import { type Mode, settingsSaved, useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 import { useWorkspace } from "@/stores/workspace";
 
@@ -34,6 +34,8 @@ export async function prepare({
 }: TestOptions = {}) {
   started ??= start();
   await started;
+  // What the previous test changed must not come back in this one.
+  await settingsSaved();
   resetMockState();
   const [active] = tabs;
   configureMock({

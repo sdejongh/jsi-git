@@ -21,7 +21,11 @@ export function UndoButtons({ repo, tone = "ghost" }: { repo: Repository; tone?:
       <IconButton
         icon={Undo2}
         variant={tone}
-        label={data?.undo ? t("undo.undoAction", { action: undoLabel(data.undo) }) : t("undo.nothing")}
+        label={
+          data?.undo
+            ? t("undo.undoAction", { action: undoLabel(data.undo, data.entries) })
+            : t("undo.nothing")
+        }
         shortcut={data?.undo ? "mod+z" : undefined}
         disabled={!data?.undo}
         onClick={() => void undoOperation(repo.id)}
@@ -30,7 +34,7 @@ export function UndoButtons({ repo, tone = "ghost" }: { repo: Repository; tone?:
         <IconButton
           icon={Redo2}
           variant={tone}
-          label={t("undo.redoAction", { action: undoLabel(data.redo) })}
+          label={t("undo.redoAction", { action: undoLabel(data.redo, data.entries) })}
           shortcut="mod+shift+z"
           onClick={() => void redoOperation(repo.id)}
         />

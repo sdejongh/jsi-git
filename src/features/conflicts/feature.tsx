@@ -6,8 +6,9 @@ import {
   navigate,
   type OperationBannerContribution,
   type RepoContext,
+  redoOperation,
+  undoOperation,
 } from "@/extensions";
-import { redoOperation, undoOperation } from "@/extensions/undo";
 import { selectFile, viewId } from "./actions";
 import { LooseConflictsBanner, OperationBanner } from "./banner/OperationBanner";
 import { ConflictsBadge } from "./ConflictsBadge";
