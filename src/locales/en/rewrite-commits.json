@@ -1,0 +1,82 @@
+{
+  "cancel": "Cancel",
+  "command": {
+    "rewordLast": "Change the message of the last commit",
+    "combineLast": "Combine the last two commits",
+    "autosquash": "Combine pending corrections"
+  },
+  "menu": {
+    "reword": "Change the message…",
+    "combineOne": "Combine with the commit before…",
+    "combine": "Combine these {{count}} commits…",
+    "autosquash": "Combine pending corrections",
+    "move_one": "Move to another place…",
+    "move_other": "Move these {{count}} commits…",
+    "moveAfter": "Move right after “{{subject}}”",
+    "edit": "Stop here to change its files",
+    "drop_one": "Remove from the branch",
+    "drop_other": "Remove these {{count}} commits from the branch"
+  },
+  "notInBranch": {
+    "title_one": "This commit is not in {{branch}}",
+    "title_other": "These commits are not all in {{branch}}",
+    "help": "Only the commits of the current branch can be rewritten. Switch to the branch that has them first."
+  },
+  "behind_one": "A rebase does this behind the scenes: the {{count}} commit made since is applied again.",
+  "behind_other": "A rebase does this behind the scenes: the {{count}} commits made since are applied again.",
+  "startFrom": "Start from",
+  "ownMessage": "My own text",
+  "allMessages": "All the messages",
+  "onlyMessage": "Only “{{subject}}”",
+  "reword": {
+    "title": "Change the message",
+    "confirm": "Change the message",
+    "running": "Changing a message (rebase)",
+    "done": "Message changed, by a rebase"
+  },
+  "combine": {
+    "title_one": "Combine {{count}} commit",
+    "title_other": "Combine {{count}} commits into one",
+    "confirm_one": "Combine {{count}} commit",
+    "confirm_other": "Combine {{count}} commits",
+    "running": "Combining commits (rebase)",
+    "done_one": "{{count}} commit combined, by a rebase",
+    "done_other": "{{count}} commits combined into one, by a rebase",
+    "apart": "These commits do not follow each other: they are brought together first, which can cause conflicts.",
+    "nothingBefore": "There is no commit before this one to combine with",
+    "merge": "A merge cannot be combined with another commit"
+  },
+  "drop": {
+    "running_one": "Removing a commit (rebase)",
+    "running_other": "Removing {{count}} commits (rebase)",
+    "done_one": "Commit removed from the branch, by a rebase",
+    "done_other": "{{count}} commits removed from the branch, by a rebase"
+  },
+  "edit": {
+    "running": "Going to the commit to change (rebase)",
+    "done": "Commit changed, by a rebase"
+  },
+  "move": {
+    "title_one": "Move “{{subject}}”",
+    "title_other": "Move {{count}} commits",
+    "help": "Choose the commit it will come right after. A rebase does this behind the scenes.",
+    "label": "Commits of the branch, newest first",
+    "first": "Before all of these",
+    "moving": "moving",
+    "confirm": "Move here",
+    "same": "It is already there",
+    "running_one": "Moving a commit (rebase)",
+    "running_other": "Moving {{count}} commits (rebase)",
+    "done_one": "Commit moved, by a rebase",
+    "done_other": "{{count}} commits moved, by a rebase"
+  },
+  "autosquash": {
+    "none": "No correction is waiting",
+    "noneHelp": "Corrections are commits whose message starts with “fixup!”, “squash!” or “amend!”.",
+    "lost": "The commits to correct were not found",
+    "lostHelp": "They may have been reworded. Combine the corrections by hand in a plan.",
+    "running": "Combining corrections (rebase)",
+    "done_one": "{{count}} correction combined, by a rebase",
+    "done_other": "{{count}} corrections combined, by a rebase"
+  }
+}
