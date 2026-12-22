@@ -1,7 +1,8 @@
 // Runs the end-to-end tests on the real application: `npm run e2e`, or `npm run e2e -- -t "undo"`.
-// The application is built first when a source is newer than it; `-- --no-build` keeps it as it is.
+// The application is built first when a source is newer than it; `-- --no-build` keeps it as it is, and
+// `-- --build-only` stops there.
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, globSync, mkdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { platform } from "node:process";
@@ -23,8 +24,11 @@ function run(command, args, env = process.env) {
   if (status !== 0) process.exit(status ?? 1);
 }
 
-const args = process.argv.slice(2).filter((arg) => arg !== "--no-build" && arg !== "--");
-const application = "target/debug/jsi-git";
+const own = ["--no-build", "--build-only", "--"];
+const args = process.argv.slice(2).filter((arg) => !own.includes(arg));
+// A copy: `cargo test` and `cargo build` replace the one of target/debug with a variant that looks for the
+// development server, and only shows an empty page without it.
+const application = "target/e2e/jsi-git";
 const sources = [
   ...globSync("{src,src-tauri,crates,public}/**/*", {
     exclude: (path) => /(^|\/)(target|gen|bindings)$/.test(path),
@@ -37,9 +41,11 @@ const sources = [
 ];
 const built = existsSync(application) ? statSync(application).mtimeMs : 0;
 if (!process.argv.includes("--no-build") && sources.some((path) => statSync(path).mtimeMs > built)) {
-  // A plain `cargo build` would look for the development server.
   run("npm", ["run", "tauri", "build", "--", "--debug", "--no-bundle"]);
+  mkdirSync("target/e2e", { recursive: true });
+  copyFileSync("target/debug/jsi-git", application);
 }
+if (process.argv.includes("--build-only")) process.exit(0);
 
 rmSync("e2e/artifacts", { recursive: true, force: true });
 

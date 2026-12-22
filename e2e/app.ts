@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { type Browser, remote } from "webdriverio";
 
-const application = resolve("target/debug/jsi-git");
+const application = resolve("target/e2e/jsi-git");
 export const artifacts = resolve("e2e/artifacts");
 
 /** A computer with nothing on it: its own home, settings and git configuration, in a temporary folder. */

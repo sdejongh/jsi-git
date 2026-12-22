@@ -227,7 +227,7 @@ jobs:
         run: cargo install tauri-driver --locked
 
       - name: Build debug app
-        run: npm run tauri build -- --debug --no-bundle
+        run: npm run e2e -- --build-only
 
       # Starts its own screen and message bus.
       - name: Run end-to-end tests
