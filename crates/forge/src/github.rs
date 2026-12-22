@@ -13,6 +13,17 @@ use crate::forge::Forge;
 use crate::http::{AuthStyle, Http, check_repo, check_segment};
 use crate::model::*;
 
+/// How many commits of a pull request the API gives at most.
+const MAX_PULL_COMMITS: usize = 250;
+
+/// Discussions read to know which are resolved, by hundreds.
+const THREAD_PAGES: usize = 10;
+
+const THREADS_QUERY: &str = "query($owner:String!,$name:String!,$number:Int!,$after:String){\
+repository(owner:$owner,name:$name){pullRequest(number:$number){\
+reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor}\
+nodes{id isResolved comments(first:1){nodes{databaseId}}}}}}}";
+
 /// Pages of the user's repositories read when searching among them.
 const OWN_SEARCH_PAGES: usize = 10;
 
@@ -24,6 +35,14 @@ pub(crate) struct GitHub {
 #[derive(Deserialize)]
 struct Search<T> {
     items: Vec<T>,
+}
+
+/// Whether a discussion is resolved, and its name in the GraphQL API.
+struct ThreadState {
+    id: String,
+    /// The first comment, which names the discussion in the REST API.
+    comment: u64,
+    resolved: bool,
 }
 
 #[derive(Deserialize)]
@@ -116,6 +135,65 @@ impl GitHub {
         })
     }
 
+    /// What only the GraphQL API gives. It answers 200 even when it fails.
+    async fn graphql(&self, query: &str, variables: Value) -> Result<Value> {
+        let body = json!({ "query": query, "variables": variables });
+        let answer: Value = self
+            .http
+            .request(Method::POST, self.http.graphql_url(), &body)
+            .await?;
+        let Some(error) = answer.get("errors").and_then(|errors| errors.get(0)) else {
+            return Ok(answer);
+        };
+        let text = |key: &str| error.get(key).and_then(Value::as_str).unwrap_or_default();
+        let message = self.http.scrub(text("message"));
+        Err(match text("type") {
+            "FORBIDDEN" | "INSUFFICIENT_SCOPES" => ForgeError::Forbidden {
+                message,
+                required_scopes: Vec::new(),
+            },
+            "NOT_FOUND" => ForgeError::NotFound { message },
+            "RATE_LIMITED" => ForgeError::RateLimited {
+                message,
+                reset_at: None,
+            },
+            _ => ForgeError::UnexpectedResponse {
+                status: None,
+                message,
+            },
+        })
+    }
+
+    async fn thread_states(&self, repo: &RepoRef, number: u64) -> Result<Vec<ThreadState>> {
+        let mut states = Vec::new();
+        let mut after = Value::Null;
+        for _ in 0..THREAD_PAGES {
+            let variables = json!({
+                "owner": repo.owner, "name": repo.name, "number": number, "after": after,
+            });
+            let answer = self.graphql(THREADS_QUERY, variables).await?;
+            let threads = &answer["data"]["repository"]["pullRequest"]["reviewThreads"];
+            for node in threads["nodes"].as_array().into_iter().flatten() {
+                if let (Some(id), Some(resolved), Some(comment)) = (
+                    node["id"].as_str(),
+                    node["isResolved"].as_bool(),
+                    node["comments"]["nodes"][0]["databaseId"].as_u64(),
+                ) {
+                    states.push(ThreadState {
+                        id: id.to_owned(),
+                        comment,
+                        resolved,
+                    });
+                }
+            }
+            if threads["pageInfo"]["hasNextPage"] != json!(true) {
+                break;
+            }
+            after = threads["pageInfo"]["endCursor"].clone();
+        }
+        Ok(states)
+    }
+
     async fn state(
         &self,
         repo: &RepoRef,
@@ -163,7 +241,7 @@ impl Forge for GitHub {
             draft_pull_requests: true,
             reviewers: true,
             request_changes: true,
-            resolve_threads: false,
+            resolve_threads: true,
             merge_methods: vec![MergeMethod::Merge, MergeMethod::Squash, MergeMethod::Rebase],
             delete_branch_on_merge: true,
             internal_visibility: true,
@@ -263,6 +341,11 @@ impl Forge for GitHub {
             next = following;
         }
         Ok(Page { items, next: None })
+    }
+
+    async fn list_owners(&self) -> Result<Listing<Owner>> {
+        let raw: Listing<RawOrganisation> = self.http.all(self.http.url(&["user", "orgs"])).await?;
+        Ok(raw.turn(owners))
     }
 
     async fn get_repository(&self, repo: &RepoRef) -> Result<Repository> {
@@ -432,31 +515,44 @@ impl Forge for GitHub {
         })
     }
 
-    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Vec<Commit>> {
+    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Listing<Commit>> {
         let url = self.repo_url(repo, &["pulls", &number.to_string(), "commits"])?;
-        let raw: Vec<RawCommit> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(Into::into).collect())
+        let raw: Listing<RawCommit> = self.http.all(url).await?;
+        let mut commits: Listing<Commit> = raw.map(Into::into);
+        // The platform stops there, without a word.
+        commits.truncated |= commits.items.len() >= MAX_PULL_COMMITS;
+        Ok(commits)
     }
 
-    async fn pull_request_files(&self, repo: &RepoRef, number: u64) -> Result<Vec<ChangedFile>> {
+    async fn pull_request_files(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Listing<ChangedFile>> {
         let url = self.repo_url(repo, &["pulls", &number.to_string(), "files"])?;
-        let raw: Vec<RawFile> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(Into::into).collect())
+        let raw: Listing<RawFile> = self.http.all(url).await?;
+        Ok(raw.map(Into::into))
     }
 
-    async fn pull_request_threads(&self, repo: &RepoRef, number: u64) -> Result<Vec<ReviewThread>> {
+    async fn pull_request_threads(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Listing<ReviewThread>> {
+        let pull = number;
         let number = number.to_string();
-        let general: Vec<RawComment> = self
+        let general: Listing<RawComment> = self
             .http
             .all(self.repo_url(repo, &["issues", &number, "comments"])?)
             .await?;
-        let diff: Vec<RawComment> = self
+        let diff: Listing<RawComment> = self
             .http
             .all(self.repo_url(repo, &["pulls", &number, "comments"])?)
             .await?;
         let root = |c: &RawComment| c.in_reply_to_id.unwrap_or(c.id);
+        let truncated = general.truncated || diff.truncated;
         let mut threads = group_threads(
-            diff,
+            diff.items,
             |c| root(c).to_string(),
             |c| {
                 let line = c.line.or(c.original_line);
@@ -471,15 +567,26 @@ impl Forge for GitHub {
                 }
             },
         );
-        threads.extend(general.into_iter().map(general_thread));
+        if !threads.is_empty() {
+            // Without it the discussions are complete, except that they cannot be resolved.
+            let states = self.thread_states(repo, pull).await.unwrap_or_default();
+            for thread in &mut threads {
+                let state = states.iter().find(|s| s.comment.to_string() == thread.id);
+                thread.resolved = state.map(|s| s.resolved);
+            }
+        }
+        threads.extend(general.items.into_iter().map(general_thread));
         sort_threads(&mut threads);
-        Ok(threads)
+        Ok(Listing {
+            items: threads,
+            truncated,
+        })
     }
 
-    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Vec<Review>> {
+    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Listing<Review>> {
         let url = self.repo_url(repo, &["pulls", &number.to_string(), "reviews"])?;
-        let raw: Vec<RawReview> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(Into::into).collect())
+        let raw: Listing<RawReview> = self.http.all(url).await?;
+        Ok(raw.map(Into::into))
     }
 
     async fn comment_pull_request(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()> {
@@ -525,10 +632,28 @@ impl Forge for GitHub {
             .await
     }
 
-    async fn resolve_thread(&self, _: &RepoRef, _: u64, _: &str, _: bool) -> Result<()> {
-        Err(ForgeError::unsupported(
-            "resolving threads is not part of the GitHub REST API",
-        ))
+    async fn resolve_thread(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+        thread_id: &str,
+        resolved: bool,
+    ) -> Result<()> {
+        let threads = self.thread_states(repo, number).await?;
+        let thread = threads
+            .iter()
+            .find(|t| t.comment.to_string() == thread_id)
+            .ok_or_else(|| ForgeError::NotFound {
+                message: "discussion not found".into(),
+            })?;
+        let mutation = if resolved {
+            "mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{id}}}"
+        } else {
+            "mutation($id:ID!){unresolveReviewThread(input:{threadId:$id}){thread{id}}}"
+        };
+        self.graphql(mutation, json!({ "id": thread.id }))
+            .await
+            .map(drop)
     }
 
     async fn submit_review(
@@ -691,10 +816,10 @@ impl Forge for GitHub {
         Ok(raw.into())
     }
 
-    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Vec<Comment>> {
+    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Listing<Comment>> {
         let url = self.repo_url(repo, &["issues", &number.to_string(), "comments"])?;
-        let raw: Vec<RawComment> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(RawComment::into_comment).collect())
+        let raw: Listing<RawComment> = self.http.all(url).await?;
+        Ok(raw.map(RawComment::into_comment))
     }
 
     async fn comment_issue(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()> {
@@ -708,9 +833,9 @@ impl Forge for GitHub {
         self.state(repo, "issues", number, state).await
     }
 
-    async fn list_labels(&self, repo: &RepoRef) -> Result<Vec<Label>> {
-        let raw: Vec<RawLabel> = self.http.all(self.repo_url(repo, &["labels"])?).await?;
-        Ok(labels(raw))
+    async fn list_labels(&self, repo: &RepoRef) -> Result<Listing<Label>> {
+        let raw: Listing<RawLabel> = self.http.all(self.repo_url(repo, &["labels"])?).await?;
+        Ok(raw.turn(labels))
     }
 
     async fn set_labels(
@@ -726,9 +851,9 @@ impl Forge for GitHub {
             .await
     }
 
-    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Vec<User>> {
-        let raw: Vec<RawUser> = self.http.all(self.repo_url(repo, &["assignees"])?).await?;
-        Ok(users(raw))
+    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Listing<User>> {
+        let raw: Listing<RawUser> = self.http.all(self.repo_url(repo, &["assignees"])?).await?;
+        Ok(raw.turn(users))
     }
 
     async fn set_assignees(
@@ -755,7 +880,7 @@ impl Forge for GitHub {
             .all_wrapped(url, |page: CheckRuns| page.check_runs)
             .await
         {
-            Ok(runs) => checks.extend(runs.into_iter().map(|run| Check {
+            Ok(runs) => checks.extend(runs.items.into_iter().map(|run| Check {
                 state: ci_state(&run.status, run.conclusion.as_deref()),
                 name: run.name,
                 description: run.output.and_then(|o| non_empty(o.title)),
@@ -804,22 +929,19 @@ impl Forge for GitHub {
         Ok(Page { items, next })
     }
 
-    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Vec<CiJob>> {
+    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Listing<CiJob>> {
         let url = self.repo_url(repo, &["actions", "runs", &run_id.to_string(), "jobs"])?;
         let jobs = self.http.all_wrapped(url, |page: Jobs| page.jobs).await?;
-        Ok(jobs
-            .into_iter()
-            .map(|j| CiJob {
-                id: j.id,
-                run_id: j.run_id,
-                state: ci_state(&j.status, j.conclusion.as_deref()),
-                name: j.name,
-                stage: None,
-                log_url: j.html_url,
-                started_at: j.started_at,
-                finished_at: j.completed_at,
-            })
-            .collect())
+        Ok(jobs.map(|j| CiJob {
+            id: j.id,
+            run_id: j.run_id,
+            state: ci_state(&j.status, j.conclusion.as_deref()),
+            name: j.name,
+            stage: None,
+            log_url: j.html_url,
+            started_at: j.started_at,
+            finished_at: j.completed_at,
+        }))
     }
 
     async fn rerun_ci(&self, repo: &RepoRef, target: RerunTarget) -> Result<()> {

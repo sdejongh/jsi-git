@@ -20,6 +20,8 @@ pub trait Forge: Send + Sync + std::fmt::Debug {
     async fn current_user(&self) -> Result<CurrentUser>;
 
     async fn list_repositories(&self, query: &RepoQuery) -> Result<Page<Repository>>;
+    /// Where the user can create repositories, besides their own space.
+    async fn list_owners(&self) -> Result<Listing<Owner>>;
     async fn get_repository(&self, repo: &RepoRef) -> Result<Repository>;
     async fn create_repository(&self, new: &NewRepository) -> Result<Repository>;
     /// Forking is asynchronous on the server: the clone may not be ready yet.
@@ -36,11 +38,16 @@ pub trait Forge: Send + Sync + std::fmt::Debug {
         repo: &RepoRef,
         new: &NewPullRequest,
     ) -> Result<CreatedPullRequest>;
-    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Vec<Commit>>;
-    async fn pull_request_files(&self, repo: &RepoRef, number: u64) -> Result<Vec<ChangedFile>>;
+    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Listing<Commit>>;
+    async fn pull_request_files(&self, repo: &RepoRef, number: u64)
+    -> Result<Listing<ChangedFile>>;
     /// General comments and diff discussions, oldest first.
-    async fn pull_request_threads(&self, repo: &RepoRef, number: u64) -> Result<Vec<ReviewThread>>;
-    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Vec<Review>>;
+    async fn pull_request_threads(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Listing<ReviewThread>>;
+    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Listing<Review>>;
     async fn comment_pull_request(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()>;
     /// Starts a discussion on a line of the diff.
     async fn comment_on_diff(
@@ -94,11 +101,11 @@ pub trait Forge: Send + Sync + std::fmt::Debug {
     async fn list_issues(&self, repo: &RepoRef, filter: &IssueFilter) -> Result<Page<Issue>>;
     async fn get_issue(&self, repo: &RepoRef, number: u64) -> Result<Issue>;
     async fn create_issue(&self, repo: &RepoRef, new: &NewIssue) -> Result<Issue>;
-    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Vec<Comment>>;
+    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Listing<Comment>>;
     async fn comment_issue(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()>;
     async fn set_issue_state(&self, repo: &RepoRef, number: u64, state: IssueState) -> Result<()>;
 
-    async fn list_labels(&self, repo: &RepoRef) -> Result<Vec<Label>>;
+    async fn list_labels(&self, repo: &RepoRef) -> Result<Listing<Label>>;
     /// Replaces the labels of an issue or pull request.
     async fn set_labels(
         &self,
@@ -107,7 +114,7 @@ pub trait Forge: Send + Sync + std::fmt::Debug {
         number: u64,
         labels: &[String],
     ) -> Result<()>;
-    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Vec<User>>;
+    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Listing<User>>;
     /// Replaces the assignees of an issue or pull request.
     async fn set_assignees(
         &self,
@@ -119,7 +126,7 @@ pub trait Forge: Send + Sync + std::fmt::Debug {
 
     async fn commit_status(&self, repo: &RepoRef, sha: &str) -> Result<CommitStatus>;
     async fn list_ci_runs(&self, repo: &RepoRef, filter: &RunFilter) -> Result<Page<CiRun>>;
-    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Vec<CiJob>>;
+    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Listing<CiJob>>;
     async fn rerun_ci(&self, repo: &RepoRef, target: RerunTarget) -> Result<()>;
 
     async fn list_releases(&self, repo: &RepoRef, cursor: Option<&str>) -> Result<Page<Release>>;

@@ -195,13 +195,11 @@ async fn builds_threads_from_reviews_and_replies_in_place() {
     )
     .await;
     let forge = client(&server, PlatformKind::Forgejo);
-    let threads = forge.pull_request_threads(&repo(), 2).await.unwrap();
+    let threads = forge.pull_request_threads(&repo(), 2).await.unwrap().items;
     assert_eq!(threads.len(), 1);
     assert_eq!(threads[0].comments.len(), 2);
-    assert_eq!(
-        forge.pull_request_reviews(&repo(), 2).await.unwrap().len(),
-        1
-    );
+    let reviews = forge.pull_request_reviews(&repo(), 2).await.unwrap();
+    assert_eq!(reviews.items.len(), 1);
     forge.reply_to_thread(&repo(), 2, "20", "ok").await.unwrap();
     let body = &bodies(&server, "POST", "/repos/octo/demo/pulls/2/reviews").await[0];
     assert_eq!(body["comments"][0]["new_position"], 3);
@@ -233,7 +231,7 @@ async fn reads_both_shapes_of_runs_and_jobs() {
         .unwrap();
     assert_eq!(runs.items[0].sha, "abc");
     assert_eq!(runs.items[0].state, CiState::Pending);
-    let jobs = forge.list_ci_jobs(&repo(), 3).await.unwrap();
+    let jobs = forge.list_ci_jobs(&repo(), 3).await.unwrap().items;
     assert_eq!((jobs[0].run_id, jobs[0].state), (3, CiState::Success));
     let error = forge
         .rerun_ci(&repo(), RerunTarget::FailedJobs { run_id: 3 })
@@ -255,6 +253,7 @@ async fn reads_both_shapes_of_runs_and_jobs() {
     let jobs = client(&server, PlatformKind::Gitea)
         .list_ci_jobs(&repo(), 3)
         .await
-        .unwrap();
+        .unwrap()
+        .items;
     assert_eq!(jobs[0].state, CiState::Skipped);
 }

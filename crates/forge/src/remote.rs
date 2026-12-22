@@ -59,6 +59,10 @@ impl RemoteRepository {
         }
         let prefix = base.path().trim_matches('/');
         let over_http = matches!(self.transport, Transport::Http | Transport::Https);
+        // Two servers can share a machine.
+        if over_http && self.port != base.port() {
+            return None;
+        }
         if prefix.is_empty() || !over_http {
             return Some(self.repo_ref());
         }
@@ -273,6 +277,7 @@ mod tests {
             Some(RepoRef::new("group", "r"))
         );
         assert_eq!(remote.relative_to("https://other.example"), None);
+        assert_eq!(remote.relative_to("https://h.example:8443/gitlab"), None);
     }
 
     #[test]

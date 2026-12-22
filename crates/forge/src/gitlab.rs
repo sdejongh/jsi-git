@@ -54,6 +54,12 @@ struct Namespace {
 }
 
 #[derive(Deserialize)]
+struct Group {
+    full_path: String,
+    full_name: String,
+}
+
+#[derive(Deserialize)]
 struct ParentProject {
     path_with_namespace: String,
 }
@@ -203,7 +209,9 @@ impl From<MergeRequest> for PullRequest {
             source_branch: Some(m.source_branch),
             target_branch: Some(m.target_branch),
             head_sha: m.sha,
+            base_sha: m.diff_refs.map(|refs| refs.base_sha),
             from_fork: m.source_project_id != m.target_project_id,
+            source_repo: None,
             labels: labels(m.labels),
             assignees: users(m.assignees),
             reviewers: users(m.reviewers),
@@ -655,6 +663,18 @@ impl Forge for GitLab {
             .await
     }
 
+    async fn list_owners(&self) -> Result<Listing<Owner>> {
+        // 40 is Maintainer: below, most groups do not let a user create projects.
+        let url = self
+            .http
+            .url_with(&["groups"], &[("min_access_level", "40")]);
+        let raw: Listing<Group> = self.http.all(url).await?;
+        Ok(raw.map(|g| Owner {
+            login: g.full_path,
+            name: non_empty(Some(g.full_name)),
+        }))
+    }
+
     async fn get_repository(&self, repo: &RepoRef) -> Result<Repository> {
         let project: Project = self.http.get(self.project_url(repo, &[])?).await?;
         Ok(project.into())
@@ -775,70 +795,74 @@ impl Forge for GitLab {
         })
     }
 
-    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Vec<Commit>> {
+    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Listing<Commit>> {
         let url = self.mr_url(repo, number, &["commits"])?;
-        let raw: Vec<RawCommit> = self.http.all(url).await?;
-        Ok(raw
-            .into_iter()
-            .map(|c| Commit {
-                sha: c.id,
-                message: c.message,
-                author_name: c.author_name.unwrap_or_default(),
-                author_email: non_empty(c.author_email),
-                date: c.authored_date,
-            })
-            .collect())
+        let raw: Listing<RawCommit> = self.http.all(url).await?;
+        Ok(raw.map(|c| Commit {
+            sha: c.id,
+            message: c.message,
+            author_name: c.author_name.unwrap_or_default(),
+            author_email: non_empty(c.author_email),
+            date: c.authored_date,
+        }))
     }
 
-    async fn pull_request_files(&self, repo: &RepoRef, number: u64) -> Result<Vec<ChangedFile>> {
+    async fn pull_request_files(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Listing<ChangedFile>> {
         let url = self.mr_url(repo, number, &["diffs"])?;
-        let raw: Vec<Diff> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(Into::into).collect())
+        let raw: Listing<Diff> = self.http.all(url).await?;
+        Ok(raw.map(Into::into))
     }
 
-    async fn pull_request_threads(&self, repo: &RepoRef, number: u64) -> Result<Vec<ReviewThread>> {
+    async fn pull_request_threads(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Listing<ReviewThread>> {
         let url = self.mr_url(repo, number, &["discussions"])?;
-        let raw: Vec<Discussion> = self.http.all(url).await?;
-        Ok(raw
-            .into_iter()
-            .filter_map(|mut discussion| {
-                discussion.notes.retain(|n| !n.system);
-                let first = discussion.notes.first()?;
-                let resolved = first
-                    .resolvable
-                    .then(|| discussion.notes.iter().all(|n| !n.resolvable || n.resolved));
-                let position = first.position.as_ref();
-                Some(ReviewThread {
-                    resolved,
-                    path: position.and_then(|p| p.new_path.clone().or(p.old_path.clone())),
-                    old_line: position.and_then(|p| p.old_line),
-                    new_line: position.and_then(|p| p.new_line),
-                    id: discussion.id,
-                    comments: discussion.notes.into_iter().map(Into::into).collect(),
+        let raw: Listing<Discussion> = self.http.all(url).await?;
+        Ok(raw.turn(|raw| {
+            raw.into_iter()
+                .filter_map(|mut discussion| {
+                    discussion.notes.retain(|n| !n.system);
+                    let first = discussion.notes.first()?;
+                    let resolved = first
+                        .resolvable
+                        .then(|| discussion.notes.iter().all(|n| !n.resolvable || n.resolved));
+                    let position = first.position.as_ref();
+                    Some(ReviewThread {
+                        resolved,
+                        path: position.and_then(|p| p.new_path.clone().or(p.old_path.clone())),
+                        old_line: position.and_then(|p| p.old_line),
+                        new_line: position.and_then(|p| p.new_line),
+                        id: discussion.id,
+                        comments: discussion.notes.into_iter().map(Into::into).collect(),
+                    })
                 })
-            })
-            .collect())
+                .collect()
+        }))
     }
 
-    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Vec<Review>> {
+    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Listing<Review>> {
         let url = self.mr_url(repo, number, &["reviewers"])?;
-        let reviewers: Vec<Reviewer> = self.http.all(url).await?;
-        let mut reviews: Vec<Review> = reviewers
-            .into_iter()
-            .map(|r| Review {
-                id: r.user.id.to_string(),
-                state: match r.state.as_str() {
-                    "approved" => ReviewState::Approved,
-                    "requested_changes" => ReviewState::ChangesRequested,
-                    "reviewed" => ReviewState::Commented,
-                    "unapproved" => ReviewState::Dismissed,
-                    _ => ReviewState::Pending,
-                },
-                author: Some(r.user.into()),
-                body: String::new(),
-                submitted_at: r.created_at,
-            })
-            .collect();
+        let reviewers: Listing<Reviewer> = self.http.all(url).await?;
+        let mut listing = reviewers.map(|r| Review {
+            id: r.user.id.to_string(),
+            state: match r.state.as_str() {
+                "approved" => ReviewState::Approved,
+                "requested_changes" => ReviewState::ChangesRequested,
+                "reviewed" => ReviewState::Commented,
+                "unapproved" => ReviewState::Dismissed,
+                _ => ReviewState::Pending,
+            },
+            author: Some(r.user.into()),
+            body: String::new(),
+            submitted_at: r.created_at,
+        });
+        let reviews = &mut listing.items;
         // Anyone may approve, including users who were not asked to review.
         let url = self.mr_url(repo, number, &["approvals"])?;
         match self.http.get::<Approvals>(url).await {
@@ -860,7 +884,7 @@ impl Forge for GitLab {
             Err(ForgeError::NotFound { .. } | ForgeError::Forbidden { .. }) => {}
             Err(error) => return Err(error),
         }
-        Ok(reviews)
+        Ok(listing)
     }
 
     async fn comment_pull_request(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()> {
@@ -1075,17 +1099,19 @@ impl Forge for GitLab {
         Ok(raw.into())
     }
 
-    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Vec<Comment>> {
+    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Listing<Comment>> {
         let mut url = self.project_url(repo, &["issues", &number.to_string(), "notes"])?;
         url.query_pairs_mut()
             .append_pair("sort", "asc")
             .append_pair("order_by", "created_at");
-        let notes: Vec<Note> = self.http.all(url).await?;
-        Ok(notes
-            .into_iter()
-            .filter(|n| !n.system)
-            .map(Into::into)
-            .collect())
+        let notes: Listing<Note> = self.http.all(url).await?;
+        Ok(notes.turn(|notes| {
+            notes
+                .into_iter()
+                .filter(|n| !n.system)
+                .map(Into::into)
+                .collect()
+        }))
     }
 
     async fn comment_issue(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()> {
@@ -1100,9 +1126,9 @@ impl Forge for GitLab {
             .await
     }
 
-    async fn list_labels(&self, repo: &RepoRef) -> Result<Vec<Label>> {
+    async fn list_labels(&self, repo: &RepoRef) -> Result<Listing<Label>> {
         let url = self.project_url(repo, &["labels"])?;
-        Ok(labels(self.http.all(url).await?))
+        Ok(self.http.all(url).await?.turn(labels))
     }
 
     async fn set_labels(
@@ -1117,9 +1143,9 @@ impl Forge for GitLab {
         self.http.execute(Method::PUT, url, Some(&body)).await
     }
 
-    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Vec<User>> {
-        let raw: Vec<RawUser> = self.http.all(self.project_url(repo, &["users"])?).await?;
-        Ok(users(raw))
+    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Listing<User>> {
+        let raw: Listing<RawUser> = self.http.all(self.project_url(repo, &["users"])?).await?;
+        Ok(raw.turn(users))
     }
 
     async fn set_assignees(
@@ -1143,8 +1169,9 @@ impl Forge for GitLab {
     async fn commit_status(&self, repo: &RepoRef, sha: &str) -> Result<CommitStatus> {
         check_segment(sha)?;
         let url = self.project_url(repo, &["repository", "commits", sha, "statuses"])?;
-        let statuses: Vec<Status> = self.http.all(url).await?;
+        let statuses: Listing<Status> = self.http.all(url).await?;
         let checks: Vec<Check> = statuses
+            .items
             .into_iter()
             .map(|s| Check {
                 state: ci_state(&s.status, s.allow_failure),
@@ -1187,22 +1214,19 @@ impl Forge for GitLab {
             .await
     }
 
-    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Vec<CiJob>> {
+    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Listing<CiJob>> {
         let url = self.project_url(repo, &["pipelines", &run_id.to_string(), "jobs"])?;
-        let jobs: Vec<Job> = self.http.all(url).await?;
-        Ok(jobs
-            .into_iter()
-            .map(|j| CiJob {
-                id: j.id,
-                run_id,
-                state: ci_state(&j.status, j.allow_failure),
-                name: j.name,
-                stage: j.stage,
-                log_url: j.web_url,
-                started_at: j.started_at,
-                finished_at: j.finished_at,
-            })
-            .collect())
+        let jobs: Listing<Job> = self.http.all(url).await?;
+        Ok(jobs.map(|j| CiJob {
+            id: j.id,
+            run_id,
+            state: ci_state(&j.status, j.allow_failure),
+            name: j.name,
+            stage: j.stage,
+            log_url: j.web_url,
+            started_at: j.started_at,
+            finished_at: j.finished_at,
+        }))
     }
 
     async fn rerun_ci(&self, repo: &RepoRef, target: RerunTarget) -> Result<()> {

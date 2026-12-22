@@ -16,7 +16,7 @@ use url::Url;
 
 use crate::auth::Credential;
 use crate::error::{ForgeError, Result};
-use crate::model::Page;
+use crate::model::{Listing, Page};
 
 const USER_AGENT: &str = "jsi-git";
 const MAX_REDIRECTS: usize = 5;
@@ -138,6 +138,20 @@ impl Http {
         url
     }
 
+    /// The GraphQL API of GitHub is next to the REST one: `api.github.com/graphql`, or
+    /// `/api/graphql` beside `/api/v3` on an Enterprise Server.
+    pub fn graphql_url(&self) -> Url {
+        let mut url = self.base.clone();
+        if let Ok(mut path) = url.path_segments_mut() {
+            path.pop_if_empty();
+            if self.base.path().trim_end_matches('/').ends_with("/v3") {
+                path.pop();
+            }
+            path.push("graphql");
+        }
+        url
+    }
+
     pub fn url_with(&self, segments: &[&str], query: &[(&str, &str)]) -> Url {
         let mut url = self.url(segments);
         if !query.is_empty() {
@@ -161,7 +175,7 @@ impl Http {
     }
 
     /// Removes the token from text coming from the server.
-    fn scrub(&self, text: &str) -> String {
+    pub fn scrub(&self, text: &str) -> String {
         let credential = self.credential();
         let token = credential.secret().expose();
         let text = if token.is_empty() {
@@ -363,7 +377,7 @@ impl Http {
         &self,
         url: Url,
         extract: impl Fn(W) -> Vec<T>,
-    ) -> Result<Vec<T>> {
+    ) -> Result<Listing<T>> {
         let mut items = Vec::new();
         let mut cursor: Option<String> = None;
         for _ in 0..MAX_PAGES {
@@ -373,13 +387,19 @@ impl Http {
             items.extend(extract(page));
             match next {
                 Some(next) => cursor = Some(next),
-                None => break,
+                None => {
+                    cursor = None;
+                    break;
+                }
             }
         }
-        Ok(items)
+        Ok(Listing {
+            items,
+            truncated: cursor.is_some(),
+        })
     }
 
-    pub async fn all<T: DeserializeOwned>(&self, url: Url) -> Result<Vec<T>> {
+    pub async fn all<T: DeserializeOwned>(&self, url: Url) -> Result<Listing<T>> {
         self.all_wrapped(url, |page: Option<Vec<T>>| page.unwrap_or_default())
             .await
     }
