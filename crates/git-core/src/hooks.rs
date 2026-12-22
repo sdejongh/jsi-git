@@ -13,6 +13,7 @@
 
 use std::{
     fs,
+    ops::ControlFlow,
     path::{Path, PathBuf},
 };
 
@@ -23,10 +24,13 @@ use crate::{
     error::{GitError, GitErrorKind, Result},
     path::os_string_from_bytes,
     repo,
-    runner::Git,
+    runner::{Git, StreamEvent},
     system, text,
     validate::{checked_string, no_nul},
 };
+
+/// What [`HookRun::output`] keeps at most.
+const MAX_HOOK_OUTPUT: usize = 1024 * 1024;
 
 checked_string!(
     /// Name of a hook, such as `pre-commit`.
@@ -366,6 +370,16 @@ pub struct HookRun {
 /// Runs a hook with `git hook run`. A hook that fails is a result, not an error. **Runs a
 /// program.** Cancellable.
 pub async fn run(git: &Git, name: &HookName, options: &RunHookOptions) -> Result<HookRun> {
+    run_streaming(git, name, options, |_| {}).await
+}
+
+/// Like [`run`], and also gives the output line by line to `on_line` while the hook runs.
+pub async fn run_streaming(
+    git: &Git,
+    name: &HookName,
+    options: &RunHookOptions,
+    mut on_line: impl FnMut(&str) + Send,
+) -> Result<HookRun> {
     let mut cmd = git.write("hook").arg("run");
     if let Some(file) = &options.stdin_file {
         system::absolute(file.as_ref())?;
@@ -378,11 +392,29 @@ pub async fn run(git: &Git, name: &HookName, options: &RunHookOptions) -> Result
             cmd = cmd.arg(no_nul("an argument", arg)?);
         }
     }
-    let output = cmd.output().await?;
-    let mut printed = text::lossy(&output.stdout);
-    printed.push_str(&output.stderr);
+    let mut printed = String::new();
+    let result = cmd
+        .stream(b'\n', |event| {
+            let line = match event {
+                StreamEvent::Stdout(line) | StreamEvent::Stderr(line) => text::lossy(line),
+            };
+            if printed.len() < MAX_HOOK_OUTPUT {
+                printed.push_str(&line);
+                printed.push('\n');
+            }
+            on_line(&line);
+            ControlFlow::Continue(())
+        })
+        .await;
+    let exit_code = match result {
+        Ok(output) => output.exit_code,
+        Err(error) if !error.is(GitErrorKind::Cancelled) && error.exit_code.is_some() => {
+            error.exit_code
+        }
+        Err(error) => return Err(error),
+    };
     Ok(HookRun {
-        exit_code: output.exit_code,
+        exit_code,
         output: printed,
     })
 }

@@ -61,7 +61,7 @@ pub async fn list(git: &Git) -> Result<Vec<Worktree>> {
                 prunable_reason: None,
             });
         } else if line.is_empty() {
-            worktrees.extend(entry.take());
+            worktrees.extend(entry.take().filter(|worktree| !is_temporary(worktree)));
         } else if let Some(entry) = &mut entry {
             match key {
                 // A new branch without commits has a null id.
@@ -88,6 +88,13 @@ pub async fn list(git: &Git) -> Result<Vec<Worktree>> {
     }
     worktrees.extend(entry);
     Ok(worktrees)
+}
+
+/// Whether this is the worktree that a rebase plan is making, or left behind.
+fn is_temporary(worktree: &Worktree) -> bool {
+    let name = worktree.path.as_path().file_name().unwrap_or_default();
+    name.to_string_lossy()
+        .starts_with(crate::rebase::PLAN_WORKTREE_PREFIX)
 }
 
 /// What a new worktree checks out.
