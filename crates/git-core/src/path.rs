@@ -107,6 +107,26 @@ pub fn os_string_from_bytes(bytes: Vec<u8>) -> Result<OsString> {
     }
 }
 
+/// Splits a list of any length for the commands that only take paths as arguments (see
+/// [`Cmd::paths`](crate::runner::Cmd::paths)), whose number is limited by the system.
+pub fn argument_batches(paths: &[RepoPath]) -> impl Iterator<Item = &[RepoPath]> {
+    const MAX_BYTES: usize = 16 * 1024;
+    let mut rest = paths;
+    std::iter::from_fn(move || {
+        let mut size = 0;
+        let fitting = rest
+            .iter()
+            .take_while(|path| {
+                size += path.0.len() + 3;
+                size <= MAX_BYTES
+            })
+            .count();
+        let (batch, after) = rest.split_at(fitting.max(1).min(rest.len()));
+        rest = after;
+        (!batch.is_empty()).then_some(batch)
+    })
+}
+
 impl fmt::Debug for RepoPath {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "RepoPath({:?})", text::escape(&self.0))
@@ -177,6 +197,19 @@ mod tests {
         for path in ["C:/x", "a\\..\\..\\x"] {
             assert!(RepoPath::try_from(path).is_err(), "{path:?}");
         }
+    }
+
+    #[test]
+    fn batches_cover_everything_in_order() {
+        let long = "x".repeat(20_000);
+        let mut paths: Vec<RepoPath> = (0..5_000)
+            .map(|n| RepoPath::from_git(n.to_string()))
+            .collect();
+        paths.insert(3, RepoPath::from_git(long));
+        let batches: Vec<_> = argument_batches(&paths).collect();
+        assert!(batches.len() > 2);
+        assert_eq!(batches.concat(), paths);
+        assert_eq!(argument_batches(&[]).count(), 0);
     }
 
     #[test]
