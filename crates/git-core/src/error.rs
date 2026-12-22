@@ -287,6 +287,8 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         ),
         // Working tree
         (&["would be overwritten by"], DirtyWorktree),
+        (&["would be removed by"], DirtyWorktree),
+        (&["would lose untracked files"], DirtyWorktree),
         (&["not uptodate. Cannot merge"], DirtyWorktree),
         (&["You have unstaged changes"], DirtyWorktree),
         (&["You have uncommitted changes"], DirtyWorktree),

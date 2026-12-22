@@ -2008,3 +2008,22 @@ async fn messages_in_a_legacy_encoding_are_not_cut_at_a_nul() {
     let error = plan_error(&repo, &reword("main", "new"), &RewriteOptions::default()).await;
     assert_eq!(error, GitErrorKind::Unsupported);
 }
+
+#[tokio::test]
+async fn files_no_longer_tracked_are_in_the_way() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    repo.commit_file("b", "1", "two");
+    // Its content is only in the worktree from now on.
+    repo.run(&["rm", "--quiet", "--cached", "b"]);
+    repo.write("b", "local");
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["b"]),
+    };
+    let reason = refused(&repo, &rewrite, &RewriteOptions::default()).await;
+    assert!(
+        matches!(reason, RewriteRefusal::DirtyWorktree { .. }),
+        "{reason:?}"
+    );
+}
