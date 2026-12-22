@@ -232,7 +232,7 @@
     "autostashConflicts": "Les commits ont été récupérés, mais vos propres modifications ne s’accordent pas avec eux.",
     "diverged": {
       "title": "Comment réunir les deux versions de {{name}} ?",
-      "help": "Vous avez {{ahead}} commit(s) à pousser, et le dépôt distant en a {{behind}} que vous n’avez pas. Git doit savoir comment les réunir.",
+      "help": "Commits à pousser : {{ahead}}. Commits du dépôt distant que vous n’avez pas : {{behind}}. Git doit savoir comment les réunir.",
       "merge": "Fusionner",
       "mergeHelp": "Garde les deux historiques tels quels et les relie par un nouveau commit.",
       "rebase": "Faire un rebase",

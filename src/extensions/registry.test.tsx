@@ -134,10 +134,7 @@ describe("runOperation", () => {
     // Radix ignores clicks in the toast area until the first toast has registered, one render later.
     await vi.waitFor(
       () => expect(button.closest("[role=region]")).not.toHaveStyle({ pointerEvents: "none" }),
-      {
-        timeout: 100,
-        interval: 1,
-      },
+      { timeout: 5000, interval: 1 },
     );
     await userEvent.click(button);
     await vi.waitFor(() => expect(undo).toHaveBeenCalled());

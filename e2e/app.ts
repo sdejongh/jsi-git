@@ -192,6 +192,13 @@ export class App {
     return element;
   }
 
+  /** Clicks a button of the bar at the top, when the page has one of the same name. */
+  async clickAbove(name: string): Promise<void> {
+    const button = this.browser.$(`//header//button[normalize-space(.)=${literal(name)}]`);
+    await button.waitForClickable({ timeout: 15_000, timeoutMsg: `No button "${name}" at the top` });
+    await button.click();
+  }
+
   async click(role: Role, name: string, options?: { part?: boolean }): Promise<void> {
     const element = await this.find(role, name, options);
     await element.waitForClickable({ timeout: 15_000 });
@@ -235,7 +242,16 @@ export class App {
 }
 
 type Role =
-  "button" | "tab" | "radio" | "option" | "treeitem" | "heading" | "dialog" | "menuitem" | "combobox";
+  | "button"
+  | "tab"
+  | "radio"
+  | "checkbox"
+  | "option"
+  | "treeitem"
+  | "heading"
+  | "dialog"
+  | "menuitem"
+  | "combobox";
 const tags: Partial<Record<Role, string>> = {
   button: "self::button and not(@role) or ",
   heading: "self::h1 or self::h2 or self::h3 or ",
