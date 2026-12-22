@@ -212,7 +212,7 @@ pub(super) async fn run(
         let commit = commit.ok_or_else(|| {
             GitError::new(
                 GitErrorKind::Unsupported,
-                format!("the encoding of commit {oid} is unknown"),
+                format!("commit {oid} cannot be converted from its encoding to UTF-8"),
             )
         })?;
         commits.insert(oid, commit);
@@ -934,7 +934,8 @@ impl Selected {
     }
 }
 
-/// Converts commits written in another encoding. `None` for those that cannot be converted.
+/// Converts commits written in another encoding. `None` for those that cannot be converted, such as
+/// those whose message contains NUL: git stops there.
 pub(super) async fn to_utf8(
     objects: &Objects,
     oids: &[Oid],
@@ -973,10 +974,14 @@ pub(super) async fn to_utf8(
         }
         commit.body = commit.body.is_some().then(|| record[5].to_vec());
         commit.remove("encoding");
+        let is_complete = !commits[&oid]
+            .body
+            .as_ref()
+            .is_some_and(|body| body.contains(&0));
         let is_utf8 = record[1..]
             .iter()
             .all(|field| std::str::from_utf8(field).is_ok());
-        converted.push((oid, is_utf8.then_some(commit)));
+        converted.push((oid, (is_complete && is_utf8).then_some(commit)));
     }
     if converted.len() != oids.len() {
         return Err(GitError::parse("the commits", "some are missing"));

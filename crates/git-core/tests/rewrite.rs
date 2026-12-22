@@ -1981,3 +1981,30 @@ async fn extracting_a_directory_that_is_removed_leaves_nothing() {
         );
     }
 }
+
+#[tokio::test]
+async fn messages_in_a_legacy_encoding_are_not_cut_at_a_nul() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "root");
+    let rest = b"encoding ISO-8859-1\n\ncaf\xe9 \0 hunter2\n";
+    let tip = raw_commit(&repo, &tree(&repo, "main"), &[&repo.rev("main")], 1, rest);
+    repo.run(&["reset", "--quiet", "--hard", &tip]);
+    let mut filter = replace("hunter2");
+    filter.identities = vec![IdentityChange {
+        email: Some("a@b".to_owned()),
+        new_name: Some("B".to_owned()),
+        ..IdentityChange::default()
+    }];
+    let rewrite = Rewrite::FilterHistory { filter };
+    // Not with the usual helper: `git fsck` complains about the NUL.
+    let plan = planned(&repo, &rewrite, &RewriteOptions::default()).await;
+    let git = repo.git().await;
+    let result = execute(&git, &rewrite, &RewriteOptions::default(), &plan).await;
+    assert!(matches!(result, Ok(RewriteResult::Done { .. })));
+    let commit = raw(&repo, "main");
+    assert!(commit.contains("\0 ***REMOVED***\n"), "{commit:?}");
+    assert!(commit.contains("author B <a@b>"), "{commit:?}");
+    let error = plan_error(&repo, &reword("main", "new"), &RewriteOptions::default()).await;
+    assert_eq!(error, GitErrorKind::Unsupported);
+}
