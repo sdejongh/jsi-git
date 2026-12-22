@@ -10,7 +10,7 @@ import { type ListHandle, VirtualList } from "@/components/VirtualList";
 import { useDragSource, useDropTarget } from "@/extensions/dnd";
 import { Decorations, targetMenuEntries } from "@/extensions/targets";
 import type { CommitTarget } from "@/extensions/types";
-import type { Branch, RepoId } from "@/ipc/types";
+import type { Branch, RepoId, Tag } from "@/ipc/types";
 import { type Mode, useDensity, useSettings } from "@/stores/settings";
 import { ColumnHeader } from "./ColumnHeader";
 import { fitColumns, type Layout, useColumns } from "./columns";
@@ -26,8 +26,10 @@ export interface CommitGraphProps {
   rows: readonly LogRow[];
   /** Listed above the commit they were made on. */
   stashes?: readonly StashEntry[];
-  /** Lets the badges of these branches be dragged and dropped on. */
+  /** Gives their menu to the badges of these branches, and lets them be dragged and dropped on. */
   branches?: readonly Branch[];
+  /** Gives their menu to the badges of these tags. */
+  tags?: readonly Tag[];
   /** Names the list for screen readers. */
   label: string;
   selectedKeys: readonly string[];
@@ -59,6 +61,7 @@ export function CommitGraph({
   rows,
   stashes,
   branches,
+  tags,
   label,
   selectedKeys,
   onSelectionChange,
@@ -77,6 +80,7 @@ export function CommitGraph({
 
   const items = useMemo(() => graphItems(rows, stashes), [rows, stashes]);
   const positions = useMemo(() => new Map(items.map((item, i) => [item.oid, i])), [items]);
+  const tagMap = useMemo(() => new Map(tags?.map((tag) => [tag.fullName, tag])), [tags]);
   const branchMap = useMemo(() => new Map(branches?.map((branch) => [branch.fullName, branch])), [branches]);
   const lanes = useMemo(() => laneCount(items), [items]);
 
@@ -157,6 +161,7 @@ export function CommitGraph({
             laneWidth={laneWidth}
             maxLanes={maxLanes}
             branches={branchMap}
+            tags={tagMap}
             mode={mode}
           />
         )}
@@ -174,6 +179,7 @@ interface RowProps {
   laneWidth: number;
   maxLanes: number;
   branches: ReadonlyMap<string, Branch>;
+  tags: ReadonlyMap<string, Tag>;
   mode: Mode;
 }
 
@@ -248,6 +254,7 @@ function CommitMessage({
   item,
   layout,
   branches,
+  tags,
   merge,
 }: Omit<RowProps, "item"> & { item: GraphItem & { kind: "commit" }; merge: boolean }) {
   const { commit } = item.row;
@@ -262,6 +269,7 @@ function CommitMessage({
             color={item.graph?.color}
             repoId={repoId}
             branches={branches}
+            tags={tags}
             className={narrow ? "max-w-32" : undefined}
           />
         </span>

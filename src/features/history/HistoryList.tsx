@@ -14,7 +14,7 @@ import {
 } from "@/components";
 import { CommitGraph } from "@/components/graph";
 import type { ViewProps } from "@/extensions";
-import { useBranches } from "@/ipc/branch";
+import { useBranches, useTags } from "@/ipc/branch";
 import { useLog, useLogStashes } from "@/ipc/history";
 import { useViewSelection } from "@/stores/workspace";
 import { FilterButton, FilterChips, SearchRow } from "./FilterBar";
@@ -52,6 +52,7 @@ export default function HistoryList({ repoId, viewId, params }: ViewProps) {
   // A stash is shown in the whole history, not in a narrowed one.
   const stashes = useLogStashes(repoId, !filtered);
   const branches = useBranches(repoId).data;
+  const tags = useTags(repoId).data;
   const [selected, setSelected] = useViewSelection(repoId, viewId);
 
   const hasMore = hasNextPage && !isPlaceholderData;
@@ -163,6 +164,7 @@ export default function HistoryList({ repoId, viewId, params }: ViewProps) {
           rows={rows}
           stashes={filtered ? undefined : stashes.data}
           branches={branches}
+          tags={tags}
           label={t("title")}
           selectedKeys={selected}
           onSelectionChange={setSelected}
