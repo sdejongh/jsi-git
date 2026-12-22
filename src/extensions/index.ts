@@ -14,4 +14,4 @@ export { useDragSource, useDropTarget } from "./dnd";
 export { Decorations, Slot, TargetMenu, targetMenuEntries, useDetailTabs } from "./targets";
 export type * from "./types";
 export { defineDropAction, defineFeature } from "./types";
-export { redoOperation, undoLabel, undoOperation } from "./undo";
+export { onReverted, type Reverted, redoOperation, undoLabel, undoOperation } from "./undo";

@@ -133,7 +133,7 @@ Undo reverts only the effects of the operation, by comparing before, after and n
 - React 19, TypeScript strict, Vite, Tailwind 4, Radix primitives, TanStack Query (server state) and Virtual, Zustand (UI state), i18next, cmdk, CodeMirror 6.
 - `src/ipc` is the only place that talks to the backend: `call()` for commands, `subscribe()` for events. Types come from `src/bindings`. Errors are always a `GitError` with a `kind`, whose texts are in `errors.json`.
 - `src/ipc/mock` is a second backend with the same contract, for the browser and the tests. It keeps its state in memory.
-- Settings, repositories, groups and open tabs belong to the backend. `useSettings` and `useRepositories()` hold copies: a change is shown at once, saved, then compared with what was saved. `main.tsx` reads them before the first render, so nothing flashes. A preference that only one view understands goes through `useViewPreference(name, initial)`. Only the sizes of panes and columns stay in `localStorage`.
+- Settings, repositories, groups and open tabs belong to the backend. `useSettings` and `useRepositories()` hold copies: a change is shown at once, saved, then compared with what was saved. `main.tsx` reads them before the first render, so nothing flashes. Preferences that only one view understands go through `createPreferences(name, defaults)`, or `useViewPreference(name, initial)` for a single value. Only the sizes of panes and columns, and the commit messages being written, stay in `localStorage`.
 - `src/app/prompts` answers `prompt:request` and `editor:request`, one question at a time. It reads the open questions at startup, never keeps a secret in a store, and never logs one.
 - Query keys start with `[repoId, scope]`, so watcher events can invalidate them.
 - **Feature discovery**: the shell loads every `src/features/*/feature.tsx` with `import.meta.glob`. The manifest declares navigation views, palette commands, context-menu items, settings panels and shortcuts. Locale files are discovered the same way. Adding a feature does not touch shared frontend files.
@@ -188,6 +188,8 @@ With `list` and `detail`, the shell does the layout: side by side in Guided, one
 - Change with `runOperation({ repoId, title, command, run, success, undoable })`. It tracks progress, reports success with Undo, and explains errors. Return true from `onError` for an error that the view explains itself, as the commit form does when a hook refuses.
 - Open dialogs with `openDialog(<MyDialog />)`, and close them from inside with `useDialogHandle()`.
 - When an operation cannot be undone, `await confirmDestructive(...)` first and name what is lost.
+- For an operation that makes a commit, add `untilPushed: true`: its message stops offering Undo once the branch is pushed, and Undo then asks first. Its restore point also has to be in `makesCommits` of `src/extensions/undo.ts`.
+- `onReverted(listener)` tells what was undone or redone, for a view that has something to give back, as the commit form does.
 
 ### Showing differences
 

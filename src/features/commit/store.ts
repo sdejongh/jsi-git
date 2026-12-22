@@ -50,10 +50,16 @@ export const emptyDraft: Draft = {
   proposed: null,
 };
 
+/** How many commits can give their message back. */
+const MAX_SENT = 30;
+
 interface DraftState {
   drafts: Record<RepoId, Draft>;
+  /** What made the last commits, newest first: undoing one gives it back. */
+  sent: { repoId: RepoId; oid: string; draft: Draft }[];
   update: (repoId: RepoId, values: Partial<Draft>) => void;
-  clear: (repoId: RepoId) => void;
+  /** After a commit: empties the form, or brings back what was being written before a correction. */
+  finish: (repoId: RepoId, oid: string, draft: Draft) => void;
 }
 
 /**
@@ -64,17 +70,20 @@ export const useDrafts = create<DraftState>()(
   persist(
     (set) => ({
       drafts: {},
+      sent: [],
       update: (repoId, values) =>
         set(({ drafts }) => ({
           drafts: { ...drafts, [repoId]: { ...(drafts[repoId] ?? emptyDraft), ...values } },
         })),
-      clear: (repoId) =>
-        set(({ drafts }) => {
-          const { [repoId]: _, ...others } = drafts;
-          return { drafts: others };
+      finish: (repoId, oid, draft) =>
+        set(({ drafts: { [repoId]: _, ...drafts }, sent }) => {
+          const { aim, proposed } = draft;
+          if (aim.type !== "new") drafts[repoId] = { ...emptyDraft, ...aim.kept, proposed };
+          const others = sent.filter((item) => item.oid !== oid);
+          return { drafts, sent: [{ repoId, oid, draft }, ...others].slice(0, MAX_SENT) };
         }),
     }),
-    { name: "commit-drafts", version: 1, partialize: ({ drafts }) => ({ drafts }) },
+    { name: "commit-drafts", version: 1, partialize: ({ drafts, sent }) => ({ drafts, sent }) },
   ),
 );
 
@@ -86,6 +95,25 @@ export const updateDraft = (repoId: RepoId, values: Partial<Draft>) =>
 /** Whether the text comes from the user, and must not be replaced. */
 export const isWritten = (draft: Draft) =>
   !isSameMessage(draft, noMessage) && !(draft.proposed && isSameMessage(draft, draft.proposed));
+
+const isSameDraft = (a: Draft, b: Draft) => isSameMessage(a, b) && a.aim.type === b.aim.type;
+
+/** Gives back what made a commit that was undone, unless the user has started something else. */
+export function giveBack(repoId: RepoId, oid: string): void {
+  const sent = useDrafts.getState().sent.find((item) => item.repoId === repoId && item.oid === oid);
+  const current = getDraft(repoId);
+  if (!sent || current.aim.type !== "new") return;
+  const { aim } = sent.draft;
+  const isKept = aim.type !== "new" && isSameMessage(current, aim.kept);
+  if (!isWritten(current) || isKept) updateDraft(repoId, sent.draft);
+}
+
+/** The commit is there again: takes back what `giveBack` gave, unless it was changed. */
+export function takeBack(repoId: RepoId, oid: string): void {
+  const { sent, finish } = useDrafts.getState();
+  const own = sent.find((item) => item.repoId === repoId && item.oid === oid);
+  if (own && isSameDraft(getDraft(repoId), own.draft)) finish(repoId, oid, own.draft);
+}
 
 /** Back to an ordinary commit, with the message that was being written before. */
 export function leaveAim(repoId: RepoId): void {

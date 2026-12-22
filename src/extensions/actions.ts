@@ -115,6 +115,8 @@ export interface RunOptions<T> {
   success?: string | ((result: T) => string);
   /** The backend took a restore point: the success message offers Undo. */
   undoable?: boolean;
+  /** It makes a commit: the message stops offering Undo once the branch is pushed. */
+  untilPushed?: boolean;
   /** For an error explained next to the control that caused it. Return true to not report it again. */
   onError?: (error: GitError) => boolean;
   /** Scopes to refresh at once, without waiting for the watcher. */
@@ -126,7 +128,17 @@ export interface RunOptions<T> {
  * success with Undo, and explains errors. Resolves with undefined when it failed or was cancelled.
  */
 export async function runOperation<T>(options: RunOptions<T>): Promise<T | undefined> {
-  const { repoId, title, command, run, success, undoable, onError, refresh = ["status", "refs"] } = options;
+  const {
+    repoId,
+    title,
+    command,
+    run,
+    success,
+    undoable,
+    untilPushed,
+    onError,
+    refresh = ["status", "refs"],
+  } = options;
   const opId = crypto.randomUUID();
   const { start, finish } = useOperations.getState();
   start({ opId, repoId, title, command: command ?? null });
@@ -140,6 +152,7 @@ export async function runOperation<T>(options: RunOptions<T>): Promise<T | undef
         title: typeof success === "function" ? success(result) : success,
         onUndo:
           undoable && repoId ? () => void import("./undo").then((it) => it.undoOperation(repoId)) : undefined,
+        untilPushed: untilPushed && repoId ? repoId : undefined,
       });
     }
     return result;

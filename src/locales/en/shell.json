@@ -348,6 +348,11 @@
       "worktreeAdd": "Add worktree",
       "writeAttributes": "Edit the attributes",
       "writeMailmap": "Edit the mailmap"
+    },
+    "published": {
+      "title": "Already on {{upstream}}",
+      "help": "Undoing “{{name}}” only changes this computer: {{upstream}} keeps it, and others may have it. The next pull brings it back, unless you force a push. To take it back for everyone, revert the commit instead.",
+      "confirm": "Undo here anyway"
     }
   },
   "views": "Views",

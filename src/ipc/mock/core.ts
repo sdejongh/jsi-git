@@ -175,7 +175,8 @@ export async function playProgress(
   phases: string[],
   ms = 1600,
 ): Promise<void> {
-  const steps = 14;
+  // Each step renders the page, and makes a waiting test search all of it again.
+  const steps = inTests ? 2 : 14;
   for (const phase of phases) {
     for (let i = 0; i <= steps; i++) {
       if (cancelled.delete(opId)) throw mockError("cancelled", "The operation was cancelled.");

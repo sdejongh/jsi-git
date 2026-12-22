@@ -371,7 +371,9 @@ function refresh(repo: MockRepo, path: string, own: Contents, origin: string | n
 /** Remembers how things are, so that the undo of this session puts them back. */
 export function restorePoint(repoId: RepoId, operation: string, detail: string | null = null): void {
   const repo = mockRepo(repoId);
-  const entry = undoEntry(operation, detail);
+  const moves = operation === "commit" || operation === "amend";
+  const changedRefs = moves ? [`refs/heads/${repo.summary.branch.name}`] : [];
+  const entry = { ...undoEntry(operation, detail), changedRefs };
   repo.restores.set(entry.id, capture(repo));
   repo.undo.unshift(entry);
 }
