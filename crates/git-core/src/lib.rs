@@ -13,6 +13,8 @@ mod message;
 pub mod outcome;
 mod parse;
 pub mod path;
+pub mod pick;
+pub mod rebase;
 pub mod refs;
 pub mod repo;
 pub mod runner;
