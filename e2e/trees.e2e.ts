@@ -139,7 +139,8 @@ describe("submodules", () => {
     desk.git(folder, "commit", "--quiet", "-m", "feat: add bricks");
 
     const newer = publish("glazed.txt", "blue\n", "feat: glazed bricks");
-    await ui.more();
+    // The list has this menu, and so does the submodule beside it.
+    await ui.browser.$("(//main//button[@aria-label='More actions'])[1]").click();
     await ui.click("menuitem", "Look for new commits in all");
     await ui.click("treeitem", "vendor/red bricks", { part: true });
     await ui.see("Its branch has a commit that you do not use yet.");
@@ -161,13 +162,13 @@ describe("submodules", () => {
     desk.write(join(inside, "mortar.txt"), "wet\n");
     const row = await ui.find("treeitem", "vendor/red bricks", { part: true });
     await row.click({ button: "right" });
-    await ui.click("menuitem", "Remove from the project");
+    await ui.click("menuitem", "Remove from the project", { part: true });
     await ui.see("vendor/red bricks/mortar.txt");
     await ui.screenshot("submodule-remove");
     await ui.click("button", "Remove the submodule");
     await ui.see("vendor/red bricks removed");
     expect(existsSync(inside)).toBe(false);
-    expect(desk.git(folder, "status", "--porcelain")).toContain("D  vendor/red bricks");
+    expect(desk.git(folder, "diff", "--cached", "--name-status")).toContain("D\tvendor/red bricks");
   });
 
   it("downloads those of a clone, and opens one in a tab", async () => {
