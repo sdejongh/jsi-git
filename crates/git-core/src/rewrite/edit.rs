@@ -85,7 +85,11 @@ impl Edit<'_> {
 
     /// Whether a message or a name comes from the user.
     fn writes_text(&self) -> bool {
-        matches!(self, Self::Metadata(..) | Self::Split(..))
+        match self {
+            Self::Metadata(_, changes) => changes.message.is_some() || changes.author.is_some(),
+            Self::Split(..) => true,
+            Self::Drop(_) | Self::Move { .. } => false,
+        }
     }
 
     /// The commits whose content is chosen by the user, which cannot be merges.
@@ -201,7 +205,7 @@ pub(super) async fn run(
     }
 
     // New names and messages are in UTF-8, so the rest of the commit must be too.
-    let is_ascii = committer.is_none_or(|committer| committer.name.is_ascii());
+    let is_ascii = committer.is_none_or(|committer| committer.to_bytes().is_ascii());
     let legacy: Vec<Oid> = order
         .iter()
         .filter(|oid| commits[*oid].legacy_encoding().is_some())
@@ -411,7 +415,7 @@ impl Replay<'_> {
             {
                 committer = committer.or_else(|| Ident::parse(commit.get("committer")?));
                 if let Some(committer) = &mut committer {
-                    committer.date = date.to_bytes();
+                    committer.set_date(&date.to_bytes());
                 }
             }
             if let Some(committer) = committer {
@@ -961,6 +965,8 @@ pub(super) async fn to_utf8(
     for record in fields.as_chunks::<6>().0 {
         let oid = Oid::parse(record[0].trim_ascii_start())?;
         let mut commit = commits[&oid].clone();
+        let has_nul = |body: &Vec<u8>| body.contains(&0);
+        let mut is_complete = !commit.body.as_ref().is_some_and(has_nul);
         for (header, name, email) in [
             ("author", record[1], record[2]),
             ("committer", record[3], record[4]),
@@ -968,16 +974,17 @@ pub(super) async fn to_utf8(
             let Some(mut ident) = commit.get(header).and_then(Ident::parse) else {
                 continue;
             };
-            ident.name = name.to_vec();
+            if ident.email.contains(&b'<') {
+                // Damaged: git only sees a part of it.
+                is_complete &= ident.to_bytes().is_ascii();
+                continue;
+            }
+            ident.set_name(name);
             ident.email = email.to_vec();
             commit.set(header, &ident.to_bytes());
         }
         commit.body = commit.body.is_some().then(|| record[5].to_vec());
         commit.remove("encoding");
-        let is_complete = !commits[&oid]
-            .body
-            .as_ref()
-            .is_some_and(|body| body.contains(&0));
         let is_utf8 = record[1..]
             .iter()
             .all(|field| std::str::from_utf8(field).is_ok());
@@ -1037,18 +1044,18 @@ fn with_metadata(commit: &Headed, changes: &CommitMetadata) -> Result<Headed> {
             if name.trim().is_empty() {
                 return Err(GitError::invalid("the name of the author is empty"));
             }
-            author.name = name.trim().as_bytes().to_vec();
+            author.set_name(name.trim().as_bytes());
             author.email = email.trim().as_bytes().to_vec();
         }
         if let Some(date) = changes.author_date {
-            author.date = date.to_bytes();
+            author.set_date(&date.to_bytes());
         }
         new.set("author", &author.to_bytes());
     }
     if let Some(date) = changes.committer_date
         && let Some(mut committer) = commit.get("committer").and_then(Ident::parse)
     {
-        committer.date = date.to_bytes();
+        committer.set_date(&date.to_bytes());
         new.set("committer", &committer.to_bytes());
     }
     Ok(new)

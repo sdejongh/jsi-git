@@ -116,7 +116,7 @@ impl<'a> TextFilter<'a> {
             };
             let mut new = ident.clone();
             if let Some(name) = &change.new_name {
-                new.name = name.trim().as_bytes().to_vec();
+                new.set_name(name.trim().as_bytes());
             }
             if let Some(email) = &change.new_email {
                 new.email = email.trim().as_bytes().to_vec();
@@ -146,7 +146,7 @@ impl IdentityChange {
                 String::from_utf8_lossy(actual).to_lowercase() == wanted.trim().to_lowercase()
             })
         };
-        is_same(&self.name, &ident.name) && is_same(&self.email, &ident.email)
+        is_same(&self.name, ident.name()) && is_same(&self.email, &ident.email)
     }
 }
 

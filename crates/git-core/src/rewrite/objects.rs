@@ -495,13 +495,15 @@ fn tag_signature(body: &[u8]) -> Option<usize> {
     found
 }
 
-/// A person as written in commits and tags: `Name <email> 1700000000 +0100`.
+/// A person as written in commits and tags: `Name <email> 1700000000 +0100`. Keeps every byte, as
+/// some tools wrote other spaces.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Ident {
-    pub name: Vec<u8>,
+    /// With the space that follows it.
+    name: Vec<u8>,
     pub email: Vec<u8>,
-    /// Seconds since the epoch and time zone.
-    pub date: Vec<u8>,
+    /// Seconds since the epoch and time zone, with the space before them.
+    date: Vec<u8>,
 }
 
 impl Ident {
@@ -510,14 +512,28 @@ impl Ident {
         let end = value.iter().rposition(|byte| *byte == b'>')?;
         let start = value[..end].iter().position(|byte| *byte == b'<')?;
         Some(Self {
-            name: value[..start].trim_ascii_end().to_vec(),
+            name: value[..start].to_vec(),
             email: value[start + 1..end].to_vec(),
-            date: value[end + 1..].trim_ascii_start().to_vec(),
+            date: value[end + 1..].to_vec(),
         })
     }
 
+    pub fn name(&self) -> &[u8] {
+        self.name.trim_ascii_end()
+    }
+
+    pub fn set_name(&mut self, name: &[u8]) {
+        if name != self.name() {
+            self.name = [name, b" "].concat();
+        }
+    }
+
+    pub fn set_date(&mut self, date: &[u8]) {
+        self.date = [b" ", date].concat();
+    }
+
     pub fn to_bytes(&self) -> Vec<u8> {
-        [&self.name, &b" <"[..], &self.email, b"> ", &self.date].concat()
+        [&self.name, &b"<"[..], &self.email, b">", &self.date].concat()
     }
 }
 
@@ -650,10 +666,16 @@ mod tests {
     fn idents() {
         let ident = Ident::parse(b"A B <a@b> 12 +0100").unwrap();
         assert_eq!(
-            (&ident.name[..], &ident.email[..], &ident.date[..]),
-            (&b"A B"[..], &b"a@b"[..], &b"12 +0100"[..])
+            (ident.name(), &ident.email[..], &ident.date[..]),
+            (&b"A B"[..], &b"a@b"[..], &b" 12 +0100"[..])
         );
-        assert_eq!(ident.to_bytes(), b"A B <a@b> 12 +0100");
+        for data in [
+            &b"A B <a@b> 12 +0100"[..],
+            b"<a@b> 1 +0000",
+            b"A  <a@b>  1 +0000",
+        ] {
+            assert_eq!(Ident::parse(data).unwrap().to_bytes(), data);
+        }
         assert_eq!(Ident::parse(b"nobody"), None);
     }
 

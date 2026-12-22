@@ -2027,3 +2027,67 @@ async fn files_no_longer_tracked_are_in_the_way() {
         "{reason:?}"
     );
 }
+
+#[tokio::test]
+async fn only_what_is_asked_changes_in_unusual_commits() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "root");
+    // In another encoding, by people without a name.
+    let data = format!(
+        "tree {}\nauthor <a@b> 1 +0000\ncommitter  <> 2 +0000\n",
+        tree(&repo, "main")
+    );
+    let data = [data.as_bytes(), b"encoding ISO-8859-1\n\ncaf\xe9\n"].concat();
+    let options = [
+        "hash-object",
+        "-t",
+        "commit",
+        "-w",
+        "--stdin",
+        "--literally",
+    ];
+    let tip = repo.run_with_stdin(&options, &data);
+    repo.run(&["reset", "--quiet", "--hard", tip.trim()]);
+    let options = RewriteOptions {
+        keep_committer: true,
+        ..RewriteOptions::default()
+    };
+    let git = repo.git().await;
+    let mut commit = data.escape_ascii().to_string();
+    for (changes, old, new) in [
+        (
+            CommitMetadata {
+                author_date: Some(CommitDate {
+                    time: 5,
+                    utc_offset: 60,
+                }),
+                ..CommitMetadata::default()
+            },
+            "<a@b> 1 +0000",
+            "<a@b> 5 +0100",
+        ),
+        (
+            CommitMetadata {
+                committer_date: Some(CommitDate {
+                    time: 6,
+                    utc_offset: 0,
+                }),
+                ..CommitMetadata::default()
+            },
+            "<> 2 +0000",
+            "<> 6 +0000",
+        ),
+    ] {
+        let rewrite = Rewrite::EditCommit {
+            commit: rev("main"),
+            changes,
+        };
+        let plan = planned(&repo, &rewrite, &options).await;
+        execute(&git, &rewrite, &options, &plan).await.unwrap();
+        commit = commit.replace(old, new);
+        // The id depends on every byte.
+        let expected = commit.replace("\\n", "\n").replace("\\xe9", "\u{fffd}");
+        assert_eq!(raw(&repo, "main"), expected);
+    }
+}
