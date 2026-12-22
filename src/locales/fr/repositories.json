@@ -1,0 +1,37 @@
+{
+  "browse": "Parcourir…",
+  "chooseFolder": "Choisir un dossier",
+  "folder": "Dossier",
+  "add": {
+    "title": "Ouvrir un dépôt",
+    "description": "Ajoute un projet déjà présent sur cet ordinateur. Ses fichiers ne sont pas déplacés.",
+    "folderHelp": "Le dossier du projet, celui qui contient .git.",
+    "running": "Ouverture du dépôt",
+    "submit": "Ouvrir"
+  },
+  "clone": {
+    "title": "Cloner un dépôt",
+    "description": "Copie un projet et tout son historique depuis un serveur vers cet ordinateur.",
+    "done": "{{name}} est prêt",
+    "into": "Il sera placé dans {{path}}",
+    "parent": "Emplacement",
+    "parentHelp": "Un nouveau dossier au nom du projet y sera créé.",
+    "running": "Clonage de {{name}}",
+    "submit": "Cloner",
+    "url": "Adresse",
+    "urlHelp": "Copiez-la depuis la page du projet. HTTPS et SSH conviennent tous les deux."
+  },
+  "create": {
+    "title": "Créer un dépôt",
+    "description": "Crée un dossier et commence à suivre son historique.",
+    "bare": "Dépôt nu (bare)",
+    "bareHelp": "Sans fichiers de travail, pour servir de dépôt partagé.",
+    "bareExplain": "Laissez cette case vide si vous voulez modifier des fichiers dans ce dossier.",
+    "branch": "Première branche",
+    "done": "{{name}} est prêt",
+    "name": "Nom",
+    "parent": "Emplacement",
+    "running": "Création de {{name}}",
+    "submit": "Créer"
+  }
+}

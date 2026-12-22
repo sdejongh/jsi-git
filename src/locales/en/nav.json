@@ -1,0 +1,66 @@
+{
+  "changes": {
+    "title": "Changes",
+    "description": "The files you have edited since the last commit. Choose the ones that belong together, describe them, and commit."
+  },
+  "history": {
+    "title": "History",
+    "description": "Every commit, newest first. Select one to see who made it, why, and which files changed."
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Parallel lines of work. Create a branch to try something without touching the others."
+  },
+  "stashes": {
+    "title": "Stashes",
+    "description": "Unfinished changes put aside, ready to be brought back later."
+  },
+  "tags": {
+    "title": "Tags",
+    "description": "Names given to important commits, usually released versions."
+  },
+  "files": {
+    "title": "Files",
+    "description": "The content of the project now, or as it was at any commit."
+  },
+  "pulls": {
+    "title": "Pull requests",
+    "description": "Proposed changes waiting for review on the hosting platform."
+  },
+  "issues": {
+    "title": "Issues",
+    "description": "Bugs and ideas recorded on the hosting platform."
+  },
+  "worktrees": {
+    "title": "Worktrees",
+    "description": "Work on several branches at once, each in its own folder."
+  },
+  "submodules": {
+    "title": "Submodules",
+    "description": "Other repositories included inside this one."
+  },
+  "lfs": {
+    "title": "Large files",
+    "description": "Keep big files out of the history with Git LFS."
+  },
+  "bisect": {
+    "title": "Bisect",
+    "description": "Find the commit that introduced a bug, in a few steps."
+  },
+  "reflog": {
+    "title": "Reflog",
+    "description": "Everywhere your branches have been, to recover lost commits."
+  },
+  "patches": {
+    "title": "Patches",
+    "description": "Exchange commits as files or by email."
+  },
+  "maintenance": {
+    "title": "Maintenance",
+    "description": "Check, clean and speed up the repository."
+  },
+  "console": {
+    "title": "Console",
+    "description": "Type any git command and see its output."
+  }
+}
