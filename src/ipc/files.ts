@@ -40,6 +40,3 @@ export const archiveFiles = (
 ) => call<void>("files_archive", { repoId, revision, destination, options, confirmed, opId });
 export const getAttributes = (repoId: RepoId, paths: RepoPath[], source: string | null) =>
   call<FileAttribute[]>("files_attributes", { repoId, paths, source });
-/** The save dialog of the system. Null when the user cancels. */
-export const pickSaveFile = (title: string, defaultName: string) =>
-  call<string | null>("app_pick_save_file", { title, defaultName });

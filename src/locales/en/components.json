@@ -58,5 +58,15 @@
     "discard": "Discard my changes",
     "unsaved": "Not saved yet",
     "notText": "This file is not plain text: it can only be read here"
+  },
+  "choosePath": "Choose…",
+  "loss": {
+    "changed": "changed",
+    "untracked": "new",
+    "ignored": "ignored",
+    "commits_one": "{{count}} commit that is on no branch",
+    "commits_other": "{{count}} commits that are on no branch",
+    "more_one": "and {{count}} other",
+    "more_other": "and {{count}} others"
   }
 }

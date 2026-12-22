@@ -117,7 +117,6 @@ export const mockHandlers: MockHandlers = {
     paths: [...mockFiles(repoId, revision).keys()].sort(),
     truncated: false,
   }),
-  app_pick_save_file: ({ defaultName }: { defaultName: string }) => `/home/robin/Downloads/${defaultName}`,
   files_last_changes: lastChanges,
   files_read: read,
   files_save: (

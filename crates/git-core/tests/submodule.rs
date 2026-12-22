@@ -3,8 +3,8 @@
 use git_core::{
     GitErrorKind, RepoPath,
     submodule::{
-        AddSubmoduleOptions, SubmoduleState, UpdateSubmoduleOptions, add, deinit, fetch, foreach,
-        init, list, remove, set_branch, set_url, sync, update,
+        AddSubmoduleOptions, SubmoduleState, UpdateSubmoduleOptions, add, content, deinit, fetch,
+        foreach, init, list, remove, set_branch, set_url, sync, update,
     },
     testkit::{Sandbox, TestRepo},
     validate::{BranchName, RemoteUrl},
@@ -207,4 +207,73 @@ async fn bare_repository_and_conflicts() {
     .await
     .unwrap_err();
     assert_ne!(error.kind, GitErrorKind::Parse);
+}
+
+#[tokio::test]
+async fn how_far_a_submodule_is() {
+    let sandbox = Sandbox::new();
+    let library = sandbox.repo("library");
+    library.commit_file("a", "1", "one");
+    let repo = sandbox.repo("repo");
+    repo.run(&["submodule", "add", "--quiet", "../library", "lib"]);
+    repo.commit_all("add");
+    let git = repo.git().await;
+    let distance = async || {
+        let found = list(&git, false).await.unwrap();
+        (found[0].ahead, found[0].behind, found[0].incoming)
+    };
+    assert_eq!(distance().await, (None, None, Some(0)));
+
+    library.commit_file("a", "2", "two");
+    library.commit_file("a", "3", "three");
+    fetch(&git, false).await.unwrap();
+    assert_eq!(distance().await, (None, None, Some(2)));
+    let inside = sandbox.at(repo.path().join("lib"));
+    inside.run(&["merge", "--quiet", "--ff-only", "origin/main"]);
+    assert_eq!(distance().await, (Some(2), Some(0), Some(0)));
+    repo.commit_all("newer");
+    inside.run(&["checkout", "--quiet", "HEAD~1"]);
+    assert_eq!(distance().await, (Some(0), Some(1), Some(1)));
+
+    // A branch that was never fetched.
+    let name = BranchName::new("elsewhere").unwrap();
+    set_branch(&git, &path("lib"), Some(&name)).await.unwrap();
+    assert_eq!(distance().await, (Some(0), Some(1), None));
+}
+
+#[tokio::test]
+async fn content_says_what_a_removal_deletes() {
+    let sandbox = Sandbox::new();
+    let top = nested(&sandbox);
+    top.run(&["submodule", "update", "--init", "--recursive", "--quiet"]);
+    let git = top.git().await;
+    let module = list(&git, false).await.unwrap()[0].path.clone();
+    let inside = format!("{}/", module.display());
+    assert_eq!(content(&git, &module).await.unwrap(), Default::default());
+
+    std::fs::write(top.path().join(".git/modules/ignored"), "*.env\n").unwrap();
+    let excludes = top.path().join(".git/modules/ignored");
+    for directory in [inside.clone(), format!("{inside}leaf/")] {
+        let excludes = excludes.to_str().unwrap();
+        let repo = sandbox.at(top.path().join(&directory));
+        repo.run(&["config", "core.excludesFile", excludes]);
+        top.write(format!("{directory}secret.env"), "x");
+    }
+    let found = content(&git, &module).await.unwrap();
+    assert!(found.changed.is_empty() && found.untracked.is_empty());
+    let ignored: Vec<_> = found.ignored.iter().map(RepoPath::display).collect();
+    assert_eq!(
+        ignored,
+        [
+            format!("{inside}secret.env"),
+            format!("{inside}leaf/secret.env")
+        ]
+    );
+    let repo = sandbox.at(top.path().join(&inside));
+    repo.run(&["checkout", "--quiet", "--detach"]);
+    repo.commit_file("new.txt", "x", "on no branch");
+    assert_eq!(content(&git, &module).await.unwrap().only_here, 1);
+    repo.run(&["reset", "--hard", "--quiet", "HEAD~1"]);
+    deinit(&git, &[module], false, false).await.unwrap();
+    assert!(!top.exists(format!("{inside}secret.env")), "not kept");
 }

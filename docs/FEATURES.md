@@ -21,19 +21,19 @@ IDs are stable; use them in commits and in `STATUS.md`.
 - [ ] **UNDO** Restore points, undo/redo, undo history
 
 ## Advanced git
-- [ ] **WORKTREE** Add, list, move, lock, prune, repair, open as tab
-- [ ] **SUBMODULE** Add, init, update, sync, deinit, status, branch, foreach fetch; `subtree` when installed
-- [ ] **LFS** Install, track, status, fetch/pull/push, locks, prune, migrate
+- [~] **WORKTREE** Add, list, move, lock, prune, repair, open as tab (prune and repair were never tried in the real application)
+- [~] **SUBMODULE** Add, init, update, sync, deinit, status, branch, foreach fetch; `subtree` when installed (missing: subtree is not covered by CI, where it is not installed)
+- [~] **LFS** Install, track, status, fetch/pull/push, locks, prune, migrate (missing: transfers and locks were never seen against a real LFS server)
 - [~] **BISECT** Guided bisect, skip, automated run, log/replay, visualisation (suspects are a list that leads to History, not marks in the graph; skip and replay are not in the end-to-end tests)
 - [ ] **REFLOG** Browse, restore, recover lost commits (`fsck --lost-found`), expire
 - [~] **BLAME** Blame with ignore-revs, move/copy detection, navigate to previous revision (ignore-revs and move/copy are not in the end-to-end tests)
 - [~] **SEARCH** `grep` in tree or any revision, regex, pathspecs (results arrive when the search ends, not as they are found; regex and pathspecs are not in the end-to-end tests)
 - [~] **FILES** Tree at any revision, view/save file, last modification, `archive`, attributes and ignore checks (ignore checks live in Changes; `archive`, compare, attributes and the native save dialog are not in the end-to-end tests)
 - [ ] **PATCH** `format-patch`, `am`, `apply` (check, 3-way, reverse), `request-pull`, `send-email`, `imap-send`, `quiltimport`
-- [ ] **BUNDLE** Create, verify, clone/fetch from bundle
+- [x] **BUNDLE** Create, verify, clone/fetch from bundle
 - [~] **NOTES** Add, edit, remove, merge, namespaces. Missing: merge and copy never tried in the real application.
 - [x] **REPLACE** Replace refs, grafts
-- [ ] **SPARSE** Sparse checkout (cone and pattern), partial clone `backfill`, shallow deepen/unshallow
+- [~] **SPARSE** Sparse checkout (cone and pattern), partial clone `backfill`, shallow deepen/unshallow (patterns, sparse index and reapply were never tried in the real application)
 - [ ] **REWRITE** Remove file from history, change authors, split commit; `git history`/`replay` when available, `filter-repo` when installed, `filter-branch` fallback
 - [~] **CONFIG** Graphical editor by scope with origin, includes, aliases, `mailmap`, attributes, identity profiles per repository. Missing: never tried in the real application: applying an identity profile, saving mailmap and attributes, includes, renaming or removing a section.
 - [~] **HOOKS** List, enable, edit, create from sample, run, `core.hooksPath`. Missing: "Try it" and `core.hooksPath` never tried in the real application.

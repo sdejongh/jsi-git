@@ -8,6 +8,7 @@ use git_core::{
     submodule::{self, AddSubmoduleOptions, Submodule, SubmoduleState, UpdateSubmoduleOptions},
     undo::SnapshotRequest,
     validate::{BranchName, RemoteUrl},
+    worktree::WorktreeContent,
 };
 
 use super::{State, require_confirmation, stream::Lines};
@@ -26,6 +27,19 @@ pub async fn submodule_list(
     state
         .read(&repo_id, "submodule_list")
         .run(|git| async move { submodule::list(&git, recursive).await })
+        .await
+}
+
+/// What `submodule_deinit` and `submodule_remove` would delete, ignored files included.
+#[tauri::command]
+pub async fn submodule_content(
+    state: State<'_>,
+    repo_id: RepoId,
+    path: RepoPath,
+) -> AppResult<WorktreeContent> {
+    state
+        .read(&repo_id, "submodule_content")
+        .run(|git| async move { submodule::content(&git, &path).await })
         .await
 }
 
@@ -140,7 +154,36 @@ pub async fn submodule_sync(
         .await
 }
 
-/// With `force`, needs `confirmed`: changes and untracked files of the submodules are lost.
+/// Git refuses to delete changed and untracked files without `force`, but deletes the ignored ones: no
+/// restore point has them, so they need `confirmed` too.
+async fn require_no_ignored(
+    state: &State<'_>,
+    repo_id: &RepoId,
+    paths: Vec<RepoPath>,
+    confirmed: Option<bool>,
+) -> AppResult<()> {
+    if confirmed == Some(true) {
+        return Ok(());
+    }
+    let has_ignored = state
+        .read(repo_id, "submodule_content")
+        .run(|git| async move {
+            for path in &paths {
+                if !submodule::content(&git, path).await?.ignored.is_empty() {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        })
+        .await?;
+    if has_ignored {
+        require_confirmation(confirmed, "deleting the ignored files of submodules")?;
+    }
+    Ok(())
+}
+
+/// With `force`, needs `confirmed`: changes and untracked files of the submodules are lost. Also needs
+/// it when `submodule_content` lists ignored files.
 #[tauri::command]
 pub async fn submodule_deinit(
     state: State<'_>,
@@ -159,6 +202,16 @@ pub async fn submodule_deinit(
             let selected = if all { &[] } else { &paths[..] };
             points = in_submodules(&state, &repo_id, selected, true, "submoduleDeinit").await?;
         }
+    } else {
+        let mut selected = paths.clone();
+        if paths.is_empty() && all {
+            let list = state.read(&repo_id, "submodule_list");
+            let modules = list
+                .run(|git| async move { submodule::list(&git, false).await })
+                .await?;
+            selected = modules.into_iter().map(|module| module.path).collect();
+        }
+        require_no_ignored(&state, &repo_id, selected, confirmed).await?;
     }
     state
         .write(&repo_id, "submodule_deinit")
@@ -169,7 +222,7 @@ pub async fn submodule_deinit(
 }
 
 /// Stages the removal. Undo brings back the entry and `.gitmodules`; `submodule_update` then
-/// checks the files out. With `force`, needs `confirmed`.
+/// checks the files out. Needs `confirmed` in the same cases as `submodule_deinit`.
 #[tauri::command]
 pub async fn submodule_remove(
     state: State<'_>,
@@ -190,6 +243,8 @@ pub async fn submodule_remove(
             "submoduleRemove",
         )
         .await?;
+    } else {
+        require_no_ignored(&state, &repo_id, vec![path.clone()], confirmed).await?;
     }
     let request = SnapshotRequest::worktree("submoduleRemove").detail(path.display());
     state

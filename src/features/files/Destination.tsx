@@ -1,7 +1,7 @@
 import { FolderOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, displayPath, Field, Input } from "@/components";
-import { pickSaveFile } from "@/ipc/files";
+import { pickSaveFile } from "@/ipc/app";
 
 /** Where to write a new file: chosen with the dialog of the system, or typed. */
 export function Destination({

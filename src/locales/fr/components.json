@@ -60,5 +60,17 @@
     "discard": "Abandonner mes modifications",
     "unsaved": "Pas encore enregistré",
     "notText": "Ce fichier n’est pas du texte simple : il ne peut qu’être lu ici"
+  },
+  "choosePath": "Choisir…",
+  "loss": {
+    "changed": "modifié",
+    "untracked": "nouveau",
+    "ignored": "ignoré",
+    "commits_one": "{{count}} commit qui n’est sur aucune branche",
+    "commits_many": "{{count}} commits qui ne sont sur aucune branche",
+    "commits_other": "{{count}} commits qui ne sont sur aucune branche",
+    "more_one": "et {{count}} autre",
+    "more_many": "et {{count}} autres",
+    "more_other": "et {{count}} autres"
   }
 }

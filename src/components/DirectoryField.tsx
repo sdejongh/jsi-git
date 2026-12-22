@@ -5,15 +5,6 @@ import { pickDirectory } from "@/ipc/app";
 import { Button } from "./Button";
 import { Input } from "./Input";
 
-/** Whether a path starts from the root of a disk, as the backend asks. */
-export const isAbsolutePath = (path: string) => /^(?:\/|[a-zA-Z]:[\\/]|\\\\)/.test(path.trim());
-
-/** A folder and a file name, with the separator that the folder uses. */
-export function joinPath(directory: string, name: string): string {
-  const separator = directory.includes("\\") && !directory.includes("/") ? "\\" : "/";
-  return `${directory.replace(/[\\/]+$/, "")}${separator}${name}`;
-}
-
 export interface DirectoryFieldProps {
   label: string;
   help?: string;

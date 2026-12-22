@@ -11,7 +11,8 @@
   "remotes": "Remotes",
   "shallow": {
     "title": "Partial history",
-    "help": "This repository was cloned without its oldest commits."
+    "help": "This repository was cloned without its oldest commits.",
+    "complete": "Get them"
   },
   "gitDir": "Git data",
   "branch": "Current branch",

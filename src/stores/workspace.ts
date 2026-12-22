@@ -1,4 +1,5 @@
 import { hashKey } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { create } from "zustand";
 import { queryClient } from "@/ipc/queries";
 import { closeRepository, loadRegistry, moveTab, openRepository, registryKey, saveView } from "@/ipc/repo";
@@ -128,5 +129,10 @@ const noKeys: string[] = [];
 export function useViewSelection(repoId: RepoId, viewId: string): [string[], (keys: string[]) => void] {
   const keys = useWorkspace((state) => state.selections[`${repoId}/${viewId}`] ?? noKeys);
   const setSelection = useWorkspace((state) => state.setSelection);
-  return [keys, (next) => setSelection(repoId, viewId, next)];
+  // Stable, because effects depend on it.
+  const change = useCallback(
+    (next: string[]) => setSelection(repoId, viewId, next),
+    [setSelection, repoId, viewId],
+  );
+  return [keys, change];
 }

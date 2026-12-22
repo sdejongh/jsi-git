@@ -251,12 +251,11 @@ export class App {
   }
 
   async goneFrom(role: Role, name: string): Promise<void> {
-    const element = this.browser.$(xpath(role, name, false));
-    // The driver fails when the page changes while it looks: ask again.
+    // Asked in one go inside the page: the driver fails when the page changes between two questions.
     const isGone = () =>
-      element.isExisting().then(
-        (exists) => !exists,
-        () => false,
+      this.browser.execute(
+        (path) => document.evaluate(path, document, null, XPathResult.BOOLEAN_TYPE).booleanValue,
+        `not(${xpath(role, name, false)})`,
       );
     await this.browser.waitUntil(isGone, {
       timeout: 15_000,

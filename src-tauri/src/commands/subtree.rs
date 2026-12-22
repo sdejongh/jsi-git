@@ -2,7 +2,7 @@
 
 use git_core::{
     RepoPath,
-    subtree::{self, SubtreeOptions},
+    subtree::{self, Subtree, SubtreeOptions},
     undo::SnapshotRequest,
     validate::{BranchName, RemoteUrl, Revision},
 };
@@ -18,6 +18,15 @@ pub async fn subtree_installed(state: State<'_>, repo_id: RepoId) -> AppResult<b
     state
         .read(&repo_id, "subtree_installed")
         .run(|git| async move { subtree::is_installed(&git).await })
+        .await
+}
+
+/// The directories already added. Works without `git subtree`.
+#[tauri::command]
+pub async fn subtree_list(state: State<'_>, repo_id: RepoId) -> AppResult<Vec<Subtree>> {
+    state
+        .read(&repo_id, "subtree_list")
+        .run(|git| async move { subtree::list(&git).await })
         .await
 }
 

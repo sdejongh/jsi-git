@@ -1,6 +1,7 @@
 export {
   executeCommand,
   getAppContext,
+  guard,
   hasCommand,
   navigate,
   type RunOptions,
