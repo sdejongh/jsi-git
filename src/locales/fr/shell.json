@@ -410,5 +410,6 @@
     "confirmTitle": "Exécuter cette commande ?",
     "confirmHelp": "L’annulation ne pourra peut-être pas rétablir ce qu’elle change.",
     "confirm": "Exécuter quand même"
-  }
+  },
+  "chooseProgram": "Choisir un programme"
 }

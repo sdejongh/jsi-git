@@ -7,10 +7,58 @@ use std::{
     process::Stdio,
 };
 
+use serde::Serialize;
+use ts_rs::TS;
+
 use crate::{
     error::{AppError, AppErrorKind, AppResult},
     settings::ToolCommand,
 };
+
+/// A program found on this computer, to choose from in the settings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InstalledTool {
+    /// Its own name, the same in every language.
+    pub name: String,
+    pub command: ToolCommand,
+}
+
+/// The first one is used when nothing is chosen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InstalledTools {
+    pub editors: Vec<InstalledTool>,
+}
+
+/// Name, program and arguments.
+type Known = (&'static str, &'static str, &'static [&'static str]);
+
+/// Those that open a folder come first: that is what is asked for most often. Only programs with a
+/// window: `$EDITOR` is usually one that needs a terminal.
+const EDITORS: &[Known] = &[
+    ("Visual Studio Code", "code", &[]),
+    ("VSCodium", "codium", &[]),
+    ("Cursor", "cursor", &[]),
+    ("Zed", "zed", &[]),
+    ("Zed", "zeditor", &[]),
+    ("Sublime Text", "subl", &[]),
+    ("IntelliJ IDEA", "idea", &[]),
+    ("PyCharm", "pycharm", &[]),
+    ("WebStorm", "webstorm", &[]),
+    ("PhpStorm", "phpstorm", &[]),
+    ("CLion", "clion", &[]),
+    ("GoLand", "goland", &[]),
+    ("Rider", "rider", &[]),
+    ("RustRover", "rustrover", &[]),
+    ("Kate", "kate", &[]),
+    ("GNOME Text Editor", "gnome-text-editor", &[]),
+    ("gedit", "gedit", &[]),
+    ("Mousepad", "mousepad", &[]),
+    ("Notepad++", "notepad++", &[]),
+];
 
 /// Opens a terminal in a directory.
 pub fn open_terminal(directory: &Path, configured: Option<&ToolCommand>) -> AppResult<()> {
@@ -59,9 +107,37 @@ pub fn open_terminal(directory: &Path, configured: Option<&ToolCommand>) -> AppR
     Err(not_found("no terminal was found"))
 }
 
-/// Opens a file or a directory in the editor of the settings. There is no reliable default.
+/// The known programs which are installed.
+pub fn installed() -> InstalledTools {
+    let mut editors: Vec<InstalledTool> = Vec::new();
+    for (name, program, args) in EDITORS {
+        let is_new = editors.iter().all(|editor| editor.name != *name);
+        if is_new && find_program(program).is_some() {
+            editors.push(InstalledTool {
+                name: (*name).to_owned(),
+                command: ToolCommand {
+                    program: (*program).to_owned(),
+                    args: args.iter().map(|arg| (*arg).to_owned()).collect(),
+                },
+            });
+        }
+    }
+    InstalledTools { editors }
+}
+
+/// Opens a file or a directory in the editor of the settings, or else in the first one found.
 pub fn open_editor(path: &Path, configured: Option<&ToolCommand>) -> AppResult<()> {
-    let command = configured.ok_or_else(|| not_found("no editor is chosen in the settings"))?;
+    let found;
+    let command = match configured {
+        Some(command) => command,
+        None => {
+            found = installed().editors.into_iter().next();
+            let tool = found.as_ref();
+            &tool
+                .ok_or_else(|| not_found("no text editor was found"))?
+                .command
+        }
+    };
     let directory = if path.is_dir() {
         path
     } else {
@@ -99,7 +175,28 @@ fn arguments(command: &ToolCommand, path: &Path) -> Vec<OsString> {
     args
 }
 
-/// Finds a program in `PATH`, unless the name is already a path.
+/// Where programs are besides `PATH`. An application started from the desktop does not read the
+/// configuration of the shell, where the installers of these ones add their directory.
+fn other_directories() -> Vec<PathBuf> {
+    let mut directories = Vec::new();
+    if cfg!(windows) {
+        if let Some(local) = env::var_os("LOCALAPPDATA").map(PathBuf::from) {
+            directories.push(local.join("JetBrains/Toolbox/scripts"));
+        }
+        for variable in ["ProgramFiles", "ProgramFiles(x86)"] {
+            if let Some(programs) = env::var_os(variable).map(PathBuf::from) {
+                directories.push(programs.join("Notepad++"));
+                directories.push(programs.join("Sublime Text"));
+            }
+        }
+    } else if let Some(home) = env::home_dir() {
+        directories.push(home.join(".local/bin"));
+        directories.push(home.join(".local/share/JetBrains/Toolbox/scripts"));
+    }
+    directories
+}
+
+/// Finds a program in `PATH` or in the usual places, unless the name is already a path.
 fn find_program(name: &str) -> Option<PathBuf> {
     let name = Path::new(name);
     if name.is_absolute() {
@@ -114,7 +211,8 @@ fn find_program(name: &str) -> Option<PathBuf> {
     } else {
         &[""]
     };
-    env::split_paths(&env::var_os("PATH")?)
+    env::split_paths(&env::var_os("PATH").unwrap_or_default())
+        .chain(other_directories())
         .filter(|directory| directory.is_absolute())
         .flat_map(|directory| {
             extensions.iter().map(move |extension| {
@@ -196,6 +294,13 @@ mod tests {
         assert!(find_program("git").is_some());
         assert!(find_program("no-such-program").is_none());
         assert!(find_program("./git").is_none());
+    }
+
+    #[test]
+    fn installed_editors_can_start() {
+        for editor in installed().editors {
+            assert!(find_program(&editor.command.program).is_some());
+        }
     }
 
     #[test]

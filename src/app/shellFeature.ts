@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   ArrowDownToLine,
   ArrowUpFromLine,
   Contrast,
@@ -29,6 +30,7 @@ import { ProblemReporter } from "./ProblemReporter";
 import { PromptHost } from "./prompts/PromptHost";
 import { GitPanel } from "./settings/GitPanel";
 import { AboutPanel, AppearancePanel, LanguagePanel, ShortcutsPanel } from "./settings/panels";
+import { ToolsPanel } from "./settings/ToolsPanel";
 import { fetchAll } from "./sidebar/bulk";
 
 const modeCommand = (mode: Mode, icon: AppCommand["icon"]): AppCommand => ({
@@ -200,6 +202,12 @@ export const shellFeature = defineFeature({
       title: "shell:sync.fetch",
       run: (_, { repo }) => runFetch(repo),
     },
+    ...(["toolNotFound", "toolFailed"] as const).map((kind) => ({
+      id: `shell.choose.${kind}`,
+      kind,
+      title: "shell:chooseProgram" as const,
+      run: () => useUi.getState().openSettings("tools"),
+    })),
   ],
   background: [PromptHost, ProblemReporter],
   settings: [
@@ -219,6 +227,7 @@ export const shellFeature = defineFeature({
       component: ShortcutsPanel,
     },
     { id: "git", title: "settings:git.label", icon: GitBranch, order: 40, component: GitPanel },
+    { id: "tools", title: "settings:tools.label", icon: AppWindow, order: 50, component: ToolsPanel },
     { id: "about", title: "settings:about.label", icon: Info, order: 1000, component: AboutPanel },
   ],
 });

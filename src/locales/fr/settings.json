@@ -76,5 +76,21 @@
     "username": "Nom d’utilisateur",
     "password": "Mot de passe",
     "passphrase": "Clé SSH"
+  },
+  "tools": {
+    "label": "Programmes",
+    "editor": "Éditeur de texte",
+    "editorHelp": "Ouvre un fichier ou tout le projet, avec « Ouvrir dans l’éditeur ».",
+    "terminal": "Terminal",
+    "terminalHelp": "S’ouvre dans le dossier du projet.",
+    "automatic": "Automatique ({{name}})",
+    "noneFound": "Automatique (aucun n’a été trouvé)",
+    "systemTerminal": "Automatique (celui du système)",
+    "other": "Un autre programme…",
+    "program": "Programme",
+    "programHelp": "Son nom s’il se lance depuis un terminal, ou son emplacement complet.",
+    "arguments": "Arguments",
+    "argumentsHelp": "{{path}} représente le fichier ou le dossier à ouvrir. Sans lui, il est ajouté à la fin.",
+    "openQuote": "Un guillemet n’est pas fermé."
   }
 }

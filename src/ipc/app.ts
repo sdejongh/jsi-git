@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { InstalledTools } from "@/bindings/InstalledTools";
 import { call } from "./client";
 import { appKey, queryClient } from "./queries";
 import type { AppInfo, RepoId } from "./types";
@@ -13,6 +14,14 @@ export const openInTerminal = (repoId: RepoId) => call<void>("app_open_terminal"
 /** Opens the folder of the repository, or one of its files. */
 export const openInEditor = (repoId: RepoId, path: string | null = null) =>
   call<void>("app_open_editor", { repoId, path });
+/** The programs found on this computer. The first one of a kind is used when nothing is chosen. */
+export const useInstalledTools = () =>
+  useQuery({
+    queryKey: appKey("installedTools"),
+    queryFn: () => call<InstalledTools>("app_installed_tools"),
+    // The user may have just installed one.
+    staleTime: 0,
+  });
 /** Opens a web page in the browser. */
 export const openUrl = (url: string) => call<void>("app_open_url", { url });
 

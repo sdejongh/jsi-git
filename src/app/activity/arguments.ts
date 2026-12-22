@@ -1,8 +1,8 @@
 /**
- * Cuts a command line into arguments, with the quotes and backslashes of a shell, but without running one:
+ * Cuts text into words, with the quotes and backslashes of a shell, but without running one:
  * `$`, `*`, `|` and the like mean nothing. Null when a quote is not closed.
  */
-export function splitArguments(line: string): string[] | null {
+export function splitWords(line: string): string[] | null {
   const args: string[] = [];
   let current: string | null = null;
   let quote: string | null = null;
@@ -23,8 +23,21 @@ export function splitArguments(line: string): string[] | null {
   }
   if (quote !== null) return null;
   if (current !== null) args.push(current);
+  return args;
+}
+
+/** The reverse, to show saved words. */
+export function joinWords(words: readonly string[]): string {
+  return words
+    .map((word) => (word === "" || /[\s"']/.test(word) ? `"${word.replace(/["\\]/g, "\\$&")}"` : word))
+    .join(" ");
+}
+
+/** The arguments of a git command line. */
+export function splitArguments(line: string): string[] | null {
+  const args = splitWords(line);
   // People type "git" out of habit.
-  return args[0] === "git" ? args.slice(1) : args;
+  return args?.[0] === "git" ? args.slice(1) : args;
 }
 
 /** Other backslashes stay, so that a Windows path can be typed as it is. */

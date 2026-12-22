@@ -394,5 +394,6 @@
     "confirmTitle": "Run this command?",
     "confirmHelp": "Undo may not be able to bring back what it changes.",
     "confirm": "Run anyway"
-  }
+  },
+  "chooseProgram": "Choose a program"
 }

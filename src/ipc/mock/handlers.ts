@@ -349,6 +349,12 @@ export const baseHandlers: MockHandlers = {
     gitMissing = false;
     return appInfo();
   },
+  app_installed_tools: () => ({
+    editors: [
+      { name: "Visual Studio Code", command: { program: "code", args: [] } },
+      { name: "GNOME Text Editor", command: { program: "gnome-text-editor", args: [] } },
+    ],
+  }),
   app_pick_directory: () => "/home/robin/projects",
   app_open_folder: () => null,
   app_open_terminal: () => null,

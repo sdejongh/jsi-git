@@ -11,7 +11,7 @@ use super::State;
 use crate::{
     error::{AppError, AppErrorKind, AppResult},
     ids::RepoId,
-    tools,
+    tools::{self, InstalledTools},
 };
 use git_core::RepoPath;
 
@@ -121,7 +121,14 @@ pub async fn app_open_terminal(state: State<'_>, repo_id: RepoId) -> AppResult<(
     tools::open_terminal(&state.directory(&repo_id)?, terminal.as_ref())
 }
 
-/// Opens a repository, or one of its files, in the editor of the settings.
+/// The programs found on this computer, to choose from in the settings.
+#[tauri::command]
+pub async fn app_installed_tools() -> AppResult<InstalledTools> {
+    Ok(tools::installed())
+}
+
+/// Opens a repository, or one of its files, in the editor of the settings, or else in the first one
+/// that `app_installed_tools` finds.
 #[tauri::command]
 pub async fn app_open_editor(
     state: State<'_>,

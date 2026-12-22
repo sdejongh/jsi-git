@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -393,6 +393,31 @@ describe("the console", () => {
 });
 
 describe("settings", () => {
+  it("opens the editor found on the computer, or the one that is chosen", async () => {
+    const folder = desk.repository("edited");
+    const log = desk.path("opened.txt");
+    // A computer with one known editor, which only says that it was started.
+    for (const name of ["code", "my editor"]) {
+      desk.write(desk.path("bin", name), `#!/bin/sh\necho "${name}: $*" >> "${log}"\n`);
+      chmodSync(desk.path("bin", name), 0o755);
+    }
+    desk.env.PATH = `${desk.path("bin")}:${desk.env.PATH}`;
+    const opened = () => (existsSync(log) ? readFileSync(log, "utf8") : "");
+    await open(folder);
+    await app.click("button", "Open in the editor");
+    await expect.poll(opened, { timeout: 10_000 }).toBe(`code: ${folder}\n`);
+
+    await app.command("Programs");
+    await app.click("combobox", "Text editor");
+    await app.click("option", "Another program…");
+    await app.fill("Program", desk.path("bin", "my editor"));
+    await app.click("button", "Apply");
+    await app.browser.keys("Escape");
+    await app.goneFrom("dialog", "Settings");
+    await app.click("button", "Open in the editor");
+    await expect.poll(opened, { timeout: 10_000 }).toContain(`my editor: ${folder}\n`);
+  });
+
   it("keeps the mode, the language, the tabs and the view after a restart", async () => {
     const folder = desk.repository("durable");
     await open(folder);
