@@ -25,6 +25,7 @@ React UI (src/)  ->  Tauri commands (src-tauri/)  ->  git-core (crates/git-core)
 - Environment: `LC_ALL=C.UTF-8` (English messages; plain `C` would break case-insensitive searches of accented text), `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` for reads, `GIT_PAGER=cat`, `CREATE_NO_WINDOW` on Windows. Read parsing never depends on user config: pass explicit `-c` and format options.
 - `GitError` is serialisable: `kind` (such as `Conflict`, `AuthFailed`, `NonFastForward`, `DirtyWorktree`, `LockHeld`, `HookFailed`, `NotARepository`, `Cancelled`, `Unknown`), `message`, `command`, `exit_code`, `stderr`. The UI translates `kind` into plain-language help.
 - One module per domain, each exposing async functions taking `&Git` and typed option structs. DTOs derive `Serialize`, `Deserialize`, `TS`, with camelCase fields.
+- `rewrite` changes history without a worktree: it builds commits and trees in memory and hands them to git as a pack. `plan` runs the whole computation in a temporary object directory, and `execute` refuses if its own result differs from the plan.
 - Commit graph lanes are computed in Rust, page by page, with resumable state, so 100k+ commit histories scroll smoothly.
 
 ### Adding a domain module
