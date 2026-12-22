@@ -162,6 +162,7 @@ struct Contents<'a> {
     blobs: HashMap<Oid, Option<Oid>>,
     seen: HashSet<Oid>,
     binary: HashSet<Oid>,
+    empty_blob: Oid,
     report: Report,
 }
 
@@ -290,6 +291,11 @@ impl Visitor for Contents<'_> {
                 self.report.removed.add(path());
                 None
             }
+            // A symbolic link must lead somewhere: git could not create it.
+            Some(Some(oid)) if entry.mode.is_link() && *oid == self.empty_blob => {
+                self.report.removed.add(path());
+                None
+            }
             Some(Some(oid)) => {
                 self.report.replaced.add(path());
                 Some(Entry { oid: *oid, ..entry })
@@ -372,6 +378,7 @@ pub(super) async fn run(
         blobs: HashMap::new(),
         seen: HashSet::new(),
         binary: HashSet::new(),
+        empty_blob: objects.id_of(Kind::Blob, b"")?,
         report: Report::default(),
     };
     if contents.is_empty() && text.is_empty() && filter.directory.is_none() {

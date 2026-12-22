@@ -584,6 +584,10 @@ impl Mode {
         digits.strip_prefix(b"0").unwrap_or(digits) == b"40000"
     }
 
+    pub fn is_link(&self) -> bool {
+        self.as_bytes() == b"120000"
+    }
+
     /// Whether the object is a file or a symbolic link, rather than a directory or a submodule.
     pub fn is_blob(&self) -> bool {
         !self.is_tree() && self.as_bytes() != b"160000"

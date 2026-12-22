@@ -2091,3 +2091,18 @@ async fn only_what_is_asked_changes_in_unusual_commits() {
         assert_eq!(raw(&repo, "main"), expected);
     }
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn symbolic_links_to_nothing_are_removed() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    std::os::unix::fs::symlink("hunter2", repo.path().join("link")).unwrap();
+    repo.commit_file("a", "1", "one");
+    let mut filter = replace("hunter2");
+    filter.replace_text[0].replace = Some(Secret::new(""));
+    // Git cannot create a link without target.
+    filtered(&repo, filter).await;
+    assert_eq!(files(&repo, "main"), ["a"]);
+    assert_eq!(status(&repo), "");
+}
