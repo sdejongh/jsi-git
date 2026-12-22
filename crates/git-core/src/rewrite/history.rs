@@ -502,7 +502,14 @@ pub(super) async fn run(
                         })
                 });
             }
-            let parents: Vec<Oid> = from.into_iter().map(|(new, _)| new).collect();
+            let mut parents: Vec<Oid> = from.into_iter().map(|(new, _)| new).collect();
+            if old_parents
+                .iter()
+                .all(|parent| outcomes.get(parent).and_then(|new| new.new) == Some(*parent))
+            {
+                // Some tools wrote the same parent twice. Not ours to clean.
+                parents.clone_from(&old_parents);
+            }
             old_graph.add(*oid, &old_parents);
 
             let was_empty = match old_parents[..] {

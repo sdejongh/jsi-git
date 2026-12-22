@@ -630,11 +630,19 @@ pub(super) fn write_tree(entries: &[Entry]) -> Vec<u8> {
 
 /// Puts entries in the order git requires, where directories sort as if their name ended with `/`.
 pub(super) fn sort_tree(entries: &mut [Entry]) {
+    entries.sort_by(compare);
+}
+
+pub(super) fn is_sorted(entries: &[Entry]) -> bool {
+    entries.is_sorted_by(|a, b| compare(a, b).is_le())
+}
+
+fn compare(a: &Entry, b: &Entry) -> std::cmp::Ordering {
     fn key(entry: &Entry) -> impl Iterator<Item = u8> + '_ {
         let slash = entry.mode.is_tree().then_some(b'/');
         entry.name.iter().copied().chain(slash)
     }
-    entries.sort_by(|a, b| key(a).cmp(key(b)));
+    key(a).cmp(key(b))
 }
 
 #[cfg(test)]

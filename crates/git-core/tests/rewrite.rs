@@ -2106,3 +2106,38 @@ async fn symbolic_links_to_nothing_are_removed() {
     assert_eq!(files(&repo, "main"), ["a"]);
     assert_eq!(status(&repo), "");
 }
+
+#[tokio::test]
+async fn commits_that_other_tools_wrote_badly_are_left_alone() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    let blob = repo.rev("main:a");
+    let raw_blob: Vec<u8> = (0..20)
+        .map(|index| u8::from_str_radix(&blob[index * 2..][..2], 16).unwrap())
+        .collect();
+    // Not in order.
+    let entries: Vec<u8> = ["b", "a"]
+        .iter()
+        .flat_map(|name| [b"100644 ", name.as_bytes(), b"\0", &raw_blob].concat())
+        .collect();
+    let options = ["hash-object", "-t", "tree", "-w", "--stdin", "--literally"];
+    let unordered = repo.run_with_stdin(&options, &entries);
+    // And the same parent twice.
+    let odd = raw_commit(&repo, unordered.trim(), &[&root, &root], 1, b"\nodd\n");
+    repo.run(&["update-ref", "refs/heads/odd", &odd]);
+    let tip = repo.commit_file("secret", "hunter2", "leak");
+
+    let mut filter = remove(&["secret"]);
+    filter.remove_larger_than = Some(1000);
+    let rewrite = Rewrite::FilterHistory { filter };
+    let options = RewriteOptions::default();
+    let plan = planned(&repo, &rewrite, &options).await;
+    let refs: Vec<_> = plan
+        .refs
+        .iter()
+        .map(|reference| &reference.name[..])
+        .collect();
+    assert_eq!((plan.commits, refs), (1, vec!["refs/heads/main"]));
+    assert_eq!(plan.refs[0].old, tip);
+}

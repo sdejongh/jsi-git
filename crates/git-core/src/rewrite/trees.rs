@@ -9,7 +9,9 @@ use std::{
     sync::Arc,
 };
 
-use super::objects::{Entry, Kind, Mode, Objects, Oid, parse_tree, sort_tree, write_tree};
+use super::objects::{
+    Entry, Kind, Mode, Objects, Oid, is_sorted, parse_tree, sort_tree, write_tree,
+};
 use crate::error::Result;
 
 /// What becomes of an entry of a tree. An entry without slot is removed.
@@ -63,6 +65,7 @@ pub(super) async fn rewrite<V: Visitor>(
 ) -> Result<()> {
     let roots: Vec<_> = roots.into_iter().collect();
     let mut loaded: HashMap<Key<V::Place>, Vec<Slot<V::Place>>> = HashMap::new();
+    let mut unusual: HashMap<Oid, Vec<Entry>> = HashMap::new();
     let mut frontier = roots.clone();
     let mut blobs = Vec::new();
     loop {
@@ -80,7 +83,11 @@ pub(super) async fn rewrite<V: Visitor>(
         let format = objects.format;
         objects
             .read(&oids, |oid, data| {
-                contents.insert(oid, parse_tree(format, data)?);
+                let entries = parse_tree(format, data)?;
+                if !is_sorted(&entries) {
+                    unusual.insert(oid, entries.clone());
+                }
+                contents.insert(oid, entries);
                 Ok(())
             })
             .await?;
@@ -102,7 +109,7 @@ pub(super) async fn rewrite<V: Visitor>(
     }
     visitor.prepare(objects, blobs).await?;
     for root in roots {
-        build(objects, visitor, done, &mut loaded, root)?;
+        build(objects, visitor, done, (&mut loaded, &unusual), root)?;
     }
     Ok(())
 }
@@ -112,7 +119,11 @@ fn build<V: Visitor>(
     objects: &mut Objects,
     visitor: &mut V,
     done: &mut Done<V::Place>,
-    loaded: &mut HashMap<Key<V::Place>, Vec<Slot<V::Place>>>,
+    // The second ones are in an order that git does not write any more. Kept if nothing changes.
+    (loaded, unusual): (
+        &mut HashMap<Key<V::Place>, Vec<Slot<V::Place>>>,
+        &HashMap<Oid, Vec<Entry>>,
+    ),
     key: Key<V::Place>,
 ) -> Result<Option<Oid>> {
     if let Some(result) = done.get(&key) {
@@ -130,7 +141,7 @@ fn build<V: Visitor>(
                 place,
                 oid,
             } => {
-                let result = build(objects, visitor, done, loaded, (place, oid))?
+                let result = build(objects, visitor, done, (loaded, unusual), (place, oid))?
                     // Not written by git, but found in the wild. Not ours to clean.
                     .or(oid.filter(|oid| *oid == empty));
                 entries.extend(result.map(|oid| Entry { mode, name, oid }));
@@ -141,6 +152,16 @@ fn build<V: Visitor>(
         None
     } else {
         sort_tree(&mut entries);
+        if let Some(oid) = key.1
+            && let Some(original) = unusual.get(&oid)
+        {
+            let mut sorted = original.clone();
+            sort_tree(&mut sorted);
+            if sorted == entries {
+                done.insert(key, Some(oid));
+                return Ok(Some(oid));
+            }
+        }
         let data = write_tree(&entries);
         let oid = objects.id_of(Kind::Tree, &data)?;
         if key.1 != Some(oid) {
