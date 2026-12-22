@@ -312,11 +312,12 @@ async fn a_cancelled_handle_runs_nothing() {
 #[tokio::test]
 async fn a_background_process_does_not_block_the_command() {
     let sandbox = Sandbox::new();
-    alias(&sandbox, "daemon", "echo started; sleep 30 &");
+    // A name that is no git command, which would run instead of the alias.
+    alias(&sandbox, "start-in-background", "echo started; sleep 30 &");
     let repo = sandbox.repo("repo");
     let git = repo.git().await;
     let start = Instant::now();
-    let output = git.write("daemon").run().await.unwrap();
+    let output = git.write("start-in-background").run().await.unwrap();
     assert_eq!(output.text(), "started");
     assert!(start.elapsed() < Duration::from_secs(5));
 }

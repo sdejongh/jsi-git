@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used)]
+
 use forge::*;
 use serde_json::json;
 use wiremock::matchers::{method, path};

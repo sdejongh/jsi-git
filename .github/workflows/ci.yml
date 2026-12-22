@@ -88,6 +88,8 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Tests
+        # A test that hangs should not hold the job until its own limit.
+        timeout-minutes: 15
         run: cargo test --workspace
 
   bindings:
