@@ -237,7 +237,6 @@
     "title": "Plan for {{branch}}",
     "commits_one": "{{count}} commit",
     "commits_other": "{{count}} commits",
-    "tip": "Drag commits to reorder them, and choose for each what happens to it. This is only a plan: nothing changes until you start it.",
     "list": "Steps of the plan",
     "close": "Close the plan",
     "start": "Rewrite the branch",

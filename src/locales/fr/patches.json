@@ -5,7 +5,7 @@
   "command": {
     "apply": "Appliquer un patch",
     "export": "Enregistrer des commits en fichiers patch",
-    "request": "Préparer un message de demande de pull",
+    "request": "Préparer un message de pull request",
     "send": "Envoyer des patchs par e-mail"
   },
   "menu": {
@@ -26,7 +26,7 @@
     "label": "Patchs",
     "apply": "Appliquer",
     "export": "Enregistrer en fichiers",
-    "request": "Message de demande de pull",
+    "request": "Message de pull request",
     "send": "Envoyer"
   },
   "export": {
@@ -135,7 +135,7 @@
     "done": "Série quilt importée"
   },
   "request": {
-    "help": "Certains projets n’ont pas de page web pour les demandes de pull : un e-mail dit où est votre travail et ce qu’il contient. Poussez d’abord la branche, puis collez ce texte dans un e-mail.",
+    "help": "Certains projets n’ont pas de page web pour les pull requests : un e-mail dit où est votre travail et ce qu’il contient. Poussez d’abord la branche, puis collez ce texte dans un e-mail.",
     "base": "Branche où ajouter mon travail",
     "baseHelp": "Le message liste ce qu’elle n’a pas.",
     "url": "Où se trouve ma branche",

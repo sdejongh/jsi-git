@@ -7,7 +7,6 @@ import {
   Button,
   CommandPreview,
   chooseAction,
-  Explain,
   IconButton,
   openDialog,
   PanelHeader,
@@ -114,9 +113,6 @@ export function DraftEditor({ repo, draft }: { repo: Repository; draft: Draft })
           </>
         }
       />
-      <Explain tipId="rebase.plan" className="mx-pad my-2">
-        {t("plan.tip")}
-      </Explain>
       {isStale && (
         <Banner
           tone="warning"

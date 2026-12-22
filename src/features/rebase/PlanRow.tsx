@@ -253,7 +253,7 @@ function CommitContent({
     "inline-flex h-control-sm shrink-0 items-center gap-1.5 rounded-control px-2 font-medium text-sm",
     toneClass[tone],
     choice === "pick" && "bg-transparent text-muted",
-    "guided:w-40 compact:w-20 visual:w-36",
+    "guided:w-44 compact:w-24 visual:w-40",
   );
   const face = (
     <>

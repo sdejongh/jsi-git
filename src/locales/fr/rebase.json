@@ -264,7 +264,6 @@
     "commits_one": "{{count}} commit",
     "commits_many": "{{count}} commits",
     "commits_other": "{{count}} commits",
-    "tip": "Faites glisser les commits pour les réordonner, et choisissez pour chacun ce qu’il devient. Ce n’est qu’un plan : rien ne change tant que vous ne le lancez pas.",
     "list": "Étapes du plan",
     "close": "Fermer le plan",
     "start": "Réécrire la branche",

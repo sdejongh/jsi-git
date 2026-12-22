@@ -225,10 +225,19 @@ export class App {
   /** Types in the field with this label. */
   async fill(label: string, value: string): Promise<void> {
     const field = this.browser.$(
-      `//input[@aria-label=${literal(label)} or @id=//label[normalize-space(.)=${literal(label)}]/@for]`,
+      `//*[self::input or self::textarea][@aria-label=${literal(label)} or @id=//label[normalize-space(.)=${literal(label)}]/@for]`,
     );
     await field.waitForDisplayed({ timeout: 15_000, timeoutMsg: `No field labelled "${label}"` });
     await field.setValue(value);
+    // On a busy machine, the driver sometimes releases Shift too early.
+    for (let i = 0; i < 3 && (await field.getValue()) !== value; i++) await field.setValue(value);
+  }
+
+  /** Clicks a checkbox or a radio button by its label, which can be longer. */
+  async tick(label: string): Promise<void> {
+    const text = this.browser.$(`//label[contains(normalize-space(.), ${literal(label)})]`);
+    await text.waitForClickable({ timeout: 15_000, timeoutMsg: `No label "${label}"` });
+    await text.click();
   }
 
   /** Runs a command of the palette by its title. */

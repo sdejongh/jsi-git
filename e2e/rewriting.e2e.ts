@@ -55,6 +55,7 @@ describe("an interactive rebase", () => {
     const before = headOf(folder);
     await openHistory(folder);
     await onCommit("feat: page two", "Reorganise from this commit");
+    await app.find("button", "Rewrite the branch");
     // The newest is at the top: two goes above three.
     await app.click("option", "feat: page two", { part: true });
     await app.click("button", "Move up");
@@ -65,6 +66,7 @@ describe("an interactive rebase", () => {
 
     await app.click("button", "Rewrite the branch");
     await app.see("Branch rewritten: 3 → 2 commits");
+    await app.screenshot("rebase-done");
     expect(subjects(folder)).toEqual([
       "feat: page two",
       "feat: page three",
@@ -100,7 +102,7 @@ describe("an interactive rebase", () => {
     await onCommit("feat: two things", "Stop here to change its files");
     await app.click("button", "Split into several commits");
     await app.see("Commit 1: choose its files");
-    await app.click("checkbox", "README.md", { part: true });
+    await app.tick("README.md");
     await app.click("button", "Commit 1 file");
     await app.see("Commit 2: choose its files");
     await app.click("button", "Commit the last file");
@@ -136,7 +138,7 @@ describe("a direct action", () => {
     await openHistory(folder);
     await onCommit("feat: page two", "Change the message…");
     await app.find("dialog", "Change the message", { part: true });
-    await app.browser.$("[role=dialog] textarea").setValue("feat: the second page");
+    await app.fill("Message", "feat: the second page");
     await app.click("button", "Change the message");
     await app.see("Message changed, by a rebase");
     expect(subjects(folder).slice(0, 3)).toEqual([
@@ -190,7 +192,7 @@ describe("a reset", () => {
     writeFileSync(file, "one, not finished\n");
     await openHistory(folder);
     await onCommit("feat: page two", "Move main to here (reset)");
-    await app.click("radio", "Make everything as in this commit", { part: true });
+    await app.tick("Make everything as in this commit");
     await app.see("one.txt");
     await app.click("button", "Discard 1 changed file and move");
     await app.see("main is now on");
@@ -241,7 +243,7 @@ describe("patches", () => {
 
     desk.git(folder, "reset", "--quiet", "--hard", three as string);
     await app.click("tab", "Apply");
-    await app.browser.$("textarea").setValue(patch);
+    await app.fill("Patch", patch);
     await app.see("It applies, and touches 1 file");
     await app.click("button", "Make 1 commit");
     await app.see("1 commit added from a patch");
