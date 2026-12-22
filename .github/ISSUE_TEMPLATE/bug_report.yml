@@ -1,0 +1,69 @@
+name: Bug report
+description: Report something that does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please search existing issues first.
+        Do not paste tokens, passwords or private repository content.
+
+  - type: input
+    id: version
+    attributes:
+      label: JSI Git version
+      description: Shown in the About panel, or the tag you installed.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux (Fedora or Debian family)
+        - Linux (other)
+    validations:
+      required: true
+
+  - type: input
+    id: git-version
+    attributes:
+      label: Git version
+      description: Output of `git --version`.
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, and what did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a repository
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: command-log
+    attributes:
+      label: Command log
+      description: Copy the relevant lines from the Activity panel, or the git error shown in the app. Remove anything private.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues.
+          required: true
