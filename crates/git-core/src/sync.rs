@@ -12,6 +12,7 @@ use ts_rs::TS;
 use crate::{
     error::{GitError, Result},
     file_ops::unmerged_paths,
+    outcome::AutostashWatch,
     parse::split_once,
     path::RepoPath,
     refs,
@@ -238,7 +239,8 @@ pub struct PullResult {
     /// `None` if there was no commit.
     pub old_oid: Option<String>,
     pub new_oid: Option<String>,
-    /// Files in conflict after putting the stashed changes back. They are still in the stash.
+    /// Files whose stashed changes could not be put back, usually because of a conflict. They are
+    /// still in the stash.
     pub autostash_conflicts: Vec<RepoPath>,
 }
 
@@ -283,8 +285,10 @@ pub async fn pull(git: &Git, options: &PullOptions) -> Result<PullResult> {
     let head = Revision::head();
     let old_oid = repo::try_resolve(git, &head).await?;
     let was_busy = !repo::operations(git).await?.is_empty();
+    let autostash = AutostashWatch::new(git).await?;
     let result = command.run().await;
     let new_oid = repo::try_resolve(git, &head).await?;
+    let kept = autostash.kept(git).await?;
     let files = match &result {
         Ok(_) => Vec::new(),
         Err(_) => unmerged_paths(git).await?,
@@ -292,7 +296,7 @@ pub async fn pull(git: &Git, options: &PullOptions) -> Result<PullResult> {
     let (outcome, autostash_conflicts) = match result {
         Ok(_) => {
             let outcome = integration(git, old_oid.as_deref(), new_oid.as_deref()).await?;
-            (outcome, unmerged_paths(git).await?)
+            (outcome, not_put_back(git, kept.as_deref()).await?)
         }
         Err(error) => {
             let operation = repo::operations(git)
@@ -307,6 +311,11 @@ pub async fn pull(git: &Git, options: &PullOptions) -> Result<PullResult> {
                 {
                     (PullOutcome::Conflicts { operation, files }, Vec::new())
                 }
+                // Since git 2.98, failing to put the stashed changes back is a failure.
+                None if !was_busy && kept.is_some() && new_oid != old_oid => {
+                    let outcome = integration(git, old_oid.as_deref(), new_oid.as_deref()).await?;
+                    (outcome, not_put_back(git, kept.as_deref()).await?)
+                }
                 _ => return Err(error),
             }
         }
@@ -317,6 +326,22 @@ pub async fn pull(git: &Git, options: &PullOptions) -> Result<PullResult> {
         new_oid,
         autostash_conflicts,
     })
+}
+
+/// The files in conflict because of the changes that were set aside, or else all the files of the
+/// stash that still holds them.
+async fn not_put_back(git: &Git, stash: Option<&str>) -> Result<Vec<RepoPath>> {
+    let conflicts = unmerged_paths(git).await?;
+    let Some(stash) = stash.filter(|_| conflicts.is_empty()) else {
+        return Ok(conflicts);
+    };
+    let output = git
+        .read("diff-tree")
+        .args(["-r", "--name-only", "--no-renames", "-z"])
+        .revs([&format!("{stash}^1"), stash])
+        .run()
+        .await?;
+    Ok(output.nul_fields().map(RepoPath::from_git).collect())
 }
 
 async fn integration(git: &Git, old: Option<&str>, new: Option<&str>) -> Result<PullOutcome> {
@@ -653,6 +678,8 @@ fn parse_push(stdout: &[u8]) -> Vec<PushedRef> {
             continue;
         };
         let summary = text::lossy(summary);
+        // The flag is all that is documented. The reasons are the same from git 2.40 to 2.98, and an
+        // unknown one is a plain rejection.
         let status = match flag {
             b' ' => PushStatus::FastForwarded,
             b'+' => PushStatus::Forced,
@@ -691,6 +718,9 @@ pub struct PushDestination {
     pub remote: String,
     /// Full name of the branch on the remote.
     pub destination: String,
+    /// Whether git itself would push there. If not, this is the branch of the same name: with
+    /// `push.default = simple`, git refuses when the upstream has another name.
+    pub is_configured: bool,
 }
 
 /// A suggestion: the configured branch, or the one of the same name. `None` if the branch does not
@@ -698,7 +728,7 @@ pub struct PushDestination {
 pub async fn push_destination(git: &Git, branch: &BranchName) -> Result<Option<PushDestination>> {
     let output = git
         .read("for-each-ref")
-        .arg("--format=%(refname)%00%(push:remotename)%00%(push:remoteref)%00")
+        .arg("--format=%(refname)%00%(push:remotename)%00%(push:remoteref)%00%(push)%00")
         .arg(branch.full_ref())
         .run()
         .await?;
@@ -707,19 +737,27 @@ pub async fn push_destination(git: &Git, branch: &BranchName) -> Result<Option<P
             text::escape(name),
             text::escape(fields.next()?),
             text::escape(fields.next()?),
+            text::escape(fields.next()?),
         ))
     })?;
     Ok(found
         .into_iter()
-        .find(|(name, remote, _)| *name == branch.full_ref() && !remote.is_empty())
-        .map(|(_, remote, destination)| PushDestination {
-            remote,
-            // Empty with `push.default = matching`, for instance.
-            destination: if destination.is_empty() {
-                branch.full_ref()
+        .find(|(name, remote, ..)| *name == branch.full_ref() && !remote.is_empty())
+        .map(|(_, remote, remote_ref, tracking_ref)| {
+            // Git only fills the first one from `remote.<name>.push`. What `push.default` chooses shows
+            // in the second one.
+            let configured = if remote_ref.is_empty() {
+                tracking_ref
+                    .strip_prefix(&format!("refs/remotes/{remote}/"))
+                    .map(|name| format!("refs/heads/{name}"))
             } else {
-                destination
-            },
+                Some(remote_ref)
+            };
+            PushDestination {
+                remote,
+                is_configured: configured.is_some(),
+                destination: configured.unwrap_or_else(|| branch.full_ref()),
+            }
         }))
 }
 

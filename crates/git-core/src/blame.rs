@@ -1,6 +1,6 @@
 //! Who last changed each line of a file.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, ffi::OsString};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -9,9 +9,9 @@ use crate::{
     error::{GitError, Result},
     log::Person,
     parse::split_once,
-    path::RepoPath,
+    path::{RepoPath, os_string_from_bytes},
     repo,
-    runner::Git,
+    runner::{Cmd, Feature, Git},
     text,
     validate::Revision,
 };
@@ -124,10 +124,70 @@ pub struct Blame {
 }
 
 pub async fn blame(git: &Git, path: &RepoPath, options: &BlameOptions) -> Result<Blame> {
+    let output = command(git, options)
+        .await?
+        .arg("--porcelain")
+        .revs(revision(git, options).await?)
+        .paths([path])
+        .run()
+        .await?;
+    let mut blame = parse(&output.stdout)?;
+    if !git.supports(Feature::BlameMarks) && ignores_some(git, options).await? {
+        // Older versions only mark the lines in the format for humans, before the commit id.
+        let output = command(git, options)
+            .await?
+            .args(["-s", "-l"])
+            .revs(revision(git, options).await?)
+            .paths([path])
+            .run()
+            .await?;
+        let lines = blame.hunks.iter_mut().flat_map(|hunk| &mut hunk.lines);
+        for (line, marked) in lines.zip(output.stdout.split(|byte| *byte == b'\n')) {
+            let mut marks = marked
+                .iter()
+                .take_while(|byte| !byte.is_ascii_alphanumeric());
+            line.is_unblamable = marks.clone().any(|mark| *mark == b'*');
+            line.is_ignored = marks.any(|mark| *mark == b'?');
+        }
+    }
+    Ok(blame)
+}
+
+async fn revision(git: &Git, options: &BlameOptions) -> Result<Option<String>> {
+    match &options.revision {
+        Some(revision) => repo::resolve(git, revision).await.map(Some),
+        None => Ok(None),
+    }
+}
+
+/// Whether commits can be looked through.
+async fn ignores_some(git: &Git, options: &BlameOptions) -> Result<bool> {
+    if options.use_ignore_file || !options.ignore_revisions.is_empty() {
+        return Ok(true);
+    }
+    Ok(!options.no_configured_ignores && !configured_ignores(git).await?.is_empty())
+}
+
+/// The files of `blame.ignoreRevsFile`.
+async fn configured_ignores(git: &Git) -> Result<Vec<OsString>> {
+    let output = git
+        .read("config")
+        .args(["-z", "--type=path", "--get-all", "blame.ignoreRevsFile"])
+        .ok_codes(&[0, 1])
+        .run()
+        .await?;
+    output
+        .nul_fields()
+        .map(|file| os_string_from_bytes(file.to_vec()))
+        .collect()
+}
+
+/// The command without its output format and what it reads.
+async fn command(git: &Git, options: &BlameOptions) -> Result<Cmd> {
     let mut cmd = git
         .read("blame")
         // Text conversion would run a command and show something else than the file.
-        .args(["--porcelain", "--no-textconv", "--no-progress"])
+        .args(["--no-textconv", "--no-progress"])
         .config("blame.markIgnoredLines", "true")
         .config("blame.markUnblamableLines", "true")
         .arg_if(options.ignore_whitespace, "-w");
@@ -146,6 +206,18 @@ pub async fn blame(git: &Git, path: &RepoPath, options: &BlameOptions) -> Result
     }
     // Clears the list of the configuration, even if it names a missing file.
     cmd = cmd.arg_if(options.no_configured_ignores, "--no-ignore-revs-file");
+    // Recent versions always use this one. It can only be cleared together with the others.
+    if git.supports(Feature::BlameDefaultIgnoreFile)
+        && !options.use_ignore_file
+        && !options.no_configured_ignores
+    {
+        cmd = cmd.arg("--no-ignore-revs-file");
+        for file in configured_ignores(git).await? {
+            let mut option = OsString::from("--ignore-revs-file=");
+            option.push(file);
+            cmd = cmd.arg(option);
+        }
+    }
     if options.use_ignore_file && git.cwd().join(IGNORE_REVS_FILE).is_file() {
         cmd = cmd.arg(format!("--ignore-revs-file={IGNORE_REVS_FILE}"));
     }
@@ -153,11 +225,7 @@ pub async fn blame(git: &Git, path: &RepoPath, options: &BlameOptions) -> Result
         let oid = repo::resolve(git, revision).await?;
         cmd = cmd.arg(format!("--ignore-rev={oid}"));
     }
-    if let Some(revision) = &options.revision {
-        cmd = cmd.rev(repo::resolve(git, revision).await?);
-    }
-    let output = cmd.paths([path]).run().await?;
-    parse(&output.stdout)
+    Ok(cmd)
 }
 
 /// What is known of a commit as the output goes: its details come only the first time.

@@ -19,15 +19,19 @@ use crate::{
 };
 
 /// Files of the git directory that describe an operation in progress.
-const OPERATION_FILES: [&str; 10] = [
+const OPERATION_FILES: [&str; 14] = [
     "MERGE_HEAD",
     "MERGE_MODE",
     "MERGE_MSG",
     "MERGE_RR",
     "SQUASH_MSG",
+    "MERGE_LABELS", // Since git 2.98
     "BISECT_ANCESTORS_OK",
+    "BISECT_FIRST_PARENT",
     "BISECT_LOG",
     "BISECT_NAMES",
+    "BISECT_RESET_WHEN_FOUND", // Since git 2.98
+    "BISECT_RUN",
     "BISECT_START",
     "BISECT_TERMS",
 ];
@@ -980,7 +984,8 @@ async fn scan_worktree(
         found.candidates.insert(path, true);
     }
     for line in output.stderr.lines() {
-        // Such a directory is silently absent from the list.
+        // Such a directory is absent from the list, and only this warning tells it. Same words from
+        // git 2.40 to 2.98. A test checks it.
         if let Some(rest) = line.strip_prefix("warning: could not open directory '")
             && let Some(end) = rest.rfind("': ")
         {

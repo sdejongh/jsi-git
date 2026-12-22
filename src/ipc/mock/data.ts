@@ -36,7 +36,12 @@ export interface MockRepo {
   redo: UndoEntry[];
   /** What was undone or redone. */
   reverted: UndoEntry[];
+  /** What puts the repository back, by entry. An entry without one only says that it was undone. */
+  restores: Map<string, Restore>;
 }
+
+/** Puts the repository back as it was, and returns what reverts that. */
+export type Restore = () => Restore;
 
 export interface MockState {
   registry: Registry;
@@ -44,7 +49,7 @@ export interface MockState {
   repos: Map<string, MockRepo>;
 }
 
-const noChange = {
+export const noChange = {
   originalPath: null,
   kind: "tracked" as const,
   staged: null,
@@ -58,7 +63,7 @@ const file = (path: string, staged: ChangeKind | null, unstaged: ChangeKind | nu
   staged,
   unstaged,
 });
-const untracked = (path: string): FileStatus => ({ ...noChange, path, kind: "untracked" });
+export const untracked = (path: string): FileStatus => ({ ...noChange, path, kind: "untracked" });
 export const conflicted = (path: string, conflict: ConflictKind = "bothModified"): FileStatus => ({
   ...noChange,
   path,
@@ -126,7 +131,10 @@ const seeds: RepoSeed[] = [
       file("public/logo.png", null, "modified"),
       file("public/app.min.js", null, "modified"),
       file("scripts/deploy.sh", null, "modified"),
-      file("vendor/charts", null, "modified"),
+      {
+        ...file("vendor/charts", null, "modified"),
+        submodule: { commitChanged: true, hasModifiedFiles: true, hasUntrackedFiles: false },
+      },
       file("legacy/print.css", null, "modified"),
       untracked("fixtures/events.sql"),
     ],
@@ -513,6 +521,7 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
     undo: seed.lastOperation ? [undoEntry(seed.lastOperation, null, hoursAgo(1))] : [],
     redo: [],
     reverted: [],
+    restores: new Map(),
   };
 }
 

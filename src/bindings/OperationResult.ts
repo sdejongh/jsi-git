@@ -10,7 +10,7 @@ export type OperationResult = { outcome: OperationOutcome,
  */
 output: string, 
 /**
- * The uncommitted changes that were set aside could not be put back. They are the last entry
- * of the stash.
+ * The operation is over, but the uncommitted changes that were set aside could not be put back.
+ * They are the last entry of the stash, and files can be in conflict because of them.
  */
 autostashConflict: boolean, };

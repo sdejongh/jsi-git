@@ -31,7 +31,9 @@ describe("repositories", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("git clone https://example.org/team/project.git /home/me/project");
     await userEvent.click(screen.getByRole("button", { name: "Clone" }));
+    expect(await screen.findByRole("region", { name: "Cloning project" })).toBeInTheDocument();
     expect(await screen.findByText("project is ready")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Cloning project" })).not.toBeInTheDocument();
     await waitFor(() => expect(useWorkspace.getState().tabs).toHaveLength(2));
   });
 

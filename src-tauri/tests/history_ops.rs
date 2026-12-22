@@ -22,10 +22,9 @@ async fn commits() {
     let amend = json!({ "repoId": id, "options": { "message": "amended", "amend": true } });
     page.undone(&repo, "commit_create", amend, "amend");
 
-    let made = page.call(
-        "commit_create",
-        json!({ "repoId": id, "options": { "message": "second" } }),
-    );
+    let commit = json!({ "repoId": id, "options": { "message": "second" } });
+    page.undone(&repo, "commit_create", commit.clone(), "commit");
+    let made = page.call("commit_create", commit);
     assert_eq!(made["oid"], repo.rev("HEAD"));
     repo.write("a.txt", "fix\n");
     repo.stage_all();
@@ -42,6 +41,13 @@ async fn commits() {
     );
     page.call("commit_message_template", json!({ "repoId": id }));
     page.call("commit_signing_config", json!({ "repoId": id }));
+
+    let empty = page.app.sandbox.repo("empty");
+    let id = page.app.add(empty.path()).await;
+    empty.write("a.txt", "one\n");
+    empty.stage_all();
+    let first = json!({ "repoId": id, "options": { "message": "first" } });
+    page.undone(&empty, "commit_create", first, "commit");
 }
 
 /// Stops `main` in the middle of merging `theirs`.

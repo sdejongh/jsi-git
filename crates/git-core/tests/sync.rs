@@ -267,6 +267,17 @@ async fn pull_conflicts_and_autostash() {
     assert_eq!(result.outcome, PullOutcome::FastForwarded);
     assert_eq!(result.autostash_conflicts.len(), 1);
 
+    work.run(&["reset", "--quiet", "--hard", "origin/main~1"]);
+    work.write("file.txt", "uncommitted again\n");
+    let options = PullOptions {
+        mode: Some(PullMode::Rebase),
+        ..options
+    };
+    let result = pull(&git, &options).await.unwrap();
+    assert_eq!(result.outcome, PullOutcome::FastForwarded);
+    assert_eq!(result.autostash_conflicts.len(), 1);
+    assert_eq!(work.run(&["stash", "list"]).lines().count(), 2);
+
     for (mode, operation, abort) in [
         (PullMode::Merge, OperationKind::Merge, "merge"),
         (PullMode::Rebase, OperationKind::Rebase, "rebase"),
@@ -365,8 +376,28 @@ async fn push_results_per_ref() {
         Some(PushDestination {
             remote: "origin".to_owned(),
             destination: "refs/heads/feat/é".to_owned(),
+            is_configured: true,
         })
     );
+    // A branch started from another one, which git took as its upstream.
+    work.run(&["branch", "--track", "topic", "origin/main"]);
+    work.run(&["config", "push.default", "simple"]);
+    let topic = BranchName::new("topic").unwrap();
+    assert_eq!(
+        push_destination(&git, &topic).await.unwrap(),
+        Some(PushDestination {
+            remote: "origin".to_owned(),
+            destination: "refs/heads/topic".to_owned(),
+            is_configured: false,
+        })
+    );
+    work.run(&["config", "push.default", "upstream"]);
+    let found = push_destination(&git, &topic).await.unwrap().unwrap();
+    assert_eq!(
+        (found.destination.as_str(), found.is_configured),
+        (MAIN, true)
+    );
+    work.run(&["config", "--unset", "push.default"]);
     let none = BranchName::new("none").unwrap();
     assert_eq!(push_destination(&git, &none).await.unwrap(), None);
 

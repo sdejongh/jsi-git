@@ -4,7 +4,7 @@ import type { TagVerification } from "@/bindings/TagVerification";
 import { asOperation, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
 import { findCommit, moveLabel, newOid, refsChanged } from "@/ipc/mock/refs";
-import { restorePoint } from "@/ipc/mock/restore";
+import { restorePoint } from "@/ipc/mock/worktree";
 import type { RepoId, Tag } from "@/ipc/types";
 
 type Repo = { repoId: RepoId };
@@ -43,7 +43,7 @@ function create({ repoId, name, options }: Named & { options: CreateTagOptions |
   const known = repo.tags.find((tag) => tag.name === name);
   if (known && !options?.force) throw mockError("alreadyExists", `fatal: tag '${name}' already exists`);
   const commit = findCommit(repo, options?.target ?? "HEAD");
-  if (options?.force) restorePoint(repo, "tagCreate", name);
+  if (options?.force) restorePoint(repoId, "tagCreate", name);
   const kind = options?.kind ?? { type: "lightweight" };
   const oid = newOid();
   if (kind.type !== "lightweight") messages.set(oid, kind.message);
@@ -89,7 +89,7 @@ export const mockHandlers: MockHandlers = {
   tag_delete: ({ repoId, name }: Named) => {
     const repo = mockRepo(repoId);
     const tag = tagOf(repo, name);
-    restorePoint(repo, "tagDelete", name);
+    restorePoint(repoId, "tagDelete", name);
     repo.tags = repo.tags.filter((item) => item !== tag);
     moveLabel(repo, "tag", name, null);
     logCommand(repoId, ["tag", "--delete", name]);

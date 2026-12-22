@@ -25,6 +25,8 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test/setup.ts"],
     css: false,
+    // More of them only wait for each other: each one renders the whole application.
+    maxWorkers: "50%",
     // Tests that go through the whole application are slow on a busy machine.
     testTimeout: 40_000,
   },

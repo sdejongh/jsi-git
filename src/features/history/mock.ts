@@ -17,8 +17,9 @@ import type { LogFilter } from "@/bindings/LogFilter";
 import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import { logCommand, type MockHandlers, mockError, mockRepo } from "@/ipc/mock";
-import { baseHandlers } from "@/ipc/mock/handlers";
-import { bodyOf, filesOf, hunksOf, madeCommits, pushGraph, seedOf } from "@/ipc/mock/history";
+import type { DiffRequest } from "@/ipc/mock/diffs";
+import { bodyOf, filesOf, hunksOf, isMade, pushGraph, seedOf } from "@/ipc/mock/history";
+import { worktreeChanges, worktreeDiff } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 import { keepsGraph } from "./query";
 
@@ -48,7 +49,7 @@ function resolve(repoId: RepoId, revision: string): Commit {
     const parent = index.get(stash.base) as Commit;
     return { ...parent, oid: stash.oid, parents: [stash.base], subject: stash.message, refs: [] };
   }
-  if (madeCommits.has(base) && !index.has(base)) {
+  if (isMade(base) && !index.has(base)) {
     return { ...(repo.commits[0] as Commit), oid: base, parents: [], refs: [] };
   }
   let commit = index.get(base);
@@ -196,6 +197,7 @@ function detail(repoId: RepoId, revision: string): CommitDetail {
 
 function targetFiles(repoId: RepoId, target: DiffTarget): FileChange[] {
   if (target.type === "commit") return filesOf(resolve(repoId, target.revision).oid);
+  if (target.type === "staged" || target.type === "unstaged") return worktreeChanges(repoId, target.type);
   if (target.type !== "revisions") return [];
   const from = resolve(repoId, target.from);
   const to = resolve(repoId, target.to);
@@ -204,10 +206,14 @@ function targetFiles(repoId: RepoId, target: DiffTarget): FileChange[] {
   return [...files.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
-function fileDiff(args: { repoId: RepoId; target: DiffTarget; path: string }): FileDiff | null {
-  const { repoId, target, path } = args;
+function fileDiff({ repoId, ...request }: { repoId: RepoId } & DiffRequest): FileDiff | null {
+  const { target, path } = request;
   if (target.type !== "commit" && target.type !== "revisions") {
-    return baseHandlers.diff_file?.(args) as FileDiff | null;
+    logCommand(repoId, ["diff", ...(target.type === "staged" ? ["--cached"] : []), "--", path], {
+      durationMs: 11,
+      isInternal: true,
+    });
+    return worktreeDiff(repoId, request);
   }
   const file = targetFiles(repoId, target).find((item) => item.path === path);
   if (!file) return null;

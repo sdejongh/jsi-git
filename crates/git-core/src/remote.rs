@@ -200,7 +200,8 @@ pub async fn prune(git: &Git, name: &RemoteName, dry_run: bool) -> Result<Vec<St
         .rev(name)
         .run()
         .await?;
-    // ` * [would prune] origin/x` or ` * [pruned] origin/x`.
+    // ` * [would prune] origin/x` or ` * [pruned] origin/x`, whatever the words. There is no other
+    // way to know what `--dry-run` found.
     Ok(output
         .text()
         .lines()

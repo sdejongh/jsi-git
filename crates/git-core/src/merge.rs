@@ -9,13 +9,13 @@ use crate::{
     error::{GitError, Result},
     message::{clean, unattended},
     outcome::{
-        ContinueOptions, Finished, OperationResult, check_can_start, check_no_conflict, conclude,
-        is_in_progress, not_in_progress,
+        AutostashWatch, ContinueOptions, Finished, OperationResult, check_can_start,
+        check_no_conflict, conclude, is_in_progress, not_in_progress,
     },
     parse::{Fields, split_once},
     path::RepoPath,
     repo::{self, OperationKind},
-    runner::{Cmd, Git},
+    runner::{Cmd, Feature, Git},
     status::ConflictKind,
     text,
     validate::{BranchName, Revision, no_nul},
@@ -242,10 +242,18 @@ pub async fn merge(
         cmd = cmd.arg(format!("--message={}", clean(message)?));
     }
     let cmd = options.strategy.apply(cmd)?.revs(names);
-    let finished = Finished::run(cmd, "merge").await?;
-    let is_ready = options.squash
-        && finished.output.success()
-        && !finished.output.text().contains("Already up to date");
+    // A squash moves nothing, even when there was something to merge.
+    let mut has_news = false;
+    if options.squash
+        && let Some(head) = &head_before
+    {
+        for revision in revisions {
+            let theirs = repo::resolve(git, revision).await?;
+            has_news |= !is_ancestor(git, &theirs, head).await?;
+        }
+    }
+    let finished = Finished::run(git, cmd, "merge").await?;
+    let is_ready = has_news && finished.output.success();
     let mut result = conclude(git, OperationKind::Merge, head_before.as_deref(), finished).await?;
     if is_ready {
         result.outcome = crate::outcome::OperationOutcome::ReadyToCommit;
@@ -278,6 +286,7 @@ async fn short_name(git: &Git, revision: &Revision) -> Result<String> {
 pub async fn continue_merge(git: &Git, options: &ContinueOptions) -> Result<OperationResult> {
     check_in_progress(git).await?;
     check_no_conflict(git).await?;
+    let autostash = AutostashWatch::new(git).await?;
     let done = commit::commit(
         git,
         &CommitOptions {
@@ -289,7 +298,7 @@ pub async fn continue_merge(git: &Git, options: &ContinueOptions) -> Result<Oper
     .await?;
     Ok(OperationResult {
         outcome: crate::outcome::OperationOutcome::Completed { head: done.oid },
-        autostash_conflict: done.output.contains("autostash resulted in conflicts"),
+        autostash_conflict: autostash.kept(git).await?.is_some(),
         output: done.output,
     })
 }
@@ -421,7 +430,7 @@ pub async fn preview(
     Ok(preview)
 }
 
-async fn is_ancestor(git: &Git, ancestor: &str, descendant: &str) -> Result<bool> {
+pub(crate) async fn is_ancestor(git: &Git, ancestor: &str, descendant: &str) -> Result<bool> {
     let output = git
         .read("merge-base")
         .arg("--is-ancestor")
@@ -455,8 +464,8 @@ pub(crate) async fn merge_tree(
             "--allow-unrelated-histories",
         ])
         .opt("--merge-base=", base);
-    // Strategy options came with git 2.43. Without them the preview is only less precise.
-    if git.version().at_least(2, 43) {
+    // Without them the preview is only less precise.
+    if git.supports(Feature::MergeTreeOptions) {
         let options = StrategyOptions {
             strategy: None,
             ..strategy.clone()
@@ -493,6 +502,7 @@ fn parse_merge_tree<'a>(fields: impl Iterator<Item = &'a [u8]>) -> Result<Merged
         for _ in 0..count {
             paths.push(RepoPath::from_git(fields.next()?));
         }
+        // Documented as stable, unlike the message.
         let title = text::lossy(fields.next()?);
         fields.next()?; // The whole message
         if let Some(cause) = title

@@ -5,9 +5,9 @@ import type { StashPushOptions } from "@/bindings/StashPushOptions";
 import type { StashRef } from "@/bindings/StashRef";
 import { asOperation, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
-import { filesOf, madeCommits } from "@/ipc/mock/history";
+import { filesOf, recordCommit } from "@/ipc/mock/history";
 import { findCommit, headOf, moveLabel, newOid, refsChanged } from "@/ipc/mock/refs";
-import { restorePoint } from "@/ipc/mock/restore";
+import { restorePoint } from "@/ipc/mock/worktree";
 import type { FileStatus, RepoId, StashEntry } from "@/ipc/types";
 
 type Repo = { repoId: RepoId };
@@ -57,10 +57,10 @@ function keep(oid: string, files: FileStatus[]): Content {
     untrackedCommit: files.some(isUntracked) ? newOid() : null,
   };
   contents.set(oid, content);
-  madeCommits.set(oid, files.filter((file) => !isUntracked(file)).map(change));
-  madeCommits.set(content.indexCommit, files.filter((file) => file.staged).map(change));
+  recordCommit(oid, { files: files.filter((file) => !isUntracked(file)).map(change) });
+  recordCommit(content.indexCommit, { files: files.filter((file) => file.staged).map(change) });
   if (content.untrackedCommit)
-    madeCommits.set(content.untrackedCommit, files.filter(isUntracked).map(change));
+    recordCommit(content.untrackedCommit, { files: files.filter(isUntracked).map(change) });
   return content;
 }
 
@@ -149,7 +149,7 @@ function apply(drop: boolean) {
     const repo = mockRepo(repoId);
     const entry = find(repo, stash);
     await pause(200);
-    restorePoint(repo, drop ? "stashPop" : "stashApply", entry.message);
+    restorePoint(repoId, drop ? "stashPop" : "stashApply", entry.message);
     const outcome = put(repo, entry);
     if (outcome.type !== "applied") repo.undo.shift();
     else if (drop) repo.stashes = numbered(repo.stashes.filter((item) => item !== entry));
@@ -173,7 +173,7 @@ export const mockHandlers: MockHandlers = {
     if (repo.files.some((file) => file.kind === "tracked")) {
       throw mockError("dirtyWorktree", "error: Your local changes would be overwritten by checkout");
     }
-    restorePoint(repo, "stashBranch", name);
+    restorePoint(repoId, "stashBranch", name);
     const { subject, author, oid, committer } = findCommit(repo, entry.base);
     for (const branch of repo.branches.local) {
       if (branch.isHead) branch.worktree = null;
@@ -192,7 +192,7 @@ export const mockHandlers: MockHandlers = {
   stash_drop: ({ repoId, stash }: One) => {
     const repo = mockRepo(repoId);
     const entry = find(repo, stash);
-    restorePoint(repo, "stashDrop", entry.message);
+    restorePoint(repoId, "stashDrop", entry.message);
     repo.stashes = numbered(repo.stashes.filter((item) => item !== entry));
     logCommand(repoId, ["stash", "drop", `stash@{${entry.index}}`]);
     refsChanged(repoId, "stash");
@@ -200,7 +200,7 @@ export const mockHandlers: MockHandlers = {
   stash_clear: ({ repoId }: Repo) => {
     const repo = mockRepo(repoId);
     const all = repo.stashes;
-    restorePoint(repo, "stashClear", null);
+    restorePoint(repoId, "stashClear", null);
     repo.stashes = [];
     logCommand(repoId, ["stash", "clear"]);
     refsChanged(repoId, "stash");
@@ -209,7 +209,7 @@ export const mockHandlers: MockHandlers = {
   stash_rename: ({ repoId, stash, message }: One & { message: string }): StashRef => {
     const repo = mockRepo(repoId);
     const entry = find(repo, stash);
-    restorePoint(repo, "stashRename", entry.message);
+    restorePoint(repoId, "stashRename", entry.message);
     const renamed = { ...entry, message };
     repo.stashes = numbered([renamed, ...repo.stashes.filter((item) => item !== entry)]);
     logCommand(repoId, ["stash", "store", "--message", message, entry.oid]);
@@ -218,7 +218,7 @@ export const mockHandlers: MockHandlers = {
   },
   restore_paths: ({ repoId, paths, options }: Repo & { paths: string[]; options: RestoreOptions }) => {
     const repo = mockRepo(repoId);
-    restorePoint(repo, "restore", paths.length === 1 ? (paths[0] ?? null) : null);
+    restorePoint(repoId, "restore", paths.length === 1 ? (paths[0] ?? null) : null);
     const kept = repo.files.filter((file) => !paths.includes(file.path));
     repo.files = [...kept, ...paths.map((path) => status(path, null, "modified"))];
     logCommand(repoId, ["restore", `--source=${options.source ?? "HEAD"}`, "--worktree", "--", ...paths]);

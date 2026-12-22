@@ -1,5 +1,5 @@
 import { ArrowRight, TriangleAlert, X } from "lucide-react";
-import { useCallback, useState } from "react";
+import { type SetStateAction, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PushedRef } from "@/bindings/PushedRef";
 import type { PushOptions } from "@/bindings/PushOptions";
@@ -25,7 +25,7 @@ import { runOperation } from "@/extensions";
 import { runPull } from "@/extensions/pull";
 import { pushCommand } from "@/extensions/push";
 import { useBranchComparisons } from "@/ipc/branch";
-import { pushRefs, useRemotes } from "@/ipc/remote";
+import { getPushDestination, pushRefs, useRemotes } from "@/ipc/remote";
 import { getRepositories } from "@/ipc/repo";
 import type { RepoId, Repository } from "@/ipc/types";
 import { push } from "./actions";
@@ -37,7 +37,7 @@ import {
   toLines,
   toPushRefs,
   trackingOf,
-  usualDestination,
+  usualPush,
 } from "./model";
 import { SubmodulesField } from "./SubmodulesField";
 
@@ -90,7 +90,10 @@ export function PushDialog({
   // A branch that follows nothing yet should follow the place it is sent to.
   const lacksUpstream = items.some((item) => {
     const branch = branchOf(item);
-    return branch !== undefined && (branch.upstream === null || branch.upstreamGone);
+    return (
+      branch !== undefined &&
+      (branch.upstream === null || branch.upstreamGone || item.startsFollowing === true)
+    );
   });
   const setsUpstream = follows ?? lacksUpstream;
   const pushOptions = toLines(serverOptions);
@@ -116,15 +119,17 @@ export function PushDialog({
     (ref: PickableRef) => ref.kind !== "remote" && !items.some((item) => item.source === ref.fullName),
     [items],
   );
-  const change = (next: readonly PushItem[]) => {
+  const change = (next: SetStateAction<readonly PushItem[]>) => {
     setItems(next);
     setChecked(undefined);
     setAnswer(undefined);
   };
-  const pick = (ref: PickableRef) => {
-    const destination = ref.branch ? usualDestination(ref.branch, remote) : ref.name;
-    change([...items, { source: ref.fullName, name: ref.name, destination }]);
+  const pick = async ({ branch, fullName, name }: PickableRef) => {
     setAdding("");
+    const item = branch
+      ? usualPush(branch, remote, await getPushDestination(repoId, branch.name).catch(() => null))
+      : { source: fullName, name, destination: name };
+    change((now) => [...now.filter((it) => it.source !== item.source), item]);
   };
   const check = async () => {
     const result = await runOperation({
@@ -247,7 +252,7 @@ export function PushDialog({
             repoId={repoId}
             value={adding}
             onChange={setAdding}
-            onPick={pick}
+            onPick={(ref) => void pick(ref)}
             filter={isFree}
             label={t("push.add")}
             placeholder={t("push.add")}

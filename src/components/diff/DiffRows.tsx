@@ -286,8 +286,8 @@ export function HunkRow({
       ) : (
         <span className={cn(selection === undefined && "w-1")} />
       )}
-      <span className="flex min-w-0 flex-1 items-baseline gap-2 text-left" title={range}>
-        <span className="tabular shrink-0 compact:font-mono compact:text-subtle compact:text-xs">
+      <span className="flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden text-left" title={range}>
+        <span className="tabular max-w-full shrink-0 truncate compact:font-mono compact:text-subtle compact:text-xs">
           {mode === "compact" ? range : t("block", { first: hunk.newStart, last })}
         </span>
         {hunk.heading && (

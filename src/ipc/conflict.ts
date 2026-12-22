@@ -16,9 +16,8 @@ import type { UndoEntry } from "@/bindings/UndoEntry";
 import type { UndoHistory } from "@/bindings/UndoHistory";
 import type { UndoOutcome } from "@/bindings/UndoOutcome";
 import { call } from "./client";
-import { GitError } from "./errors";
 import { useRepoQuery } from "./queries";
-import type { ErrorKind, RepoId } from "./types";
+import type { RepoId } from "./types";
 
 /* --------------------------------------------------------- files in conflict */
 
@@ -150,5 +149,4 @@ export const useRerereStatus = (repoId: RepoId) =>
 export const useMergeTools = (repoId: RepoId) =>
   useRepoQuery(repoId, "config", ["merge-tools"], () => listMergeTools(repoId));
 
-export const isErrorKind = (error: unknown, kind: ErrorKind): boolean =>
-  error instanceof GitError && error.kind === kind;
+export { isErrorKind } from "./errorKind";

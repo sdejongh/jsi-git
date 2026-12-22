@@ -26,8 +26,7 @@ import {
   playProgress,
 } from "./core";
 import { createMockRepo, createMockState, type MockRepo, type MockState, undoEntry } from "./data";
-import { createDiff, createSides, type DiffRequest } from "./diffs";
-import { swapState } from "./restore";
+import { createSides } from "./diffs";
 
 interface MockOptions {
   settings?: SettingsPatch;
@@ -327,14 +326,15 @@ async function clone({
 /** Like the backend, records the undo itself: that is what redo reverts. */
 function revert(direction: "undo" | "redo") {
   return async ({ repoId }: { repoId: RepoId }): Promise<UndoOutcome> => {
-    const { undo, redo, reverted } = mockRepo(repoId);
+    const { undo, redo, reverted, restores } = mockRepo(repoId);
     const [from, to] = direction === "undo" ? [undo, redo] : [redo, undo];
     await pause(200);
     const target = from.shift();
     if (!target) throw mockError("nothingToUndo", "There is nothing to undo.");
     const entry = { ...undoEntry("undo", target.operation), reverts: target.id };
+    const restore = restores.get(target.id);
+    if (restore) restores.set(entry.id, restore());
     reverted.push(target);
-    swapState(mockRepo(repoId), target, entry);
     to.unshift(entry);
     changed(repoId, "refs", "status", "stash", "operation");
     return { type: "done", redo: entry.id };
@@ -351,9 +351,7 @@ export const baseHandlers: MockHandlers = {
   },
   app_pick_directory: () => "/home/robin/projects",
   app_open_folder: () => null,
-  app_reveal_file: () => null,
   app_open_terminal: () => null,
-  app_open_editor: () => null,
   app_open_url: ({ url }: { url: string }) => void window.open(url, "_blank", "noopener"),
 
   settings_get: () => state.settings,
@@ -447,23 +445,30 @@ export const baseHandlers: MockHandlers = {
     for (const repo of registry.repositories) if (repo.groupId === groupId) repo.groupId = null;
   }),
 
-  status_get: ({ repoId }: Repo) => {
-    const { summary, files } = mockRepo(repoId);
-    return { branch: summary.branch, stashCount: summary.stashCount, files };
-  },
-  diff_file: ({ repoId, target, path, options }: Repo & DiffRequest) => {
-    logCommand(repoId, ["diff", ...(target.type === "staged" ? ["--cached"] : []), "--", path], {
-      durationMs: 11,
-      isInternal: true,
-    });
-    return createDiff({ target, path, options });
-  },
   diff_sides: ({ path }: { path: string }) => createSides(path),
 
   branch_list: ({ repoId }: Repo) => mockRepo(repoId).branches,
   branch_switch: asOperation("branch_switch", switchBranch),
   tag_list: ({ repoId }: Repo) => mockRepo(repoId).tags,
   stash_list: ({ repoId }: Repo) => mockRepo(repoId).stashes,
+
+  console_run: asOperation(
+    "console_run",
+    async ({
+      repoId,
+      opId,
+      args,
+      confirmed,
+    }: Repo & { opId: string; args: string[]; confirmed: boolean }) => {
+      if (args[0] === "gc" && !confirmed) throw mockError("confirmationRequired", "git gc deletes objects");
+      await pause(120);
+      const isKnown = args[0] !== "nope";
+      const text = isKnown ? `a81f0c2 git ${args.join(" ")}\n` : "git: 'nope' is not a git command.\n";
+      emitMock("console:output", { opId, stream: isKnown ? "stdout" : "stderr", text });
+      logCommand(repoId, args, { durationMs: 120 });
+      return { exitCode: isKnown ? 0 : 1, truncated: false };
+    },
+  ),
 
   remote_list: ({ repoId }: Repo) => mockRepo(repoId).remotes,
   remote_add: ({ repoId, name, url }: Repo & { name: string; url: string }) => {
@@ -488,7 +493,11 @@ export const baseHandlers: MockHandlers = {
   }),
   remote_pull: asOperation("remote_pull", pull),
   remote_push_destination: ({ repoId, branch }: Repo & { branch: string }) =>
-    mockRepo(repoId).summary.branch.upstream && { remote: "origin", destination: `refs/heads/${branch}` },
+    mockRepo(repoId).summary.branch.upstream && {
+      remote: "origin",
+      destination: `refs/heads/${branch}`,
+      isConfigured: true,
+    },
   remote_push: asOperation("remote_push", push),
 
   op_list: () => [],

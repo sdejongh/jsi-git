@@ -10,6 +10,7 @@ use git_core::{
         continue_pick, quit_pick, revert, skip_pick,
     },
     repo::{OperationKind, operations},
+    runner::Feature,
     testkit::{Sandbox, TestRepo},
     validate::{Revision, RevisionRange},
 };
@@ -284,7 +285,7 @@ async fn commits_without_effect() {
     assert_eq!(repo.subjects("HEAD~3..HEAD"), ["one", "two", "three"]);
     repo.run(&["reset", "-q", "--hard", &head]);
     let result = cherry_pick(&git, &source, &with(EmptyCommits::Skip)).await;
-    if git.version().at_least(2, 45) {
+    if git.supports(Feature::CherryPickEmpty) {
         result.unwrap();
         assert_eq!(repo.subjects("HEAD~2..HEAD"), ["one", "three"]);
     } else {

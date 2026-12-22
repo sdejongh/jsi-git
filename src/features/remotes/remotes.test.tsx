@@ -11,7 +11,15 @@ import { prepare, renderInApp } from "@/test/app";
 import { spyOn } from "@/test/spy";
 import { openAdd, openPush, push, remove } from "./actions";
 import { mockHandlers } from "./mock";
-import { fullDestination, hasPassword, isRemoteName, maskUrl, serverChanges, toPushRefs } from "./model";
+import {
+  fullDestination,
+  hasPassword,
+  isRemoteName,
+  maskUrl,
+  serverChanges,
+  toPushRefs,
+  usualPush,
+} from "./model";
 
 const repoId = "repo-1";
 const current = "refs/heads/feat/rate-limits";
@@ -44,6 +52,33 @@ describe("the refs of a push", () => {
     expect(fullDestination(item)).toBe(current);
     expect(fullDestination({ source: "refs/tags/v1", name: "v1", destination: "v1" })).toBe("refs/tags/v1");
     expect(fullDestination({ ...item, destination: "refs/for/main" })).toBe("refs/for/main");
+  });
+});
+
+describe("where a branch is pushed", () => {
+  const topic = async () => {
+    const [branch] = toBranches(await listBranches(repoId));
+    return { ...(branch as Branch), fullName: "refs/heads/topic", name: "topic", shortName: "topic" };
+  };
+  it("is not the branch it was started from", async () => {
+    await prepare();
+    const known = { remote: "origin", destination: "refs/heads/topic", isConfigured: false };
+    expect(usualPush({ ...(await topic()), upstream: "origin/main" }, "origin", known)).toEqual({
+      source: "refs/heads/topic",
+      name: "topic",
+      destination: "topic",
+      startsFollowing: true,
+    });
+  });
+
+  it("is where git is configured to push it", async () => {
+    await prepare();
+    const known = { remote: "origin", destination: "refs/heads/review", isConfigured: true };
+    const branch = { ...(await topic()), upstream: "origin/review" };
+    expect(usualPush(branch, "origin", known)).toMatchObject({ destination: "review" });
+    expect(usualPush(branch, "origin", known).startsFollowing).toBeUndefined();
+    // That says nothing of another remote.
+    expect(usualPush(branch, "fork", known)).toMatchObject({ destination: "topic" });
   });
 });
 

@@ -46,7 +46,7 @@ type Kind = "merge" | "rebase";
 /** Says how a merge or a rebase ended, and shows what to do next. */
 function report(repoId: RepoId, kind: Kind, names: string, { outcome, autostashConflict }: OperationResult) {
   const into = currentName(repoId);
-  const onUndo = () => void undoOperation(repoId);
+  const undo = { onUndo: () => void undoOperation(repoId), untilPushed: repoId };
   if (outcome.type === "upToDate") {
     toast({ title: text(`${kind}.upToDate`, { names, into }) });
     return;
@@ -62,7 +62,7 @@ function report(repoId: RepoId, kind: Kind, names: string, { outcome, autostashC
       description: isConflict
         ? text("result.conflictsHelp")
         : text(reason === "commitRefused" ? "result.refused" : "result.stopped"),
-      onUndo,
+      ...undo,
     });
     if (isConflict) showConflicts(repoId);
     return;
@@ -72,7 +72,7 @@ function report(repoId: RepoId, kind: Kind, names: string, { outcome, autostashC
       tone: "danger",
       title: text("result.autostash"),
       description: text("result.autostashHelp"),
-      onUndo,
+      ...undo,
     });
     showConflicts(repoId);
     return;
@@ -82,12 +82,12 @@ function report(repoId: RepoId, kind: Kind, names: string, { outcome, autostashC
       tone: "success",
       title: text("result.ready", { names }),
       description: text("result.readyHelp"),
-      onUndo,
+      ...undo,
     });
     navigate("changes", {}, repoId);
     return;
   }
-  toast({ tone: "success", title: text(`${kind}.done`, { names, into }), onUndo });
+  toast({ tone: "success", title: text(`${kind}.done`, { names, into }), ...undo });
 }
 
 interface Run {

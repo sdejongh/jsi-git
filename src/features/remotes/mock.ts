@@ -34,7 +34,7 @@ import {
   serverOf,
   setTracking,
 } from "@/ipc/mock/refs";
-import { restorePoint } from "@/ipc/mock/restore";
+import { restorePoint } from "@/ipc/mock/worktree";
 import type { Remote, RepoId } from "@/ipc/types";
 
 type Repo = { repoId: RepoId };
@@ -123,7 +123,7 @@ async function pull({
     refsChanged(repoId);
     return { outcome: { type: "upToDate" }, oldOid: head.oid, newOid: head.oid, autostashConflicts: [] };
   }
-  restorePoint(repo, "pull", repo.summary.branch.name);
+  restorePoint(repoId, "pull", repo.summary.branch.name);
   const isRebase = mode === "rebase" || mode === "rebaseMerges";
   let next = tip;
   if (ahead && isRebase) {
@@ -243,7 +243,7 @@ async function prune({ repoId, name, dryRun }: Named & { dryRun: boolean }): Pro
     (branch) => branch.remote === name && !server.has(`refs/heads/${branch.name}`),
   );
   if (!dryRun && gone.length > 0) {
-    restorePoint(repo, "remotePrune", name);
+    restorePoint(repoId, "remotePrune", name);
     for (const branch of gone) setTracking(repo, name, branch.name, null);
     logCommand(repoId, ["remote", "prune", name]);
     refsChanged(repoId);
@@ -294,7 +294,7 @@ export const mockHandlers: MockHandlers = {
   remote_remove: ({ repoId, name }: Named) => {
     const repo = mockRepo(repoId);
     remoteOf(repo, name);
-    restorePoint(repo, "remoteRemove", name);
+    restorePoint(repoId, "remoteRemove", name);
     repo.remotes = repo.remotes.filter((remote) => remote.name !== name);
     for (const branch of repo.branches.remote.filter((item) => item.remote === name)) {
       setTracking(repo, name, branch.name, null);
@@ -333,7 +333,9 @@ export const mockHandlers: MockHandlers = {
     if (!upstream) return null;
     return {
       remote: upstream.remote ?? "origin",
-      destination: `refs/heads/${upstream.name.slice((upstream.remote ?? "origin").length + 1)}`,
+      // With `push.default = simple`, only a branch of the same name.
+      destination: `refs/heads/${branch}`,
+      isConfigured: upstream.name === `${upstream.remote ?? "origin"}/${branch}`,
     };
   },
   remote_push: asOperation("remote_push", push),

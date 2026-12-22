@@ -201,7 +201,7 @@ async fn start(
     };
     let cmd = common.strategy.apply(cmd)?.revs(revs);
 
-    let finished = Finished::run(cmd, subcommand(common.operation)).await?;
+    let finished = Finished::run(git, cmd, subcommand(common.operation)).await?;
     let is_success = finished.output.success();
     let error = finished.error.clone();
     let mut result = conclude(git, common.operation, head_before.as_deref(), finished).await?;
@@ -290,7 +290,7 @@ pub async fn continue_pick(git: &Git, options: &ContinueOptions) -> Result<Opera
     let cmd = unattended(git)
         .write(subcommand(operation))
         .arg("--continue");
-    let finished = Finished::run(cmd, subcommand(operation)).await?;
+    let finished = Finished::run(git, cmd, subcommand(operation)).await?;
     let mut result = conclude(git, operation, None, finished).await?;
     result.output = format!("{output}\n{}", result.output).trim().to_owned();
     Ok(result)
@@ -331,7 +331,7 @@ fn saved_signing(git_dir: &std::path::Path) -> Signing {
 pub async fn skip_pick(git: &Git) -> Result<OperationResult> {
     let operation = current(git).await?;
     let cmd = unattended(git).write(subcommand(operation)).arg("--skip");
-    let finished = Finished::run(cmd, subcommand(operation)).await?;
+    let finished = Finished::run(git, cmd, subcommand(operation)).await?;
     conclude(git, operation, None, finished).await
 }
 

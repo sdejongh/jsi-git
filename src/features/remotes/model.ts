@@ -1,6 +1,7 @@
 /** What a push, a fetch or a connection would do, from data already read. Pure, so it can be tested. */
 import type { AdvertisedRef } from "@/bindings/AdvertisedRef";
 import type { BranchComparison } from "@/bindings/BranchComparison";
+import type { PushDestination } from "@/bindings/PushDestination";
 import type { PushForce } from "@/bindings/PushForce";
 import type { PushRef } from "@/bindings/PushRef";
 import { tagOid } from "@/ipc/tag";
@@ -13,6 +14,8 @@ export interface PushItem {
   name: string;
   /** As typed: `main`, or a full name. */
   destination: string;
+  /** It follows the branch it was started from, and should follow its own place once it has one. */
+  startsFollowing?: boolean;
 }
 
 export const fullDestination = ({ source, destination }: PushItem): string => {
@@ -27,10 +30,20 @@ export function trackingOf(item: PushItem, remote: string, branches: readonly Br
   return branches.find((it) => it.remote === remote && `refs/heads/${it.shortName}` === destination);
 }
 
-/** Where a branch goes when nothing else is said: the one it follows, or else the same name. */
-export function usualDestination(branch: Branch, remote: string): string {
-  const prefix = `${remote}/`;
-  return branch.upstream?.startsWith(prefix) ? branch.upstream.slice(prefix.length) : branch.shortName;
+/**
+ * Where a branch goes when nothing else is said: where git is configured to push it, or else the same name.
+ * Never just the branch it follows, which can be the one it was started from.
+ */
+export function usualPush(branch: Branch, remote: string, known: PushDestination | null): PushItem {
+  const own = known?.remote === remote ? known : null;
+  const destination = own?.destination.replace(/^refs\/heads\//, "") ?? branch.shortName;
+  const isPlaced = own?.isConfigured === true || branch.upstream === `${remote}/${destination}`;
+  return {
+    source: branch.fullName,
+    name: branch.name,
+    destination,
+    ...(!isPlaced && branch.upstream?.startsWith(`${remote}/`) && { startsFollowing: true }),
+  };
 }
 
 export type PushEffect =

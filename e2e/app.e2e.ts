@@ -1,4 +1,6 @@
+import { once } from "node:events";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App, Desk } from "./app";
@@ -62,7 +64,7 @@ describe("first start", () => {
     await app.click("button", "Open");
     await app.find("tab", "été à Liège");
     await app.find("button", "Current branch: main. Switch branch");
-    await app.see("Nothing to commit");
+    await app.see("All your work is saved");
   });
 
   it("finds the repositories of a folder", async () => {
@@ -102,7 +104,7 @@ describe("an open repository", () => {
   it("shows changes made on the disk", async () => {
     const folder = desk.repository("notes");
     await open(folder);
-    await app.see("Nothing to commit");
+    await app.see("All your work is saved");
     desk.write(join(folder, "idées.md"), "Tout de suite\n");
     await app.see("idées.md");
     desk.write(join(folder, "README.md"), "# notes\n\nChanged in an editor\n");
@@ -150,18 +152,92 @@ describe("an open repository", () => {
   });
 });
 
+describe("a commit", () => {
+  it("takes the chosen files, then one line, and can be undone", async () => {
+    const folder = desk.repository("daily");
+    const list = join(folder, "liste d’achats.txt");
+    const first = desk.commit(folder, "liste d’achats.txt", "one\ntwo\nthree\n", "docs: a list");
+    await open(folder);
+    desk.write(join(folder, "new.txt"), "new\n");
+    desk.write(list, "zero\none\ntwo\nthree\nfour\n");
+
+    await app.click("checkbox", "Include new.txt");
+    await app.find("checkbox", "Remove new.txt from the commit");
+    expect(desk.git(folder, "diff", "--cached", "--name-only")).toBe("new.txt");
+    await app.click("checkbox", "Remove new.txt from the commit");
+    await app.find("checkbox", "Include new.txt");
+    expect(desk.git(folder, "diff", "--cached", "--name-only")).toBe("");
+
+    await app.click("treeitem", "liste d’achats.txt", { part: true });
+    await app.browser.$("//*[@role='grid']").click();
+    // The block, then its first line.
+    await app.browser.keys("n");
+    await app.browser.keys("ArrowDown");
+    await app.browser.keys("Space");
+    await app.click("button", "Stage 1 line");
+    await app.see("see the staged part");
+    expect(desk.git(folder, "show", ":liste d’achats.txt")).toBe("zero\none\ntwo\nthree");
+
+    await app.fill("Summary", "docs: start from zero");
+    await app.click("button", "Commit 1 file", { part: true });
+    await app.see("Committed: docs: start from zero");
+    expect(desk.git(folder, "log", "-1", "--format=%s %P")).toBe(`docs: start from zero ${first}`);
+    expect(desk.git(folder, "show", "HEAD:liste d’achats.txt")).toBe("zero\none\ntwo\nthree");
+    expect(readFileSync(list, "utf8")).toBe("zero\none\ntwo\nthree\nfour\n");
+
+    await app.click("button", "Undo: Commit", { part: true });
+    await app.see("Undone");
+    expect(headOf(folder)).toBe(first);
+    // Everything is as it was before the commit.
+    expect(desk.git(folder, "show", ":liste d’achats.txt")).toBe("zero\none\ntwo\nthree");
+    expect(readFileSync(list, "utf8")).toBe("zero\none\ntwo\nthree\nfour\n");
+    await app.find("button", "Commit 1 file", { part: true });
+    // The message is back, to correct it.
+    const summary = app.browser.$("#commit-summary");
+    await expect.poll(() => summary.getValue()).toBe("docs: start from zero");
+    await app.click("button", "Redo: Commit", { part: true });
+    await app.see("Redone");
+    await expect.poll(() => summary.getValue()).toBe("");
+    expect(desk.git(folder, "log", "-1", "--format=%s")).toBe("docs: start from zero");
+  });
+
+  it("warns before undoing a commit that is on the remote", async () => {
+    const { folder, remote } = share("public");
+    await open(folder);
+    desk.write(join(folder, "README.md"), "# public\n\nMore\n");
+    await app.fill("Summary", "docs: say more");
+    await app.click("button", "Commit everything", { part: true });
+    await app.find("button", "Undo");
+    const ours = headOf(folder);
+    await app.clickAbove("Push 1 commit");
+    await app.see("1 commit pushed");
+    await app.goneFrom("button", "Undo");
+    expect(desk.git(remote, "rev-parse", "main")).toBe(ours);
+
+    await app.click("button", "Undo: Commit");
+    await app.see("Already on origin/main");
+    await app.click("button", "Cancel");
+    expect(headOf(folder)).toBe(ours);
+    await app.click("button", "Undo: Commit");
+    await app.click("button", "Undo here anyway");
+    await app.see("Undone");
+    expect(headOf(folder)).not.toBe(ours);
+    expect(desk.git(remote, "rev-parse", "main")).toBe(ours);
+  });
+});
+
 describe("with a remote", () => {
   it("fetches, pulls and pushes", async () => {
     const { folder, remote, publish } = share("shared");
     await open(folder);
     const theirs = publish("theirs.txt", "theirs\n", "feat: from a colleague");
-    await app.click("button", "Fetch");
+    await app.clickAbove("Fetch");
     await app.see("1 reference updated");
-    await app.click("button", "Pull 1 commit");
+    await app.clickAbove("Pull 1 commit");
     await app.see("1 commit pulled");
     expect(headOf(folder)).toBe(theirs);
     const ours = desk.commit(folder, "ours.txt", "ours\n", "feat: from here");
-    await app.click("button", "Push 1 commit");
+    await app.clickAbove("Push 1 commit");
     await app.see("1 commit pushed");
     expect(desk.git(remote, "rev-parse", "main")).toBe(ours);
   });
@@ -170,9 +246,9 @@ describe("with a remote", () => {
     const { folder, remote, publish } = share("diverged");
     await open(folder);
     const ours = desk.commit(folder, "ours.txt", "ours\n", "feat: from here");
-    await app.find("button", "Push 1 commit");
+    await app.see("Push 1 commit");
     publish("theirs.txt", "theirs\n", "feat: from a colleague");
-    await app.click("button", "Push 1 commit");
+    await app.clickAbove("Push 1 commit");
     await app.see("The remote has commits you don’t have");
     await app.click("button", "Pull, then push");
     await app.see("How should main be brought together?");
@@ -201,6 +277,39 @@ describe("with a remote", () => {
     await app.see("main is now on the remote");
     expect(desk.git(remote, "rev-parse", "main")).toBe(headOf(folder));
     expect(desk.git(folder, "rev-parse", "--abbrev-ref", "main@{upstream}")).toBe("origin/main");
+  });
+
+  it("gives a branch started from another one its own place on the remote", async () => {
+    const { folder, remote } = share("started");
+    desk.git(folder, "switch", "--quiet", "--create", "topic", "--track", "origin/main");
+    const ours = desk.commit(folder, "topic.txt", "topic\n", "feat: a topic");
+    await open(folder);
+    await app.clickAbove("Push 1 commit");
+    await app.see("topic is now on the remote");
+    await app.find("button", "Fetch");
+    expect(desk.git(remote, "rev-parse", "topic")).toBe(ours);
+    expect(desk.git(remote, "rev-parse", "main")).not.toBe(ours);
+  });
+
+  it("cancels a clone that takes too long", async () => {
+    // Accepts connections and never answers.
+    const server = createServer().listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const { port } = server.address() as AddressInfo;
+    try {
+      await start();
+      await app.click("button", "Clone", { part: true });
+      await app.fill("Address", `http://127.0.0.1:${port}/slow.git`);
+      await app.fill("Where to put it", desk.home);
+      await app.click("button", "Clone");
+      await app.see("Cloning slow");
+      await app.click("button", "Cancel");
+      await app.goneFrom("button", "Cancel");
+      expect(await app.browser.$("[role=alertdialog], [role=dialog]").isExisting()).toBe(false);
+      expect(existsSync(join(desk.home, "slow"))).toBe(false);
+    } finally {
+      server.close();
+    }
   });
 
   it("clones from a server that asks for a password, and never shows or writes it", async () => {
@@ -238,6 +347,48 @@ describe("with a remote", () => {
       if (!file.isFile()) continue;
       expect(readFileSync(join(file.parentPath, file.name), "utf8")).not.toContain(password);
     }
+  });
+});
+
+describe("a conflict", () => {
+  it("is resolved in the editor, up to the end of the merge", async () => {
+    const folder = desk.repository("conflict");
+    desk.git(folder, "switch", "--quiet", "--create", "feat/title");
+    desk.commit(folder, "README.md", "# Theirs\n", "docs: their title");
+    desk.git(folder, "switch", "--quiet", "main");
+    desk.commit(folder, "README.md", "# Ours\n", "docs: our title");
+    expect(() => desk.git(folder, "merge", "feat/title")).toThrow();
+    await open(folder);
+    await app.click("button", "Resolve 1 conflict");
+    await app.see("Merging feat/title into main");
+    // The security policy of the page must let the editor bring its styles.
+    const editor = app.browser.$(".cm-editor");
+    await editor.waitForDisplayed({ timeout: 15_000 });
+    expect((await editor.getCSSProperty("display")).value).toBe("flex");
+    await app.click("button", "Keep feat/title");
+    await app.click("button", "Mark as resolved");
+    await app.see("All conflicts are resolved");
+    // The banner has one too.
+    await app.browser.$("(//main//button[normalize-space(.)='Continue'])[last()]").click();
+    await app.see("Merge completed");
+    expect(desk.git(folder, "show", "HEAD:README.md")).toBe("# Theirs");
+    expect(desk.git(folder, "rev-list", "--parents", "-n1", "HEAD").split(" ")).toHaveLength(3);
+  });
+});
+
+describe("the console", () => {
+  it("runs git, and Undo takes back what it changed", async () => {
+    const folder = desk.repository("console");
+    await open(folder);
+    await app.browser.keys(["Control", "j"]);
+    await app.click("tab", "Console");
+    await app.fill("Git command", "tag -m 'first tag' v1");
+    await app.browser.keys("Enter");
+    await app.find("button", "Undo: Console command: tag");
+    expect(desk.git(folder, "tag", "--list")).toBe("v1");
+    await app.click("button", "Undo: Console command: tag");
+    await app.find("button", "Redo: Console command: tag");
+    expect(desk.git(folder, "tag", "--list")).toBe("");
   });
 });
 

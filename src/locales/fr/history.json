@@ -127,12 +127,6 @@
     "typeChanged": "Type changé",
     "unmerged": "En conflit"
   },
-  "diff": {
-    "binary": "Fichier binaire, pas de texte à comparer.",
-    "tooLarge": "Cette différence est trop volumineuse pour être affichée.",
-    "submodule": "Le commit de ce sous-module a changé.",
-    "none": "Aucune différence de contenu."
-  },
   "compare": {
     "title": "Comparaison",
     "from": "De",
@@ -162,7 +156,9 @@
     "end": "À la ligne",
     "name": "Nom de fonction ou expression régulière",
     "show": "Afficher l’historique",
-    "empty": "Aucun commit n’a modifié ces lignes."
+    "empty": "Aucun commit n’a modifié ces lignes.",
+    "ready": "Choisissez les lignes à suivre",
+    "readyHelp": "Chaque commit qui les a modifiées apparaîtra ici, du plus récent au plus ancien."
   },
   "close": "Fermer",
   "statistics": {
@@ -191,5 +187,6 @@
   "shortcut": {
     "parent": "Aller au commit parent",
     "child": "Aller au commit enfant"
-  }
+  },
+  "noDifference": "Aucune différence dans ce fichier"
 }

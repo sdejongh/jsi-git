@@ -60,6 +60,7 @@ Set `git config --global core.autocrlf false` before you clone. The repository u
 | Regenerate TypeScript types from Rust | `npm run bindings` |
 | Build the frontend | `npm run build` |
 | End-to-end tests | `npm run e2e` |
+| git-core tests with other versions of git | `scripts/test-git-versions.sh` |
 
 Run `npm run bindings` after you change a DTO in Rust, and commit the result. CI fails when `src/bindings/` is stale.
 
@@ -67,10 +68,37 @@ Run `npm run bindings` after you change a DTO in Rust, and commit the result. CI
 
 - **Rust (`cargo test --workspace`).** Unit and integration tests for `crates/git-core` and `crates/forge`. Git tests create temporary repositories, with `HOME` and the Git config isolated. Git must be on `PATH`. The forge tests use a local mock HTTP server.
 - **Frontend (`npm test`).** Vitest and Testing Library. The IPC layer is mocked, so no Rust code runs.
-- **End-to-end (`npm run e2e`).** WebdriverIO through `tauri-driver`, on the real app. On Linux, run it under a virtual screen: `xvfb-run --auto-servernum npm run e2e`. It needs `WebKitWebDriver` (package `webkit2gtk-driver`). CI runs it on Linux only.
+- **End-to-end (`npm run e2e`).** WebdriverIO through `tauri-driver`, on the real app and the real backend. Linux only.
+  - The script builds the debug app when a source is newer (`-- --no-build` skips that), then starts its own virtual screen and message bus. Nothing appears on the desktop, and the keyring is never reached. Other arguments go to Vitest: `npm run e2e -- -t "undo"`.
+  - Each test makes a `Desk` (`e2e/app.ts`): a temporary home, settings, git configuration and repositories, removed at the end. Never point a test at anything else.
+  - A failure leaves a screenshot and the log of the driver in `e2e/artifacts`.
+  - It needs `WebKitWebDriver`, `xvfb-run`, `dbus-run-session` and `tauri-driver`, which `scripts/setup-dev.sh` installs.
 - **Bindings check.** `npm run bindings` followed by `git diff --exit-code src/bindings`. CI runs it.
+- **Versions of git (`scripts/test-git-versions.sh`).** The git-core tests with several versions of git. See below.
+
+`npm run dev` shows the interface in a browser on the mock backend. The address chooses how it starts: `?mode=compact&theme=dark&language=fr`, `?welcome` for the first start, `?git=missing` when git is not installed.
 
 Continuous integration runs these on Ubuntu and Windows. See `.github/workflows/ci.yml`.
+
+## Testing with other versions of git
+
+The app runs the git of the user, from 2.40 (`MINIMUM_VERSION` in `crates/git-core/src/runner/binary.rs`) to the latest one. Run this after you change how git-core calls git or reads its output:
+
+```bash
+scripts/test-git-versions.sh                             # all the usual versions
+scripts/test-git-versions.sh minimum latest              # these two, as CI does
+scripts/test-git-versions.sh 2.43.0 -- --test merge      # one version, some tests
+```
+
+The script downloads the sources from kernel.org, checks them against the published checksums, and builds them. It works in a Docker container, with your Rust toolchain, and mounts the repository read-only. Do not edit the scripts or the code while it runs.
+
+- Each version is built only once, and kept in `~/.cache/jsi-git/git-versions`. Delete this directory, and the Docker image `jsi-git-versions`, to start over.
+- With `--native` it does not use a container. CI does this. Your machine then needs the packages listed in the script.
+- To run the app with one of these versions, build it with `--native --build-only`, then put the directory printed by `--native --path` first in `PATH`.
+
+When a version lacks a command or an option, declare it in `runner::Feature` and call `git.require` (typed `Unsupported` error) or `git.supports` (another way to do it). The tests check the error on that version instead of failing.
+
+`latest` follows new releases of git, so CI can fail without any change here. That is the purpose: fix git-core, do not pin the version.
 
 ## Releases
 

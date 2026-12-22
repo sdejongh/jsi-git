@@ -7,4 +7,9 @@ export type PushDestination = { remote: string,
 /**
  * Full name of the branch on the remote.
  */
-destination: string, };
+destination: string, 
+/**
+ * Whether git itself would push there. If not, this is the branch of the same name: with
+ * `push.default = simple`, git refuses when the upstream has another name.
+ */
+isConfigured: boolean, };

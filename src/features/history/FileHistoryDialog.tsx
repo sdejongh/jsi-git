@@ -13,9 +13,9 @@ import {
   VirtualList,
 } from "@/components";
 import { navigate } from "@/extensions";
-import { useFileHistory, useHistoryDiff } from "@/ipc/history";
+import { useFileHistory } from "@/ipc/history";
 import type { RepoId } from "@/ipc/types";
-import { SimpleDiff } from "./SimpleDiff";
+import { RevisionDiff } from "./RevisionDiff";
 import { showCommit, viewId } from "./store";
 
 const keyOf = (entry: FileRevision) => entry.commit.oid;
@@ -106,24 +106,19 @@ export function FileHistoryDialog({
                 )}
               />
             </div>
-            <div className="min-w-0 flex-1 overflow-auto">
-              {entry && <Diff repoId={repoId} entry={entry} />}
+            <div className="flex min-w-0 flex-1 flex-col">
+              {entry && (
+                <RevisionDiff
+                  key={entry.commit.oid}
+                  repoId={repoId}
+                  target={{ type: "commit", revision: entry.commit.oid }}
+                  file={entry}
+                />
+              )}
             </div>
           </>
         )}
       </div>
     </Dialog>
   );
-}
-
-function Diff({ repoId, entry }: { repoId: RepoId; entry: FileRevision }) {
-  const { data, error, isPending, refetch } = useHistoryDiff(
-    repoId,
-    { type: "commit", revision: entry.commit.oid },
-    entry.path,
-    entry.originalPath,
-  );
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  if (isPending) return <SkeletonRows />;
-  return <SimpleDiff diff={data} />;
 }

@@ -12,6 +12,8 @@ use ts_rs::TS;
 use crate::{
     error::{GitError, GitErrorKind, Result},
     file_ops::unmerged_paths,
+    merge,
+    outcome::AutostashWatch,
     parse::Fields,
     path::RepoPath,
     repo,
@@ -168,6 +170,10 @@ pub async fn switch(
         None
     };
 
+    let autostash = match changes {
+        LocalChanges::Merge => Some(AutostashWatch::new(git).await?),
+        _ => None,
+    };
     let command = command(git, target, &destination, changes);
     if let Err(error) = command.run().await {
         if let Some(stash) = &stash {
@@ -184,7 +190,14 @@ pub async fn switch(
     let mut kept = stash;
     let mut conflicts = Vec::new();
     match (changes, &kept) {
-        (LocalChanges::Merge, _) => conflicts = unmerged_paths(git).await?,
+        (LocalChanges::Merge, _) => {
+            conflicts = unmerged_paths(git).await?;
+            // Since git 2.56, conflicting changes are also in the stash.
+            if let Some(autostash) = &autostash {
+                let oid = autostash.kept(git).await?;
+                kept = oid.map(|oid| StashRef { index: 0, oid });
+            }
+        }
         (LocalChanges::StashAndReapply, Some(stash)) => {
             match stash::pop(git, stash, false).await? {
                 StashApplyOutcome::Applied => kept = None,
@@ -444,7 +457,12 @@ pub async fn delete_branch(
         Ok(_) => return Ok(DeleteBranchOutcome::Deleted { oid }),
         Err(error) => error,
     };
-    if !error.is(GitErrorKind::BranchNotMerged) {
+    if force
+        || !matches!(
+            error.kind,
+            GitErrorKind::BranchNotMerged | GitErrorKind::Unknown
+        )
+    {
         return Err(error);
     }
     // Git compares with the upstream if there is one, with HEAD otherwise.
@@ -453,6 +471,10 @@ pub async fn delete_branch(
         Some(upstream) => upstream,
         None => repo::resolve(git, &Revision::head()).await?,
     };
+    // The commits tell it, not the sentence.
+    if merge::is_ancestor(git, &oid, &base).await? {
+        return Err(error);
+    }
     let range = [format!("{base}..{oid}")];
     let commits = commit_list(git, &range).await?;
     let total = count(git, &range).await?;

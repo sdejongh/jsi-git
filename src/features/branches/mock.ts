@@ -7,7 +7,7 @@ import type { SwitchTarget } from "@/bindings/SwitchTarget";
 import { asOperation, changed, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
 import { ancestors, findCommit, headOf, moveLabel, newOid, refsChanged, tipOf } from "@/ipc/mock/refs";
-import { restorePoint } from "@/ipc/mock/restore";
+import { restorePoint } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 
 type Repo = { repoId: RepoId };
@@ -66,7 +66,7 @@ function create(repo: MockRepo, name: string, { start = "HEAD", track, force }: 
 
 function createBranch({ repoId, name, options }: Named & { options: CreateBranchOptions | null }): void {
   const repo = mockRepo(repoId);
-  if (options?.force) restorePoint(repo, "branchCreate", name);
+  if (options?.force) restorePoint(repoId, "branchCreate", name);
   create(repo, name, options ?? {});
   logCommand(repoId, ["branch", ...(options?.force ? ["--force"] : []), name, options?.start ?? "HEAD"]);
   refsChanged(repoId);
@@ -102,7 +102,7 @@ async function switchBranch({
       throw mockError("branchCheckedOut", `fatal: '${name}' is already used by worktree at '${worktree}'`);
     }
   }
-  if (how === "discard") restorePoint(repo, "switch", name);
+  if (how === "discard") restorePoint(repoId, "switch", name);
   const from = local.find((branch) => branch.isHead);
   const base = headOf(repo).oid;
   if (target.type === "newBranch") create(repo, target.name, target);
@@ -186,7 +186,7 @@ function remove({ repoId, name, force }: Named & { force: boolean }): DeleteBran
       };
     }
   }
-  restorePoint(repo, "branchDelete", name);
+  restorePoint(repoId, "branchDelete", name);
   repo.branches.local = repo.branches.local.filter((item) => item !== branch);
   moveLabel(repo, "localBranch", name, null);
   logCommand(repoId, ["branch", force ? "-D" : "--delete", name]);

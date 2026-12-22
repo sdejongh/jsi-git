@@ -33,7 +33,7 @@ import {
   maskUrl,
   type PushItem,
   toPushRefs,
-  usualDestination,
+  usualPush,
 } from "./model";
 import { PullDialog } from "./PullDialog";
 import { PushDialog } from "./PushDialog";
@@ -75,16 +75,15 @@ export async function openPush(
     const current = branches.find((branch) => branch.current);
     const chosen =
       sources ?? (current ? [{ fullName: current.fullName, name: current.name, branch: current }] : []);
-    const [first] = chosen;
-    const known =
-      !to && first?.branch && !first.branch.upstreamGone
-        ? await getPushDestination(repoId, first.branch.name)
-        : null;
-    const remote = to?.remote ?? known?.remote ?? (names.includes("origin") ? "origin" : (names[0] ?? ""));
+    const known = await Promise.all(
+      chosen.map(({ branch }) =>
+        !to && branch && !branch.upstreamGone ? getPushDestination(repoId, branch.name) : null,
+      ),
+    );
+    const remote = to?.remote ?? known[0]?.remote ?? (names.includes("origin") ? "origin" : (names[0] ?? ""));
     const items = chosen.map(({ fullName, name, branch }, index): PushItem => {
-      const usual = branch ? usualDestination(branch, remote) : name;
-      const configured = index === 0 && known?.destination.replace(/^refs\/heads\//, "");
-      return { source: fullName, name, destination: to?.shortName ?? (configured || usual) };
+      if (to || !branch) return { source: fullName, name, destination: to?.shortName ?? name };
+      return usualPush(branch, remote, known[index] ?? null);
     });
     void openDialog(<PushDialog repoId={repoId} remote={remote} items={items} />);
   });

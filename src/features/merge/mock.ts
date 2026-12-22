@@ -6,7 +6,7 @@ import type { RebaseOptions } from "@/bindings/RebaseOptions";
 import type { RebaseTarget } from "@/bindings/RebaseTarget";
 import { asOperation, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
 import { conflicted, type MockRepo } from "@/ipc/mock/data";
-import { filesOf, madeCommits } from "@/ipc/mock/history";
+import { filesOf, recordCommit } from "@/ipc/mock/history";
 import {
   addCommit,
   ancestors,
@@ -18,7 +18,7 @@ import {
   refsChanged,
   tipOf,
 } from "@/ipc/mock/refs";
-import { restorePoint } from "@/ipc/mock/restore";
+import { restorePoint } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 
 type Repo = { repoId: RepoId };
@@ -52,7 +52,7 @@ function preview({ repoId, revisions }: Repo & { revisions: string[] }): MergePr
         .slice(0, 40)
         .flatMap((commit) => filesOf(commit.oid).map((file) => [file.path, file] as const)),
     );
-    madeCommits.set(result, [...files.values()]);
+    recordCommit(result, { files: [...files.values()] });
   }
   return {
     relation: incoming.length === 0 ? "upToDate" : isForward ? "fastForward" : "diverged",
@@ -94,7 +94,7 @@ async function merge(
     logCommand(repoId, command, { error });
     throw error;
   }
-  restorePoint(repo, "merge", revisions.map(shortName).join(", "));
+  restorePoint(repoId, "merge", revisions.map(shortName).join(", "));
   const head = headOf(repo);
   const tips = revisions.map((revision) => findCommit(repo, revision).oid);
   if (conflicts.length > 0) {
@@ -155,7 +155,7 @@ async function rebase({
     throw mockError("dirtyWorktree", "error: cannot rebase: You have unstaged changes.");
   }
   await pause(500);
-  restorePoint(repo, "rebase", target?.branch ?? null);
+  restorePoint(repoId, "rebase", target?.branch ?? null);
   const { local } = repo.branches;
   if (target?.branch) {
     for (const branch of local) {
@@ -171,7 +171,7 @@ async function rebase({
   for (const commit of moved.reverse()) {
     const files = filesOf(commit.oid);
     tip = addCommit(repo, [tip.oid], commit.subject);
-    madeCommits.set(tip.oid, files);
+    recordCommit(tip.oid, { files: files });
   }
   moveHead(repoId, tip);
   for (const branch of local) moveLabel(repo, "localBranch", branch.name, branch.tip.oid);

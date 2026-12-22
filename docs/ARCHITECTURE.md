@@ -118,7 +118,7 @@ For a function `foo::tidy(&Git, &FooOptions)` of `git-core`:
    - `name` is the camelCase key that the UI translates; `.detail(..)` is shown as is.
    - What happens on a server cannot be undone: say so in the comment, so that the UI asks first.
 5. Test it in `src-tauri/tests/commands.rs`, which calls commands with JSON as the page does. `page.undone(..)` checks that a destructive command can be undone exactly.
-6. `npm run bindings`, then a wrapper in `src/ipc/foo.ts`.
+6. `npm run bindings`, then a wrapper in `src/ipc/foo.ts`: `call<FooResult>("foo_tidy", { repoId, options, opId })`, with the name written in full. Add a mock, and the name of the restore point to `undo.operations` in `src/locales/{en,fr}/shell.json`. `src/ipc/contract.test.ts` compares both sides, and fails when a command, an argument, a result type, a mock or one of these names does not match.
 
 A type of the host needed by the UI derives `TS` like those of `git-core`. An event is one line in `events!`, in `src-tauri/src/events.rs`.
 
@@ -131,6 +131,10 @@ Undo reverts only the effects of the operation, by comparing before, after and n
 
 ## Frontend
 - React 19, TypeScript strict, Vite, Tailwind 4, Radix primitives, TanStack Query (server state) and Virtual, Zustand (UI state), i18next, cmdk, CodeMirror 6.
+- `src/ipc` is the only place that talks to the backend: `call()` for commands, `subscribe()` for events. Types come from `src/bindings`. Errors are always a `GitError` with a `kind`, whose texts are in `errors.json`.
+- `src/ipc/mock` is a second backend with the same contract, for the browser and the tests. It keeps its state in memory.
+- Settings, repositories, groups and open tabs belong to the backend. `useSettings` and `useRepositories()` hold copies: a change is shown at once, saved, then compared with what was saved. `main.tsx` reads them before the first render, so nothing flashes. Preferences that only one view understands go through `createPreferences(name, defaults)`, or `useViewPreference(name, initial)` for a single value. Only the sizes of panes and columns, and the commit messages being written, stay in `localStorage`.
+- `src/app/prompts` answers `prompt:request` and `editor:request`, one question at a time. It reads the open questions at startup, never keeps a secret in a store, and never logs one.
 - Query keys start with `[repoId, scope]`, so watcher events can invalidate them.
 - **Feature discovery**: the shell loads every `src/features/*/feature.tsx` with `import.meta.glob`. The manifest declares navigation views, palette commands, context-menu items, settings panels and shortcuts. Locale files are discovered the same way. Adding a feature does not touch shared frontend files.
 - The only shared Rust file touched by a new command is the handler list in `src-tauri/src/lib.rs`, grouped by domain.
@@ -147,7 +151,7 @@ A feature is a folder `src/features/<id>/` whose `feature.tsx` exports a manifes
 | `src/ipc/<domain>.ts`               | Wrappers around `call()`                                              |
 | `src/locales/{en,fr}/<id>.json`     | Texts, used as `<id>:key`                                             |
 
-Import from `@/extensions` (manifest and actions), `@/components` (design system) and `@/ipc/<domain>`. Features do not import each other: they cooperate through commands and targets.
+Import from `@/extensions` (manifest and actions), `@/components` (design system) and `@/ipc/<domain>`. Features do not import each other: they cooperate through commands (`runCommand("shell.push", repoId)`, after `hasCommand()` if the feature may be missing), targets and slots.
 
 ### What a manifest can contribute
 
@@ -166,6 +170,7 @@ The types in `src/extensions/types.ts` document every field.
 | `banners`          | A banner under the repository header.                                                                         |
 | `operationBanners` | The banner of an operation in progress, instead of the generic one.                                           |
 | `errorFixes`       | The button offered with an error `kind`, such as "Pull, then push".                                           |
+| `slots`            | A component inside the view of another feature, at a place listed in `Slots`, such as the commit form under the list of changes. |
 | `background`       | A component mounted for the life of the window, for listeners and dialogs opened by the backend.              |
 
 - **Reserved views.** `src/app/nav/coreViews.ts` fixes the place, icon and shortcut of expected views (`changes`, `branches`, `worktrees`...). Declare a view with that id to take it over. Until then it is a placeholder in the browser preview and hidden in the real app.
@@ -180,9 +185,11 @@ With `list` and `detail`, the shell does the layout: side by side in Guided, one
 ### Reading and changing data
 
 - Read with `useRepoQuery(repoId, scope, name, read)`. It refreshes when the watcher reports `scope`.
-- Change with `runOperation({ repoId, title, command, run, success, undoable })`. It tracks progress, reports success with Undo, and explains errors.
+- Change with `runOperation({ repoId, title, command, run, success, undoable })`. It tracks progress, reports success with Undo, and explains errors. Return true from `onError` for an error that the view explains itself, as the commit form does when a hook refuses.
 - Open dialogs with `openDialog(<MyDialog />)`, and close them from inside with `useDialogHandle()`.
 - When an operation cannot be undone, `await confirmDestructive(...)` first and name what is lost.
+- For an operation that makes a commit, add `untilPushed: true`: its message stops offering Undo once the branch is pushed, and Undo then asks first. Its restore point also has to be in `makesCommits` of `src/extensions/undo.ts`.
+- `onReverted(listener)` tells what was undone or redone, for a view that has something to give back, as the commit form does.
 
 ### Showing differences
 
@@ -208,5 +215,5 @@ Both languages are written in the same change. `npm run i18n:fix` puts the non-b
 - `git-core`: integration tests on temporary repositories through the `testkit` helper, which isolates `HOME` and git config.
 - `forge`: `wiremock`.
 - Frontend: Vitest and Testing Library with a mocked IPC layer.
-- End to end: WebdriverIO and `tauri-driver` on the real app, under Xvfb.
+- End to end: WebdriverIO and `tauri-driver` on the real app, under Xvfb. See DEVELOPMENT.md.
 - CI runs all of these on Linux, and everything except e2e on Windows at minimum.
