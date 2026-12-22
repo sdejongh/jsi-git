@@ -275,6 +275,25 @@ pub async fn head(git: &Git) -> Result<Head> {
     }
 }
 
+/// Number of commits reachable from the refs and HEAD, restore points aside.
+pub async fn commit_count(git: &Git) -> Result<u32> {
+    let output = git
+        .read("rev-list")
+        .args([
+            "--count",
+            "--exclude=refs/jsi-git/*",
+            "--exclude=refs/stash",
+        ])
+        .args(["--exclude=refs/notes/*", "--all"])
+        .run()
+        .await?;
+    let count = output.text();
+    count
+        .trim()
+        .parse()
+        .map_err(|_| GitError::parse("a number of commits", &count))
+}
+
 /// The id of the commit a revision leads to, or `None` if there is no such commit.
 pub async fn try_resolve(git: &Git, revision: &Revision) -> Result<Option<String>> {
     let output = git

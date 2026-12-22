@@ -47,6 +47,9 @@ use todo::Start;
 pub use range_diff::{RangeDiffCommit, RangeDiffEntry, RangeDiffStatus, range_diff};
 pub use todo::{RebaseCommit, RebaseLabel, RebaseStep};
 
+/// How the temporary worktrees of [`plan`] are named. They are not worth showing to anyone.
+pub const PLAN_WORKTREE_PREFIX: &str = "jsi-git-plan-";
+
 /// The commits to rebase, and where.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -405,7 +408,7 @@ impl TemporaryWorktree {
             });
         let commit = commit_tree(&nobody, &tree, &[], "empty").await?;
         let name = format!(
-            "jsi-git-plan-{}-{}",
+            "{PLAN_WORKTREE_PREFIX}{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         );

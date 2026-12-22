@@ -467,12 +467,25 @@ pub async fn migrate(
         LfsMigration::Import => (CommandMode::Write, "import"),
         LfsMigration::Export => (CommandMode::Write, "export"),
     };
+    // `--everything` of git-lfs rewrites the restore points of the application too: name the
+    // refs instead.
+    let every_ref = if options.everything {
+        let output = git
+            .read("for-each-ref")
+            .args(["--format=--include-ref=%(refname)"])
+            .args(["refs/heads/", "refs/tags/", "refs/remotes/"])
+            .run()
+            .await?;
+        output.text().lines().map(str::to_owned).collect()
+    } else {
+        Vec::new()
+    };
     let cmd = lfs(git, mode, "migrate")
         .await?
         .arg(action)
         .args(list("--include", &options.include)?)
         .args(list("--exclude", &options.exclude)?)
-        .arg_if(options.everything, "--everything")
+        .args(every_ref)
         .args(
             options
                 .branches

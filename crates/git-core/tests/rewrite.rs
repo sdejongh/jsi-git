@@ -1798,6 +1798,8 @@ async fn purging_destroys_what_was_replaced_but_not_stashes() {
     repo.run(&["worktree", "add", "--quiet", "--detach", "../linked"]);
     repo.run(&["update-ref", "refs/jsi-git/undo/1", "HEAD"]);
     repo.run(&["update-ref", "refs/jsi-git/undo/2", "HEAD"]);
+    // What a restore point keeps besides its commit must not keep the old commits alive.
+    repo.run(&["update-ref", "refs/jsi-git/keep/2/0", &old]);
 
     let outcome = filtered(&repo, replace("hunter2")).await;
     for content in ["first", "second"] {
