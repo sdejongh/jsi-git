@@ -7,6 +7,7 @@ import type { I18nKey } from "@/i18n";
 import { usesMock } from "@/ipc/client";
 import type { Repository } from "@/ipc/types";
 import { type Mode, useSettings } from "@/stores/settings";
+import { useViewTitles } from "@/stores/viewTitles";
 import { useWorkspace } from "@/stores/workspace";
 import { coreViews } from "./coreViews";
 
@@ -70,17 +71,20 @@ export function resolveViewId(chosen: string | null, mode: Mode): string {
 export function useNavigation(repo: Repository) {
   const mode = useSettings((state) => state.mode);
   const chosen = useWorkspace((state) => state.repos[repo.id]?.viewId ?? null);
+  const titles = useViewTitles();
   return useMemo(() => {
     const currentId = resolveViewId(chosen, mode);
     const ctx: RepoContext = { repo, mode, viewId: currentId };
-    const views = allViews().filter(({ view }) => view?.when?.(ctx) ?? true);
+    const views = allViews()
+      .filter(({ view }) => view?.when?.(ctx) ?? true)
+      .map((view) => ({ ...view, title: titles[`${repo.id}/${view.id}`] ?? view.title }));
     return {
       views,
       main: views.filter((view) => view.nav === "main"),
       tools: views.filter((view) => view.nav === "tools"),
       current: views.find((view) => view.id === currentId) ?? views[0],
     };
-  }, [repo, chosen, mode]);
+  }, [repo, chosen, mode, titles]);
 }
 
 export function isListDetail(view: ViewContribution): view is ListDetailView {

@@ -14,7 +14,7 @@ import { displayPath } from "../path";
 import { FilePath } from "../Text";
 import { Checkbox } from "../Toggle";
 import { VirtualList } from "../VirtualList";
-import { RevisionDiff } from "./RevisionDiff";
+import { type LineNotes, RevisionDiff } from "./RevisionDiff";
 
 const letters: Record<ChangeKind, [letter: string, colour: string]> = {
   added: ["A", "text-added"],
@@ -42,16 +42,28 @@ export interface RevisionFilesProps {
   /** Paths with a tick. With `onCheckedChange`, files can be chosen. */
   checked?: ReadonlySet<string>;
   onCheckedChange?: (paths: Set<string>) => void;
+  /** The file to show first. */
+  initialPath?: string;
+  /** Comments on the lines of a file. */
+  notesOf?: (file: FileChange) => LineNotes;
   className?: string;
 }
 
 const keyOf = ({ file }: ListedFile) => file.path;
 
 /** The files that differ between revisions, with the changes of the chosen one below or beside. */
-export function RevisionFiles({ repoId, files, checked, onCheckedChange, className }: RevisionFilesProps) {
+export function RevisionFiles({
+  repoId,
+  files,
+  checked,
+  onCheckedChange,
+  initialPath,
+  notesOf,
+  className,
+}: RevisionFilesProps) {
   const { t } = useTranslation("components");
   const rowHeight = Math.min(useDensity().row, 34);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(initialPath ?? null);
   const [first] = files;
   if (!first) return <EmptyState icon={FileCheck2} title={t("files.none")} />;
   const shown = files.find((item) => keyOf(item) === chosen) ?? first;
@@ -136,6 +148,7 @@ export function RevisionFiles({ repoId, files, checked, onCheckedChange, classNa
             key={JSON.stringify([shown.target, shown.file.path])}
             repoId={repoId}
             file={{ target: shown.target, path: shown.file.path, originalPath: shown.file.originalPath }}
+            notes={notesOf?.(shown.file)}
           />
         </div>
       </div>

@@ -11,6 +11,7 @@ repository = "https://github.com/sdejongh/jsi-git"
 publish = false
 
 [workspace.dependencies]
+forge = { path = "crates/forge" }
 git-core = { path = "crates/git-core" }
 
 flate2 = "1"

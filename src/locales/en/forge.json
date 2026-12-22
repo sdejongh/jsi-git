@@ -1,0 +1,226 @@
+{
+  "words": {
+    "pull": {
+      "one": "pull request",
+      "many": "pull requests",
+      "One": "Pull request",
+      "Many": "Pull requests"
+    },
+    "merge": {
+      "one": "merge request",
+      "many": "merge requests",
+      "One": "Merge request",
+      "Many": "Merge requests"
+    }
+  },
+  "refresh": "Refresh",
+  "more": "More actions",
+  "none": "None",
+  "ghost": "deleted account",
+  "choose": "Repository",
+  "openInBrowser": "Open in the browser",
+  "copyLink": "Copy the link",
+  "browseRepository": "Open the page of the repository",
+  "truncated": "The platform has more than what is listed here. Open it in the browser to see everything.",
+  "warnings": "Done, except for one part",
+  "accounts": {
+    "title": "Accounts",
+    "open": "See the accounts",
+    "help": "Your accounts on GitHub, GitLab, Gitea and Forgejo. They let you see pull requests, issues and builds here. The access tokens stay in the keyring of your system.",
+    "none": "No account yet. Add one to clone your repositories without looking for their address, and to work with pull requests and issues."
+  },
+  "account": {
+    "add": "Add an account",
+    "addShort": "Add",
+    "addTitle": "Add an account",
+    "addHelp": "The application signs in with an access token, which you create on the platform and can revoke at any time.",
+    "addSubmit": "Add the account",
+    "added": "{{login}} was added",
+    "label": "Account",
+    "needed": "This needs an account on a hosting platform.",
+    "platform": "Platform",
+    "address": "Address",
+    "addressHelp": "Change it if your organisation has its own server.",
+    "detected": "This server runs {{platform}}.",
+    "insecure": "Send the token without encryption",
+    "insecureHelp": "This address does not start with https. Anyone on the network could read your token and use your account.",
+    "forGit": "Also use the token for git",
+    "forGitHelp": "git then reaches {{host}} over HTTPS without asking for a password. Not needed with SSH.",
+    "noToken": "Token missing",
+    "token": "The access token kept in the keyring",
+    "check": "Check",
+    "works": "The account works, with every permission needed.",
+    "remove": "Remove",
+    "removeTitle": "Remove {{login}} from {{host}}?",
+    "removeHelp": "Nothing changes on {{host}}, nor in your repositories.",
+    "removeList": "Deleted from this computer",
+    "removed": "{{login}} was removed",
+    "revoke": "The token still exists on {{host}}: revoke it there if nothing else uses it.",
+    "revokeOpen": "See the tokens"
+  },
+  "token": {
+    "label": "Access token",
+    "help": "It goes to the keyring of your system and is only sent to this server.",
+    "steps": {
+      "github": "Create a classic token with these permissions, which the page has already ticked:",
+      "gitlab": "Create a personal access token with these permissions, which the page has already ticked:",
+      "gitea": "Under “Generate new token”, choose the repositories, and these permissions:",
+      "forgejo": "Under “Generate new token”, choose the repositories, and these permissions:"
+    },
+    "create": "Create a token on {{host}}",
+    "missing": "The account works, but its token lacks some permissions: {{scopes}}. Some actions will be refused.",
+    "replace": "Replace the token",
+    "replaceTitle": "New token for {{login}} on {{host}}",
+    "replaced": "The token was replaced"
+  },
+  "keyring": {
+    "title": "The keyring of the system is not available",
+    "help": "Tokens can only be kept there. Unlock or start it (GNOME Keyring, KWallet, or the Windows Credential Manager), then try again."
+  },
+  "link": {
+    "open": "Use one of my accounts",
+    "title": "Which account serves {{host}}?",
+    "help": "Useful when {{host}} is another name of a server you already have an account on, such as an SSH alias.",
+    "account": "Account",
+    "submit": "Use this account",
+    "list": "Linked servers",
+    "listHelp": "Names of servers that you linked to an account yourself.",
+    "remove": "Unlink"
+  },
+  "problem": {
+    "account": "Account: {{login}} on {{host}}.",
+    "scopes": "Permissions to give to the token: {{scopes}}.",
+    "resetAt": "Requests are accepted again at {{time}}.",
+    "stale": "What you see was read at {{time}}."
+  },
+  "noAccount": {
+    "title": "No account for {{host}}",
+    "help": "This repository is hosted on {{host}}. Add your account to see {{what}} here.",
+    "guidance": "Everything else in the application works without an account."
+  },
+  "noRemote": {
+    "title": "This repository is only on this computer",
+    "help": "Publish it on a hosting platform to have {{what}}."
+  },
+  "notHosted": {
+    "title": "No hosting platform is known for this repository",
+    "help": "Add the account that serves its remote in the settings, or publish the repository first."
+  },
+  "protocol": {
+    "label": "Connection of git",
+    "httpsHelp": "Works everywhere. git asks for a sign-in the first time.",
+    "sshHelp": "Needs an SSH key registered on the platform."
+  },
+  "visibility": {
+    "private": "Private",
+    "privateHelp": "Only you and the people you invite can see it.",
+    "internal": "Internal",
+    "internalHelp": "Anyone with an account on this server can see it.",
+    "public": "Public",
+    "publicHelp": "Anyone on the internet can see and copy it."
+  },
+  "owner": { "label": "Owner", "me": "Your own space", "failed": "Your organisations could not be read." },
+  "publish": {
+    "open": "Publish on a hosting platform…",
+    "title": "Publish this repository",
+    "help": "Creates an empty repository on the platform, adds it as a remote, then pushes {{branch}}.",
+    "explain": "Only the branch {{branch}} is sent. You can push the others afterwards.",
+    "name": "Name",
+    "description": "Description",
+    "visibility": "Who can see it",
+    "remote": "Name of the remote",
+    "remoteHelp": "How this repository calls the server. The usual name is origin.",
+    "remoteTaken": "Another remote has this name.",
+    "remoteInvalid": "This name cannot be used.",
+    "submit": "Create and push",
+    "submitPublic": "Create as public…",
+    "creating": "Creating {{name}} on {{host}}",
+    "created": "The repository was created",
+    "nothingToPush": "There is nothing to push yet: commit something first.",
+    "done": "Published {{name}}",
+    "offer": "No repository on a server yet?",
+    "offerHelp": "Create one from here, on GitHub, GitLab, Gitea or Forgejo.",
+    "create": "Create it…",
+    "public": {
+      "title": "Publish {{name}} for everyone?",
+      "help": "Making it private again later does not take back the copies made in the meantime.",
+      "list": "Everyone will see on {{host}}",
+      "history": "The files, and every version of them in the commits you push, including what was deleted since",
+      "names": "The names and email addresses of the authors of these commits",
+      "confirm": "Publish as public"
+    }
+  },
+  "fork": {
+    "open": "Fork this repository…",
+    "title": "Fork {{name}}",
+    "help": "Creates your own copy on {{host}}, where you can push, to propose changes to the original.",
+    "same": "This is the original repository: choose another owner or another name.",
+    "remoteHelp": "The copy is added to this repository under this name.",
+    "submit": "Create the fork",
+    "running": "Forking {{name}}",
+    "done": "{{name}} was created and added as {{remote}}"
+  },
+  "clone": {
+    "noAccount": "With an account, you can choose among your repositories instead of looking for an address.",
+    "source": "Where the repository comes from",
+    "address": "Address",
+    "account": "My accounts",
+    "search": "Search for a repository",
+    "scope": "Repositories listed",
+    "mine": "Mine",
+    "all": "Whole platform",
+    "repositories": "Repositories",
+    "fork": "Fork",
+    "empty": "No repository here yet",
+    "noMatch": "No repository matches"
+  },
+  "comment": {
+    "actions": "Actions on the comment",
+    "edited": "edited",
+    "empty": "No description.",
+    "preview": "Preview",
+    "write": "Back to the text"
+  },
+  "markdown": {
+    "showImage": "Show the image from {{host}}",
+    "openImage": "Open the image from {{host}} in the browser"
+  },
+  "pick": { "none": "Nothing found", "help": "Applied when you close this list." },
+  "labels": {
+    "title": "Labels",
+    "edit": "Choose the labels",
+    "search": "Search for a label",
+    "changing": "Changing the labels"
+  },
+  "assignees": {
+    "title": "Assignees",
+    "edit": "Choose the assignees",
+    "search": "Search for a person",
+    "changing": "Changing the assignees"
+  },
+  "ci": {
+    "pending": "Waiting",
+    "running": "Running",
+    "success": "Passed",
+    "failure": "Failed",
+    "cancelled": "Cancelled",
+    "skipped": "Skipped",
+    "manual": "To start by hand",
+    "neutral": "Neutral",
+    "unknown": "Unknown",
+    "none": "Nothing was checked on this commit",
+    "noneHelp": "The project may have no automatic checks, or they have not started yet.",
+    "openLog": "Open the log of {{name}} in the browser",
+    "summary": {
+      "pending": "The checks have not started yet",
+      "running": "Checks are running",
+      "success": "All the checks passed",
+      "failure": "Some checks failed",
+      "cancelled": "Checks were cancelled",
+      "skipped": "The checks were skipped",
+      "manual": "A check waits to be started by hand",
+      "neutral": "The checks have no verdict",
+      "unknown": "The state of the checks is unknown"
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { App } from "@/app/App";
 import { start } from "@/app/start";
+import type { PlatformKind } from "@/bindings/forge/PlatformKind";
 import { closeDialogs, OverlayHost } from "@/components/overlays";
 import { clearToasts, Toaster } from "@/components/Toast";
 import { TooltipProvider } from "@/components/Tooltip";
@@ -23,6 +24,8 @@ export interface TestOptions {
   /** Repositories open in tabs; the first is active. "repo-1" has changes, "repo-2" has conflicts. */
   tabs?: string[];
   viewId?: string;
+  /** An account on the server of the repositories, which then runs this platform. */
+  account?: PlatformKind;
 }
 
 /** Loads the features and texts once, then resets the mock backend and the stores. */
@@ -31,6 +34,7 @@ export async function prepare({
   language = "en",
   tabs = ["repo-1"],
   viewId,
+  account,
 }: TestOptions = {}) {
   started ??= start();
   await started;
@@ -44,6 +48,7 @@ export async function prepare({
     settings: { interface: { mode, language } },
     openTabs: tabs,
     views: active && viewId ? { [active]: viewId } : {},
+    account,
   });
   queryClient.clear();
   const { interface: shown, ...sections } = await getSettings();

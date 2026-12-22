@@ -1,0 +1,172 @@
+{
+  "mergeRequests": "Merge requests",
+  "what": "les pull requests",
+  "command": {
+    "create": "Créer une pull request…"
+  },
+  "search": "Rechercher",
+  "none": "Aucune {{request}} ne correspond",
+  "empty": "Aucune {{request}} ouverte",
+  "emptyHelp": "Une {{request}} propose les commits d’une branche, pour que d’autres les relisent avant qu’ils ne rejoignent la branche principale.",
+  "reviewers": "Relecteurs",
+  "conflicting": "Cette branche est en conflit avec {{target}}. Extrayez-la, fusionnez-y {{target}}, puis poussez.",
+  "state": {
+    "open": "Ouverte",
+    "draft": "Brouillon",
+    "merged": "Fusionnée",
+    "closed": "Fermée"
+  },
+  "filter": {
+    "state": "État",
+    "open": "Ouvertes",
+    "merged": "Fusionnées",
+    "closed": "Fermées",
+    "all": "Toutes",
+    "labels": "Filtrer par étiquette",
+    "more": "Autres filtres",
+    "mine": "Créées par moi",
+    "reset": "Retirer les filtres"
+  },
+  "tab": {
+    "conversation": "Conversation",
+    "commits": "Commits",
+    "files": "Fichiers",
+    "checks": "Vérifications"
+  },
+  "create": {
+    "open": "Nouvelle",
+    "title": "Créer une {{request}}",
+    "help": "Propose d’ajouter les commits d’une branche à {{target}}. D’autres personnes sont prévenues.",
+    "source": "Depuis la branche",
+    "target": "Vers",
+    "origin": "Pousser vers",
+    "base": "Dépôt",
+    "nothing": "Rien à proposer à {{target}}",
+    "nothingHelp": "Cette branche n’a aucun commit que l’autre n’ait déjà. Faites d’abord un commit, ou choisissez une autre branche.",
+    "commits_one": "{{count}} commit",
+    "commits_many": "{{count}} de commits",
+    "commits_other": "{{count}} commits",
+    "name": "Titre",
+    "body": "Description",
+    "bodyHelp": "Pourquoi ce changement, et comment le vérifier. Le Markdown est accepté.",
+    "reviewers": "Choisir les relecteurs",
+    "draft": "Créer comme brouillon",
+    "draftHelp": "Montre le travail sans demander encore de relecture.",
+    "pushes": "{{name}} est d’abord poussée vers {{remote}}.",
+    "submit": "Créer",
+    "submitPush": "Pousser et créer",
+    "running": "Création d’une {{request}} depuis {{name}}",
+    "done": "« {{title}} » est créée"
+  },
+  "checkout": {
+    "action": "Extraire ici",
+    "running": "Téléchargement de {{number}}"
+  },
+  "close": {
+    "action": "Fermer sans fusionner",
+    "running": "Fermeture de {{number}}",
+    "done": "{{number}} est fermée"
+  },
+  "reopen": {
+    "action": "Rouvrir",
+    "running": "Réouverture de {{number}}",
+    "done": "{{number}} est de nouveau ouverte"
+  },
+  "comment": {
+    "label": "Commentaire",
+    "placeholder": "Commenter cette {{request}}",
+    "send": "Envoyer",
+    "sending": "Envoi du commentaire"
+  },
+  "line": {
+    "label": "Commenter cette ligne",
+    "send": "Envoyer",
+    "outside": "Cette ligne ne peut pas être commentée",
+    "outsideHelp": "Les plateformes n’acceptent de commentaires que sur les lignes proches d’une modification."
+  },
+  "files": {
+    "downloading": "Téléchargement des commits…",
+    "discussions_one": "{{count}} discussion",
+    "discussions_many": "{{count}} de discussions",
+    "discussions_other": "{{count}} discussions"
+  },
+  "thread": {
+    "label": "Discussion sur {{path}}",
+    "show": "Montrer dans les fichiers",
+    "reply": "Répondre",
+    "replyLabel": "Votre réponse",
+    "resolve": "Marquer comme résolue",
+    "unresolve": "Rouvrir la discussion",
+    "resolved": "Résolue",
+    "resolving": "Résolution de la discussion",
+    "unresolving": "Réouverture de la discussion",
+    "hide": "Masquer",
+    "reveal_one": "Afficher {{count}} commentaire",
+    "reveal_many": "Afficher {{count}} de commentaires",
+    "reveal_other": "Afficher {{count}} commentaires"
+  },
+  "verdict": {
+    "approved": "A approuvé",
+    "changesRequested": "Demande des modifications",
+    "commented": "A relu",
+    "dismissed": "Relecture écartée",
+    "pending": "Relecture non envoyée"
+  },
+  "review": {
+    "open": "Relire",
+    "title": "Relecture de {{number}}",
+    "verdict": "Votre avis",
+    "approve": "Approuver",
+    "approveHelp": "Les modifications peuvent être fusionnées.",
+    "requestChanges": "Demander des modifications",
+    "requestChangesHelp": "Quelque chose doit être corrigé avant la fusion.",
+    "comment": "Commenter seulement",
+    "commentHelp": "Des remarques, sans verdict.",
+    "own": "Impossible sur votre propre {{request}}.",
+    "body": "Message",
+    "running": "Envoi de la relecture de {{number}}",
+    "submit": {
+      "approve": "Approuver",
+      "requestChanges": "Demander des modifications",
+      "comment": "Envoyer"
+    },
+    "done": {
+      "approve": "{{number}} est approuvée",
+      "requestChanges": "Des modifications ont été demandées sur {{number}}",
+      "comment": "La relecture de {{number}} a été envoyée"
+    }
+  },
+  "merge": {
+    "open": "Fusionner…",
+    "title": "Fusionner {{number}} ?",
+    "help": "Les commits de {{source}} rejoignent {{target}} sur la plateforme, pour tout le monde. Impossible à annuler d’ici.",
+    "method": "Méthode de fusion",
+    "draft": "C’est un brouillon : marquez-la d’abord comme prête sur la plateforme.",
+    "conflicts": "La plateforme signale des conflits : la fusion sera probablement refusée.",
+    "failing": "Des vérifications ont échoué sur cette branche.",
+    "unfinished": "Les vérifications ne sont pas terminées.",
+    "delete": "Supprimer la branche {{source}} sur le serveur",
+    "deleteHelp": "Ses commits sont conservés dans la branche cible.",
+    "message": "Message du commit",
+    "messageHelp": "La plateforme en écrit un si ce champ est vide.",
+    "commitTitle": "Titre",
+    "commitBody": "Détails",
+    "submit": "Fusionner",
+    "running": "Fusion de {{number}}",
+    "done": "{{number}} est fusionnée",
+    "fetchHelp": "Récupérez pour obtenir ici la nouvelle version de {{target}}.",
+    "fetch": "Récupérer"
+  },
+  "method": {
+    "merge": "Commit de fusion",
+    "mergeHelp": "Garde tous les commits, et en ajoute un qui réunit les deux branches.",
+    "squash": "Tout réunir (squash)",
+    "squashHelp": "Fait un seul commit de toutes les modifications.",
+    "rebase": "Rebaser",
+    "rebaseHelp": "Rejoue les commits à la fin de {{target}}, en ligne droite.",
+    "rebaseMerge": "Rebaser, puis commit de fusion",
+    "rebaseMergeHelp": "Rejoue les commits à la fin de {{target}}, puis en ajoute un qui les réunit.",
+    "fastForward": "Avance rapide seulement",
+    "fastForwardHelp": "Fait avancer {{target}}. Refusé si elle a d’autres commits."
+  }
+}

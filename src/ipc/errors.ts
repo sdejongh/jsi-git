@@ -8,6 +8,7 @@ export class GitError extends Error implements AppError {
   readonly command: string | null;
   readonly exitCode: number | null;
   readonly stderr: string;
+  readonly forge: AppError["forge"];
 
   constructor(payload: Partial<AppError> & { message: string }) {
     super(payload.message);
@@ -15,6 +16,7 @@ export class GitError extends Error implements AppError {
     this.command = payload.command ?? null;
     this.exitCode = payload.exitCode ?? null;
     this.stderr = payload.stderr ?? "";
+    this.forge = payload.forge;
   }
 
   /** The technical text worth showing: what git printed, or the message. */
@@ -37,6 +39,7 @@ export function normalizeError(error: unknown): GitError {
       command: text(raw.command),
       exitCode: typeof raw.exitCode === "number" ? raw.exitCode : null,
       stderr: text(raw.stderr) ?? "",
+      forge: raw.forge as AppError["forge"],
     });
   }
   return new GitError({ message: String(error) });

@@ -17,6 +17,7 @@ pub mod credential;
 pub mod diff;
 pub mod file;
 pub mod files;
+pub mod forge;
 pub mod group;
 pub mod history;
 pub mod hooks;

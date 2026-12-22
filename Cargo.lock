@@ -2154,6 +2154,7 @@ name = "jsi-git"
 version = "0.1.0"
 dependencies = [
  "dunce",
+ "forge",
  "getrandom 0.4.4",
  "git-core",
  "keyring-core",
@@ -2171,6 +2172,7 @@ dependencies = [
  "ts-rs",
  "windows-native-keyring-store",
  "windows-sys 0.61.2",
+ "wiremock",
  "zbus-secret-service-keyring-store",
  "zeroize",
 ]

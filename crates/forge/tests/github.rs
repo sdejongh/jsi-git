@@ -258,8 +258,10 @@ async fn groups_threads_and_submits_reviews() {
     )
     .await;
     let forge = client(&server, KIND);
-    let threads = forge.pull_request_threads(&repo(), 5).await.unwrap();
+    // Without the GraphQL API, nothing says which are resolved.
+    let threads = forge.pull_request_threads(&repo(), 5).await.unwrap().items;
     assert_eq!(threads.len(), 2);
+    assert_eq!(threads[1].resolved, None);
     assert_eq!(threads[1].id, "10");
     assert_eq!(threads[1].new_line, Some(4));
     assert_eq!(threads[1].comments.len(), 2);
@@ -305,4 +307,86 @@ async fn combines_statuses_and_check_runs() {
         .unwrap();
     assert_eq!(status.state, Some(CiState::Failure));
     assert_eq!(status.checks.len(), 2);
+}
+
+#[tokio::test]
+async fn resolves_threads_through_graphql() {
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        "/repos/octo/demo/issues/5/comments",
+        ok(json!([])),
+    )
+    .await;
+    on(
+        &server,
+        "GET",
+        "/repos/octo/demo/pulls/5/comments",
+        ok(json!([{ "id": 10, "body": "why?", "path": "a.rs", "line": 4, "side": "RIGHT" }])),
+    )
+    .await;
+    let states = json!({ "data": { "repository": { "pullRequest": { "reviewThreads": {
+        "pageInfo": { "hasNextPage": false, "endCursor": null },
+        "nodes": [{ "id": "T_1", "isResolved": true,
+                    "comments": { "nodes": [{ "databaseId": 10 }] } }],
+    } } } } });
+    on(&server, "POST", "/graphql", ok(states)).await;
+    let forge = client(&server, KIND);
+    let threads = forge.pull_request_threads(&repo(), 5).await.unwrap().items;
+    assert_eq!(threads[0].resolved, Some(true));
+    forge.resolve_thread(&repo(), 5, "10", false).await.unwrap();
+    let sent = bodies(&server, "POST", "/graphql").await;
+    let last = sent.last().unwrap();
+    assert!(
+        last["query"]
+            .as_str()
+            .unwrap()
+            .contains("unresolveReviewThread")
+    );
+    assert_eq!(last["variables"]["id"], "T_1");
+
+    // An error comes with the status 200.
+    server.reset().await;
+    let refused = json!({ "errors": [{ "type": "FORBIDDEN", "message": format!("no {TOKEN}") }] });
+    on(&server, "POST", "/graphql", ok(refused)).await;
+    let error = forge
+        .resolve_thread(&repo(), 5, "10", true)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, ForgeError::Forbidden { .. }), "{error:?}");
+    assert_no_token(&error);
+}
+
+#[tokio::test]
+async fn says_when_a_listing_was_cut() {
+    let server = MockServer::start().await;
+    let route = "/repos/octo/demo/labels";
+    let next = format!("<{}{route}?page=2>; rel=\"next\"", server.uri());
+    let endless = ok(json!([{ "name": "bug" }])).insert_header("link", next.as_str());
+    on(&server, "GET", route, endless).await;
+    let labels = client(&server, KIND).list_labels(&repo()).await.unwrap();
+    assert!(labels.truncated);
+    assert_eq!(labels.items.len(), 50);
+
+    server.reset().await;
+    on(&server, "GET", route, ok(json!([{ "name": "bug" }]))).await;
+    let labels = client(&server, KIND).list_labels(&repo()).await.unwrap();
+    assert!(!labels.truncated);
+}
+
+#[tokio::test]
+async fn lists_organisations() {
+    let server = MockServer::start().await;
+    on(
+        &server,
+        "GET",
+        "/user/orgs",
+        ok(json!([{ "login": "acme" }, { "name": "tea", "username": "tea", "full_name": "Tea" }])),
+    )
+    .await;
+    let owners = client(&server, KIND).list_owners().await.unwrap().items;
+    assert_eq!(owners[0].login, "acme");
+    assert_eq!(owners[1].login, "tea");
+    assert_eq!(owners[1].name.as_deref(), Some("Tea"));
 }

@@ -43,12 +43,12 @@ IDs are stable; use them in commits and in `STATUS.md`.
 - [~] **INTEROP** `svn`, `p4`, `cvsimport`, `fast-export`/`fast-import`, `daemon`, `instaweb`: guided forms when the component is installed. Missing: `svn`, `p4`, `cvsimport`, `daemon` and `instaweb` have their screens, but were never run against the real programs (not installed on the development machine)
 
 ## Hosting platforms
-- [ ] **FORGE-AUTH** Accounts, several per platform, self-hosted instances, tokens in the keyring
-- [ ] **FORGE-REPO** Browse and clone from an account, create, fork, publish a local repository
-- [ ] **FORGE-PR** List, view, create, check out, review, comment, merge, CI status
-- [ ] **FORGE-ISSUE** List, view, create, comment, branch from issue
-- [ ] **FORGE-CI** Pipeline and check status per commit, logs link, rerun
-- [ ] **FORGE-RELEASE** List and create releases from tags
+- [~] **FORGE-AUTH** Accounts, several per platform, self-hosted instances, tokens in the keyring. Missing: sign-in with OAuth (the applications are not registered). Only tried on a small imitation of Gitea: to be checked once with a real account on each platform
+- [~] **FORGE-REPO** Browse and clone from an account, create, fork, publish a local repository. Missing: create a repository without a local one, and a real server. Fork is only tested on the mock and with `wiremock`
+- [~] **FORGE-PR** List, view, create, check out, review, comment, merge, CI status. Missing: edit a title, a description or a comment, mark a draft as ready, ask for a reviewer after the creation, send several line comments as one review, and a real server. No settled discussions on Forgejo, whose API has none
+- [~] **FORGE-ISSUE** List, view, create, comment, branch from issue. Missing: edit a title, a description or a comment, milestones, and a real server
+- [~] **FORGE-CI** Pipeline and check status per commit, logs link, rerun. Missing: the log inside the application (it opens in the browser), cancel, and a real server. The history marks the commits of the last 100 runs
+- [~] **FORGE-RELEASE** List and create releases from tags. Missing: edit, delete, attached files, and a real server
 
 ## Application
 - [ ] **SHELL** Sidebar, tabs, palette, shortcuts, session restore, activity panel

@@ -51,6 +51,9 @@ export function useDialogHandle<R = void>(): OverlayHandle<R> {
   return handle as OverlayHandle<R>;
 }
 
+/** Whether no other dialog waits below this one. */
+export const useIsOnlyDialog = () => useOverlays((state) => state.items.length < 2);
+
 /** Rendered once by the shell. */
 export function OverlayHost() {
   const items = useOverlays((state) => state.items);

@@ -1,0 +1,233 @@
+{
+  "words": {
+    "pull": {
+      "one": "pull request",
+      "many": "pull requests",
+      "One": "Pull request",
+      "Many": "Pull requests"
+    },
+    "merge": {
+      "one": "merge request",
+      "many": "merge requests",
+      "One": "Merge request",
+      "Many": "Merge requests"
+    }
+  },
+  "refresh": "Actualiser",
+  "more": "Autres actions",
+  "none": "Aucun",
+  "ghost": "compte supprimé",
+  "choose": "Dépôt",
+  "openInBrowser": "Ouvrir dans le navigateur",
+  "copyLink": "Copier le lien",
+  "browseRepository": "Ouvrir la page du dépôt",
+  "truncated": "La plateforme contient plus d’éléments que cette liste. Ouvrez-la dans le navigateur pour tout voir.",
+  "warnings": "C’est fait, à une partie près",
+  "accounts": {
+    "title": "Comptes",
+    "open": "Voir les comptes",
+    "help": "Vos comptes GitHub, GitLab, Gitea et Forgejo. Ils permettent de voir ici les pull requests, les tickets et l’intégration continue. Les jetons d’accès restent dans le trousseau de votre système.",
+    "none": "Aucun compte pour l’instant. Ajoutez-en un pour cloner vos dépôts sans chercher leur adresse, et pour travailler avec les pull requests et les tickets."
+  },
+  "account": {
+    "add": "Ajouter un compte",
+    "addShort": "Ajouter",
+    "addTitle": "Ajouter un compte",
+    "addHelp": "L’application se connecte avec un jeton d’accès, que vous créez sur la plateforme et pouvez révoquer à tout moment.",
+    "addSubmit": "Ajouter le compte",
+    "added": "{{login}} a été ajouté",
+    "label": "Compte",
+    "needed": "Il faut pour cela un compte sur une plateforme d’hébergement.",
+    "platform": "Plateforme",
+    "address": "Adresse",
+    "addressHelp": "Modifiez-la si votre organisation a son propre serveur.",
+    "detected": "Ce serveur utilise {{platform}}.",
+    "insecure": "Envoyer le jeton sans chiffrement",
+    "insecureHelp": "Cette adresse ne commence pas par https. N’importe qui sur le réseau pourrait lire votre jeton et utiliser votre compte.",
+    "forGit": "Utiliser aussi le jeton pour git",
+    "forGitHelp": "git accède alors à {{host}} en HTTPS sans demander de mot de passe. Inutile avec SSH.",
+    "noToken": "Jeton absent",
+    "token": "Le jeton d’accès conservé dans le trousseau",
+    "check": "Vérifier",
+    "works": "Le compte fonctionne, avec toutes les permissions nécessaires.",
+    "remove": "Retirer",
+    "removeTitle": "Retirer {{login}} de {{host}} ?",
+    "removeHelp": "Rien ne change sur {{host}}, ni dans vos dépôts.",
+    "removeList": "Supprimé de cet ordinateur",
+    "removed": "{{login}} a été retiré",
+    "revoke": "Le jeton existe encore sur {{host}} : révoquez-le là-bas si rien d’autre ne l’utilise.",
+    "revokeOpen": "Voir les jetons"
+  },
+  "token": {
+    "label": "Jeton d’accès",
+    "help": "Il va dans le trousseau de votre système et n’est envoyé qu’à ce serveur.",
+    "steps": {
+      "github": "Créez un jeton classique avec ces permissions, déjà cochées sur la page :",
+      "gitlab": "Créez un jeton d’accès personnel avec ces permissions, déjà cochées sur la page :",
+      "gitea": "Dans « Générer un nouveau jeton », choisissez les dépôts et ces permissions :",
+      "forgejo": "Dans « Générer un nouveau jeton », choisissez les dépôts et ces permissions :"
+    },
+    "create": "Créer un jeton sur {{host}}",
+    "missing": "Le compte fonctionne, mais il manque des permissions à son jeton : {{scopes}}. Certaines actions seront refusées.",
+    "replace": "Remplacer le jeton",
+    "replaceTitle": "Nouveau jeton pour {{login}} sur {{host}}",
+    "replaced": "Le jeton a été remplacé"
+  },
+  "keyring": {
+    "title": "Le trousseau du système n’est pas disponible",
+    "help": "Les jetons ne peuvent être conservés que là. Déverrouillez-le ou démarrez-le (GNOME Keyring, KWallet ou le Gestionnaire d’identification de Windows), puis réessayez."
+  },
+  "link": {
+    "open": "Utiliser un de mes comptes",
+    "title": "Quel compte correspond à {{host}} ?",
+    "help": "Utile quand {{host}} est un autre nom d’un serveur où vous avez déjà un compte, comme un alias SSH.",
+    "account": "Compte",
+    "submit": "Utiliser ce compte",
+    "list": "Serveurs associés",
+    "listHelp": "Les noms de serveurs que vous avez vous-même associés à un compte.",
+    "remove": "Dissocier"
+  },
+  "problem": {
+    "account": "Compte : {{login}} sur {{host}}.",
+    "scopes": "Permissions à donner au jeton : {{scopes}}.",
+    "resetAt": "Les demandes seront de nouveau acceptées à {{time}}.",
+    "stale": "Ce que vous voyez a été lu à {{time}}."
+  },
+  "noAccount": {
+    "title": "Aucun compte pour {{host}}",
+    "help": "Ce dépôt est hébergé sur {{host}}. Ajoutez votre compte pour voir ici {{what}}.",
+    "guidance": "Tout le reste de l’application fonctionne sans compte."
+  },
+  "noRemote": {
+    "title": "Ce dépôt n’existe que sur cet ordinateur",
+    "help": "Publiez-le sur une plateforme d’hébergement pour avoir {{what}}."
+  },
+  "notHosted": {
+    "title": "Aucune plateforme connue pour ce dépôt",
+    "help": "Ajoutez dans les réglages le compte qui correspond à son serveur distant, ou publiez d’abord le dépôt."
+  },
+  "protocol": {
+    "label": "Connexion de git",
+    "httpsHelp": "Fonctionne partout. git demande une connexion la première fois.",
+    "sshHelp": "Demande une clé SSH enregistrée sur la plateforme."
+  },
+  "visibility": {
+    "private": "Privé",
+    "privateHelp": "Seules les personnes que vous invitez peuvent le voir.",
+    "internal": "Interne",
+    "internalHelp": "Toute personne ayant un compte sur ce serveur peut le voir.",
+    "public": "Public",
+    "publicHelp": "N’importe qui sur internet peut le voir et le copier."
+  },
+  "owner": {
+    "label": "Propriétaire",
+    "me": "Votre espace",
+    "failed": "Vos organisations n’ont pas pu être lues."
+  },
+  "publish": {
+    "open": "Publier sur une plateforme d’hébergement…",
+    "title": "Publier ce dépôt",
+    "help": "Crée un dépôt vide sur la plateforme, l’ajoute comme serveur distant, puis pousse {{branch}}.",
+    "explain": "Seule la branche {{branch}} est envoyée. Vous pourrez pousser les autres ensuite.",
+    "name": "Nom",
+    "description": "Description",
+    "visibility": "Qui peut le voir",
+    "remote": "Nom du serveur distant",
+    "remoteHelp": "Le nom donné au serveur dans ce dépôt. Le nom habituel est origin.",
+    "remoteTaken": "Un autre serveur distant porte ce nom.",
+    "remoteInvalid": "Ce nom ne peut pas être utilisé.",
+    "submit": "Créer et pousser",
+    "submitPublic": "Créer en public…",
+    "creating": "Création de {{name}} sur {{host}}",
+    "created": "Le dépôt a été créé",
+    "nothingToPush": "Il n’y a encore rien à pousser : faites d’abord un commit.",
+    "done": "{{name}} est publiée",
+    "offer": "Pas encore de dépôt sur un serveur ?",
+    "offerHelp": "Créez-en un d’ici, sur GitHub, GitLab, Gitea ou Forgejo.",
+    "create": "Le créer…",
+    "public": {
+      "title": "Publier {{name}} pour tout le monde ?",
+      "help": "Le rendre privé plus tard n’efface pas les copies faites entre-temps.",
+      "list": "Tout le monde verra sur {{host}}",
+      "history": "Les fichiers et toutes leurs versions dans les commits poussés, y compris ce qui a été supprimé depuis",
+      "names": "Les noms et adresses électroniques des auteurs de ces commits",
+      "confirm": "Publier en public"
+    }
+  },
+  "fork": {
+    "open": "Créer un fork de ce dépôt…",
+    "title": "Créer un fork de {{name}}",
+    "help": "Crée votre propre copie sur {{host}}, où vous pouvez pousser, pour proposer des modifications à l’original.",
+    "same": "C’est le dépôt d’origine : choisissez un autre propriétaire ou un autre nom.",
+    "remoteHelp": "La copie est ajoutée à ce dépôt sous ce nom.",
+    "submit": "Créer le fork",
+    "running": "Création d’un fork de {{name}}",
+    "done": "{{name}} a été créé et ajouté sous le nom {{remote}}"
+  },
+  "clone": {
+    "noAccount": "Avec un compte, vous choisissez parmi vos dépôts au lieu de chercher une adresse.",
+    "source": "Origine du dépôt",
+    "address": "Adresse",
+    "account": "Mes comptes",
+    "search": "Chercher un dépôt",
+    "scope": "Dépôts affichés",
+    "mine": "Les miens",
+    "all": "Toute la plateforme",
+    "repositories": "Dépôts",
+    "fork": "Fork",
+    "empty": "Aucun dépôt pour l’instant",
+    "noMatch": "Aucun dépôt ne correspond"
+  },
+  "comment": {
+    "actions": "Actions sur le commentaire",
+    "edited": "modifié",
+    "empty": "Pas de description.",
+    "preview": "Aperçu",
+    "write": "Revenir au texte"
+  },
+  "markdown": {
+    "showImage": "Afficher l’image de {{host}}",
+    "openImage": "Ouvrir l’image de {{host}} dans le navigateur"
+  },
+  "pick": {
+    "none": "Rien trouvé",
+    "help": "Appliqué à la fermeture de cette liste."
+  },
+  "labels": {
+    "title": "Étiquettes",
+    "edit": "Choisir les étiquettes",
+    "search": "Chercher une étiquette",
+    "changing": "Modification des étiquettes"
+  },
+  "assignees": {
+    "title": "Responsables",
+    "edit": "Choisir les responsables",
+    "search": "Chercher une personne",
+    "changing": "Modification des responsables"
+  },
+  "ci": {
+    "pending": "En attente",
+    "running": "En cours",
+    "success": "Réussi",
+    "failure": "Échoué",
+    "cancelled": "Annulé",
+    "skipped": "Ignoré",
+    "manual": "À lancer à la main",
+    "neutral": "Neutre",
+    "unknown": "Inconnu",
+    "none": "Rien n’a été vérifié sur ce commit",
+    "noneHelp": "Le projet n’a peut-être pas de vérifications automatiques, ou elles n’ont pas encore commencé.",
+    "openLog": "Ouvrir le journal de {{name}} dans le navigateur",
+    "summary": {
+      "pending": "Les vérifications n’ont pas encore commencé",
+      "running": "Des vérifications sont en cours",
+      "success": "Toutes les vérifications ont réussi",
+      "failure": "Des vérifications ont échoué",
+      "cancelled": "Des vérifications ont été annulées",
+      "skipped": "Les vérifications ont été ignorées",
+      "manual": "Une vérification attend d’être lancée à la main",
+      "neutral": "Les vérifications ne donnent pas de verdict",
+      "unknown": "L’état des vérifications est inconnu"
+    }
+  }
+}

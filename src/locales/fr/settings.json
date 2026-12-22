@@ -75,7 +75,8 @@
     "forget": "Oublier",
     "username": "Nom d’utilisateur",
     "password": "Mot de passe",
-    "passphrase": "Clé SSH"
+    "passphrase": "Clé SSH",
+    "accessToken": "Jeton d’accès"
   },
   "tools": {
     "label": "Programmes",

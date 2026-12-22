@@ -10,8 +10,9 @@ use git_core::{
     repo::OperationKind,
     sync::{
         ExpectedOid, FetchOptions, LsRemoteOptions, MirrorPushOptions, PullMode, PullOptions,
-        PullOutcome, PushDestination, PushForce, PushOptions, PushRef, PushStatus, PushTags,
-        RemoteSource, fetch, ls_remote, pull, push, push_destination, push_mirror,
+        PullOutcome, PullRequestSource, PushDestination, PushForce, PushOptions, PushRef,
+        PushStatus, PushTags, RemoteSource, effective_url, fetch, fetch_pull_request, ls_remote,
+        pull, push, push_destination, push_mirror,
     },
     testkit::{Sandbox, TestRepo},
     validate::{BranchName, FullRefName, RemoteName, RemoteUrl, Revision},
@@ -142,6 +143,72 @@ async fn head_and_prune() {
         prune(&git, &name, false).await.unwrap(),
         Vec::<String>::new()
     );
+}
+
+#[tokio::test]
+async fn downloads_a_pull_request_without_a_ref() {
+    let sandbox = Sandbox::new();
+    hostile(&sandbox);
+    let (origin, seed, work) = setup(&sandbox);
+    let base = seed.rev("HEAD");
+    seed.run(&["switch", "--quiet", "--create", "topic"]);
+    let head = seed.commit_file("topic.txt", "new\n", "topic");
+    seed.run(&["push", "--quiet", "origin", "HEAD:refs/pull/1/head"]);
+    seed.run(&["switch", "--quiet", "main"]);
+    let target = publish(&seed, "other.txt", "other\n");
+
+    let git = work.git().await;
+    let refs = work.run(&["for-each-ref"]);
+    let source = PullRequestSource {
+        head_ref: FullRefName::new("refs/pull/1/head").unwrap(),
+        head: Revision::new(&head).unwrap(),
+        base: Revision::new(&target).unwrap(),
+        target_branch: BranchName::new("main").unwrap(),
+    };
+    let range = fetch_pull_request(&git, &remote("origin"), &source)
+        .await
+        .unwrap();
+    assert_eq!((range.base, range.head), (base.clone(), head.clone()));
+    assert_eq!(work.run(&["for-each-ref"]), refs);
+    assert!(!work.path().join(".git/FETCH_HEAD").exists());
+
+    // Everything is there: the server is not needed any more.
+    std::fs::rename(origin.path(), sandbox.path().join("away")).unwrap();
+    fetch_pull_request(&git, &remote("origin"), &source)
+        .await
+        .unwrap();
+    std::fs::rename(sandbox.path().join("away"), origin.path()).unwrap();
+
+    // The target was deleted, and the pull request was changed since.
+    let source = PullRequestSource {
+        target_branch: BranchName::new("gone").unwrap(),
+        base: Revision::new(&base).unwrap(),
+        ..source
+    };
+    let other = sandbox.clone_of(&origin, "other");
+    let git = other.git().await;
+    let range = fetch_pull_request(&git, &remote("origin"), &source)
+        .await
+        .unwrap();
+    assert_eq!((range.base, range.head), (base, head));
+    let gone = PullRequestSource {
+        head: Revision::new("1234567890123456789012345678901234567890").unwrap(),
+        ..source
+    };
+    let error = fetch_pull_request(&git, &remote("origin"), &gone)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::RevisionNotFound);
+}
+
+#[tokio::test]
+async fn effective_address() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.run(&["remote", "add", "origin", "gh:octo/demo"]);
+    repo.run(&["config", "url.https://github.com/.insteadOf", "gh:"]);
+    let url = effective_url(&repo.git().await, &remote("origin")).await;
+    assert_eq!(url.unwrap(), "https://github.com/octo/demo");
 }
 
 #[tokio::test]

@@ -57,6 +57,31 @@ pub(crate) struct RawParent {
 }
 
 #[derive(Deserialize)]
+pub(crate) struct RawOrganisation {
+    /// GitHub.
+    login: Option<String>,
+    /// Gitea and Forgejo, whose old versions only know the second one.
+    name: Option<String>,
+    username: Option<String>,
+    full_name: Option<String>,
+}
+
+impl RawOrganisation {
+    pub fn into_owner(self) -> Option<Owner> {
+        Some(Owner {
+            login: self.login.or(self.name).or(self.username)?,
+            name: non_empty(self.full_name),
+        })
+    }
+}
+
+pub(crate) fn owners(raw: Vec<RawOrganisation>) -> Vec<Owner> {
+    raw.into_iter()
+        .filter_map(RawOrganisation::into_owner)
+        .collect()
+}
+
+#[derive(Deserialize)]
 pub(crate) struct RawRepo {
     pub id: u64,
     pub name: String,
@@ -184,6 +209,8 @@ pub(crate) struct RawPull {
     #[serde(default, deserialize_with = "nullable")]
     pub requested_reviewers: Vec<RawUser>,
     pub mergeable: Option<bool>,
+    /// Gitea and Forgejo.
+    pub merge_base: Option<String>,
     pub html_url: String,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
@@ -214,7 +241,12 @@ impl From<RawPull> for PullRequest {
             source_branch: Some(p.head.name),
             target_branch: Some(p.base.name),
             head_sha: Some(p.head.sha),
+            base_sha: non_empty(p.merge_base).or_else(|| non_empty(Some(p.base.sha))),
             from_fork,
+            source_repo: p.head.repo.and_then(|r| {
+                let (owner, name) = r.full_name.split_once('/')?;
+                Some(RepoRef::new(owner, name))
+            }),
             labels: labels(p.labels),
             assignees: users(p.assignees),
             reviewers: users(p.requested_reviewers),
@@ -297,7 +329,9 @@ pub(crate) fn pull_from_issue(i: RawIssue) -> PullRequest {
         source_branch: None,
         target_branch: None,
         head_sha: None,
+        base_sha: None,
         from_fork: false,
+        source_repo: None,
         labels: labels(i.labels),
         assignees: users(i.assignees),
         reviewers: Vec::new(),

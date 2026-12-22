@@ -241,7 +241,8 @@ async fn reads_discussions_without_system_notes() {
     let threads = client(&server, KIND)
         .pull_request_threads(&repo(), 4)
         .await
-        .unwrap();
+        .unwrap()
+        .items;
     assert_eq!(threads.len(), 1);
     assert_eq!(
         (threads[0].resolved, threads[0].new_line),

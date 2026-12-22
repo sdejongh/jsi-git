@@ -117,11 +117,12 @@ impl Gitea {
         self.http.get(self.http.url(&["user"])).await
     }
 
-    async fn raw_labels(&self, repo: &RepoRef) -> Result<Vec<RawLabel>> {
-        let mut labels: Vec<RawLabel> = self.http.all(self.repo_url(repo, &["labels"])?).await?;
+    async fn raw_labels(&self, repo: &RepoRef) -> Result<Listing<RawLabel>> {
+        let mut labels: Listing<RawLabel> =
+            self.http.all(self.repo_url(repo, &["labels"])?).await?;
         let url = self.http.url(&["orgs", &repo.owner, "labels"]);
         match self.http.all::<RawLabel>(url).await {
-            Ok(shared) => labels.extend(shared),
+            Ok(shared) => labels.append(shared),
             // The owner is a user, or the token may not read the organisation.
             Err(ForgeError::NotFound { .. } | ForgeError::Forbidden { .. }) => {}
             Err(error) => return Err(error),
@@ -139,6 +140,7 @@ impl Gitea {
             .iter()
             .map(|name| {
                 labels
+                    .items
                     .iter()
                     .find(|l| &l.name == name)
                     .map(|l| l.id)
@@ -164,7 +166,7 @@ impl Gitea {
         self.http.execute(Method::POST, url, Some(&body)).await
     }
 
-    async fn raw_reviews(&self, repo: &RepoRef, number: u64) -> Result<Vec<RawReview>> {
+    async fn raw_reviews(&self, repo: &RepoRef, number: u64) -> Result<Listing<RawReview>> {
         let url = self.repo_url(repo, &["pulls", &number.to_string(), "reviews"])?;
         self.http.all(url).await
     }
@@ -239,6 +241,11 @@ impl Forge for Gitea {
             items: found.data.into_iter().map(Into::into).collect(),
             next,
         })
+    }
+
+    async fn list_owners(&self) -> Result<Listing<Owner>> {
+        let raw: Listing<RawOrganisation> = self.http.all(self.http.url(&["user", "orgs"])).await?;
+        Ok(raw.turn(owners))
     }
 
     async fn get_repository(&self, repo: &RepoRef) -> Result<Repository> {
@@ -398,33 +405,45 @@ impl Forge for Gitea {
         })
     }
 
-    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Vec<Commit>> {
+    async fn pull_request_commits(&self, repo: &RepoRef, number: u64) -> Result<Listing<Commit>> {
         let url = self.repo_url(repo, &["pulls", &number.to_string(), "commits"])?;
-        let raw: Vec<RawCommit> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(Into::into).collect())
+        let raw: Listing<RawCommit> = self.http.all(url).await?;
+        Ok(raw.map(Into::into))
     }
 
-    async fn pull_request_files(&self, repo: &RepoRef, number: u64) -> Result<Vec<ChangedFile>> {
+    async fn pull_request_files(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Listing<ChangedFile>> {
         let url = self.repo_url(repo, &["pulls", &number.to_string(), "files"])?;
-        let raw: Vec<RawFile> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(Into::into).collect())
+        let raw: Listing<RawFile> = self.http.all(url).await?;
+        Ok(raw.map(Into::into))
     }
 
-    async fn pull_request_threads(&self, repo: &RepoRef, number: u64) -> Result<Vec<ReviewThread>> {
+    async fn pull_request_threads(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<Listing<ReviewThread>> {
         let index = number.to_string();
-        let general: Vec<RawComment> = self
+        let general: Listing<RawComment> = self
             .http
             .all(self.repo_url(repo, &["issues", &index, "comments"])?)
             .await?;
         // Diff comments are only reachable review by review.
         let mut diff: Vec<RawComment> = Vec::new();
-        for review in self.raw_reviews(repo, number).await? {
+        let reviews = self.raw_reviews(repo, number).await?;
+        let mut truncated = general.truncated || reviews.truncated;
+        for review in reviews.items {
             if review.comments_count == 0 {
                 continue;
             }
             let id = review.id.to_string();
             let url = self.repo_url(repo, &["pulls", &index, "reviews", &id, "comments"])?;
-            diff.extend(self.http.all::<RawComment>(url).await?);
+            let comments: Listing<RawComment> = self.http.all(url).await?;
+            truncated |= comments.truncated;
+            diff.extend(comments.items);
         }
         let line = |value: Option<u32>| value.filter(|&n| n > 0);
         let mut threads = group_threads(
@@ -439,6 +458,7 @@ impl Forge for Gitea {
             },
             |c| ReviewThread {
                 id: c.id.to_string(),
+                // Forgejo tells who resolved a discussion, but its API cannot do it.
                 resolved: Some(false),
                 path: c.path.clone(),
                 old_line: line(c.original_position).filter(|_| line(c.position).is_none()),
@@ -446,19 +466,23 @@ impl Forge for Gitea {
                 comments: Vec::new(),
             },
         );
-        threads.extend(general.into_iter().map(general_thread));
+        threads.extend(general.items.into_iter().map(general_thread));
         sort_threads(&mut threads);
-        Ok(threads)
+        Ok(Listing {
+            items: threads,
+            truncated,
+        })
     }
 
-    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Vec<Review>> {
+    async fn pull_request_reviews(&self, repo: &RepoRef, number: u64) -> Result<Listing<Review>> {
         let raw = self.raw_reviews(repo, number).await?;
-        Ok(raw
-            .into_iter()
-            // Review requests are listed among the reviews.
-            .filter(|r| r.state.as_deref() != Some("REQUEST_REVIEW"))
-            .map(Into::into)
-            .collect())
+        Ok(raw.turn(|raw| {
+            raw.into_iter()
+                // Review requests are listed among the reviews.
+                .filter(|r| r.state.as_deref() != Some("REQUEST_REVIEW"))
+                .map(Into::into)
+                .collect()
+        }))
     }
 
     async fn comment_pull_request(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()> {
@@ -488,6 +512,7 @@ impl Forge for Gitea {
         // A reply is a new comment at the same place.
         let threads = self.pull_request_threads(repo, number).await?;
         let thread = threads
+            .items
             .into_iter()
             .find(|t| t.id == thread_id)
             .ok_or_else(|| ForgeError::NotFound {
@@ -648,10 +673,10 @@ impl Forge for Gitea {
         Ok(raw.into())
     }
 
-    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Vec<Comment>> {
+    async fn issue_comments(&self, repo: &RepoRef, number: u64) -> Result<Listing<Comment>> {
         let url = self.repo_url(repo, &["issues", &number.to_string(), "comments"])?;
-        let raw: Vec<RawComment> = self.http.all(url).await?;
-        Ok(raw.into_iter().map(RawComment::into_comment).collect())
+        let raw: Listing<RawComment> = self.http.all(url).await?;
+        Ok(raw.map(RawComment::into_comment))
     }
 
     async fn comment_issue(&self, repo: &RepoRef, number: u64, body: &str) -> Result<()> {
@@ -665,8 +690,8 @@ impl Forge for Gitea {
         self.state(repo, "issues", number, state).await
     }
 
-    async fn list_labels(&self, repo: &RepoRef) -> Result<Vec<Label>> {
-        Ok(labels(self.raw_labels(repo).await?))
+    async fn list_labels(&self, repo: &RepoRef) -> Result<Listing<Label>> {
+        Ok(self.raw_labels(repo).await?.turn(labels))
     }
 
     async fn set_labels(
@@ -681,9 +706,9 @@ impl Forge for Gitea {
         self.http.execute(Method::PUT, url, Some(&body)).await
     }
 
-    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Vec<User>> {
-        let raw: Vec<RawUser> = self.http.all(self.repo_url(repo, &["assignees"])?).await?;
-        Ok(users(raw))
+    async fn list_assignable_users(&self, repo: &RepoRef) -> Result<Listing<User>> {
+        let raw: Listing<RawUser> = self.http.all(self.repo_url(repo, &["assignees"])?).await?;
+        Ok(raw.turn(users))
     }
 
     async fn set_assignees(
@@ -745,7 +770,7 @@ impl Forge for Gitea {
         Ok(Page { items, next })
     }
 
-    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Vec<CiJob>> {
+    async fn list_ci_jobs(&self, repo: &RepoRef, run_id: u64) -> Result<Listing<CiJob>> {
         let url = self.repo_url(repo, &["actions", "runs", &run_id.to_string(), "jobs"])?;
         let jobs = self
             .http
@@ -754,19 +779,16 @@ impl Forge for Gitea {
                 Jobs::Bare(jobs) => jobs,
             })
             .await?;
-        Ok(jobs
-            .into_iter()
-            .map(|j| CiJob {
-                id: j.id,
-                run_id: j.run_id.unwrap_or(run_id),
-                state: ci_state(&j.status, j.conclusion.as_deref()),
-                name: j.name,
-                stage: None,
-                log_url: j.html_url,
-                started_at: j.started_at,
-                finished_at: j.completed_at,
-            })
-            .collect())
+        Ok(jobs.map(|j| CiJob {
+            id: j.id,
+            run_id: j.run_id.unwrap_or(run_id),
+            state: ci_state(&j.status, j.conclusion.as_deref()),
+            name: j.name,
+            stage: None,
+            log_url: j.html_url,
+            started_at: j.started_at,
+            finished_at: j.completed_at,
+        }))
     }
 
     async fn rerun_ci(&self, repo: &RepoRef, target: RerunTarget) -> Result<()> {

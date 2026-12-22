@@ -3,4 +3,4 @@
 /**
  * What went wrong outside git, in terms the UI can explain.
  */
-export type AppErrorKind = "notRegistered" | "duplicateOperation" | "promptClosed" | "storage" | "invalidSettings" | "keyringUnavailable" | "toolNotFound" | "toolFailed" | "nothingToUndo" | "confirmationRequired" | "shuttingDown";
+export type AppErrorKind = "notRegistered" | "duplicateOperation" | "promptClosed" | "storage" | "invalidSettings" | "keyringUnavailable" | "toolNotFound" | "toolFailed" | "nothingToUndo" | "confirmationRequired" | "shuttingDown" | "forgeNoToken" | "forgeOtherUser" | "forgeUnauthorized" | "forgeForbidden" | "forgeNotFound" | "forgeRateLimited" | "forgeInvalid" | "forgeConflict" | "forgeNetwork" | "forgeCertificate" | "forgeUnexpected" | "forgeUnsupported" | "forgeAddress";

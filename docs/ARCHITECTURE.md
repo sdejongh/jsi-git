@@ -80,6 +80,7 @@ Paths that are not valid UTF-8 reach the UI as strings where each invalid byte i
 - **Askpass** (`prompt/`): the app binary acts as `GIT_ASKPASS` and `SSH_ASKPASS`. Those cannot carry arguments, so it recognises its role from `JSI_GIT_TOKEN` in the environment (or from `--askpass <question>`). It asks the running app over a local socket (named pipe on Windows), with a random token valid for one operation. Answers are stored only after the operation succeeded, and forgotten when the server refuses them.
 - **Editors**: the app binary with `--editor` acts as `GIT_EDITOR` and `GIT_SEQUENCE_EDITOR`. An `EditorPlan` supplies prepared contents by kind of file (todo list, messages), and says whether to ask the user, keep the text of git or refuse for the others. Without a plan git keeps its own texts.
 - **Secrets** (`secrets.rs`): in the keyring of the system, behind the `SecretStore` trait. `credentials.json` only lists their names. The `Secret` type cannot be printed or serialised.
+- **Hosting platforms** (`forge.rs`, `commands/forge/`): the accounts are in the settings, their tokens only in the keyring. A token goes to the address of its account and is never followed to another host. The account of a remote is found by host, after `ssh -G` for an alias, or chosen by the user (`forge.hosts`). `JSI_GIT_KEYRING=memory` replaces the keyring by the memory of the process, for tests.
 - **Settings and registry**: `settings.json` and `repositories.json` in the OS config directory (`JSI_GIT_CONFIG_DIR` replaces it, for tests). They have a version, are written atomically, and an unreadable file is kept aside as `<name>.unreadable-<time>`.
 - **Console**: `console_run` runs any git command. What changes something gets a restore point; what a restore point does not cover fails with `confirmationRequired` until the user confirms.
 - The page can only listen to events and call our commands: no plugin is open to it. The list of events and payloads is `src/bindings/BackendEvents.ts`.
@@ -201,6 +202,16 @@ With `list` and `detail`, the shell does the layout: side by side in Guided, one
 - `actions` adds staging: `onLines` receives a `PartialChange` ready for `stage.rs`, `onFile` is offered when lines cannot be separated. Omit it to only read.
 - `annotations`, keyed by `lineAnchorKey()`, and `onAddComment` are for reviews.
 - The CSP must allow `blob:` in `img-src`, for images.
+
+### Hosting platforms
+
+`@/ipc/forge` has one function for each command, and `usePlace()` to read: cached for a minute, only while a screen shows it, never polled unless a build runs. `@/components/forge` has what the screens share:
+
+- `<WithHosting>` gives the repository of the platform, or says what is missing (remote, account). Outside a screen, `useHosted()` gives it or null, without the network.
+- `<ForgeProblem>` says what to do about a refusal, `<StaleNotice>` that what is shown is old.
+- `runOnPlatform()` runs what changes something. There is no Undo: ask first when it is serious.
+- `<Markdown>` for every text written by others. Never render one otherwise.
+- `useWords()` names pull requests as the platform does. Look at `account.capabilities` before offering an action.
 
 ### Texts
 

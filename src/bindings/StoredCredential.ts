@@ -6,6 +6,6 @@ import type { CredentialKind } from "./CredentialKind";
  */
 export type StoredCredential = { kind: CredentialKind, 
 /**
- * URL of a server, with the user name for a password; or path of an SSH key.
+ * URL of a server, with the user name for a password or a token; or path of an SSH key.
  */
 target: string, };

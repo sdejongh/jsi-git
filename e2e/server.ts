@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { createServer, type Server } from "node:http";
+import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
 export interface GitServer {
@@ -7,14 +7,14 @@ export interface GitServer {
   close: () => Promise<void>;
 }
 
-/** Serves the repositories of a folder over HTTP, to one account, as a real host does. */
-export async function serveGit(
+/** Answers git for the repositories of a folder, for one account. */
+export function answerGit(
   root: string,
   account: { name: string; password: string },
   env: NodeJS.ProcessEnv,
-): Promise<GitServer> {
+): RequestListener {
   const expected = `Basic ${Buffer.from(`${account.name}:${account.password}`).toString("base64")}`;
-  const server: Server = createServer((request, response) => {
+  return (request, response) => {
     if (request.headers.authorization !== expected) {
       response.writeHead(401, { "WWW-Authenticate": 'Basic realm="Test"' }).end();
       return;
@@ -60,7 +60,12 @@ export async function serveGit(
       response.write(head.subarray(end + 4));
     });
     backend.on("close", () => response.end());
-  });
+  };
+}
+
+/** Listens on any free port of this computer only. */
+export async function listen(listener: RequestListener): Promise<GitServer> {
+  const server: Server = createServer(listener);
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const { port } = server.address() as AddressInfo;
   return {
@@ -72,3 +77,6 @@ export async function serveGit(
       }),
   };
 }
+
+/** Serves the repositories of a folder over HTTP, to one account, as a real host does. */
+export const serveGit = (...of: Parameters<typeof answerGit>): Promise<GitServer> => listen(answerGit(...of));

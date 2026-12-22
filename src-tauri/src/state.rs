@@ -23,6 +23,7 @@ use crate::{
     command_log::{CommandLog, LoggedCommand},
     error::{AppError, AppResult},
     events::{AppEvent, EventSink},
+    forge::Forges,
     ids::{OpId, RepoId, random_hex},
     operations::{OpContext, OpRequest, Operations, Target},
     prompt::{Audience, EditorPlan, Limits, Prompts},
@@ -72,10 +73,11 @@ pub struct AppState {
     pub commands: Arc<CommandLog>,
     pub vault: Arc<Vault>,
     pub prompts: Prompts,
+    pub forges: Forges,
     pub sink: Arc<dyn EventSink>,
     /// The program, or why it cannot be used.
     git: Mutex<Result<Arc<GitBinary>, GitError>>,
-    git_env: Vec<(OsString, OsString)>,
+    pub(crate) git_env: Vec<(OsString, OsString)>,
     places: Mutex<HashMap<RepoId, Arc<Place>>>,
     cursors: Mutex<Vec<SavedCursor>>,
     /// What went wrong before the UI could listen to events.
@@ -109,6 +111,7 @@ impl AppState {
             watcher: Watcher::new(sink.clone(), watch),
             commands: Arc::default(),
             prompts: Prompts::start(sink.clone(), vault.clone(), program, limits)?,
+            forges: Forges::default(),
             vault,
             git: Mutex::new(git),
             git_env,

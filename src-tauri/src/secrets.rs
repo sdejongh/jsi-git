@@ -161,6 +161,8 @@ pub enum CredentialKind {
     Username,
     Password,
     Passphrase,
+    /// Of an account on a hosting platform.
+    AccessToken,
 }
 
 /// Something in the keyring, without the secret itself.
@@ -169,7 +171,7 @@ pub enum CredentialKind {
 #[ts(export)]
 pub struct StoredCredential {
     pub kind: CredentialKind,
-    /// URL of a server, with the user name for a password; or path of an SSH key.
+    /// URL of a server, with the user name for a password or a token; or path of an SSH key.
     pub target: String,
 }
 
@@ -179,6 +181,7 @@ impl StoredCredential {
             CredentialKind::Username => "username",
             CredentialKind::Password => "password",
             CredentialKind::Passphrase => "passphrase",
+            CredentialKind::AccessToken => "token",
         };
         format!("{kind}:{}", self.target)
     }

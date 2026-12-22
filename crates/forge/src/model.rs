@@ -202,6 +202,13 @@ dto! {
         pub merge_methods: Vec<MergeMethod>,
     }
 
+    /// Where repositories can be created: the user, or an organisation or group.
+    pub struct Owner {
+        /// Full path of the group on GitLab.
+        pub login: String,
+        pub name: Option<String>,
+    }
+
     #[derive(Default)]
     pub struct RepoQuery {
         pub search: Option<String>,
@@ -247,7 +254,12 @@ dto! {
         pub source_branch: Option<String>,
         pub target_branch: Option<String>,
         pub head_sha: Option<String>,
+        /// A commit from which the comparison starts: the changes are those between its merge base
+        /// with the head, and the head. Still right once merged, unlike the target branch.
+        pub base_sha: Option<String>,
         pub from_fork: bool,
+        /// The repository of the source branch, when the platform names it.
+        pub source_repo: Option<RepoRef>,
         pub labels: Vec<Label>,
         pub assignees: Vec<User>,
         /// Reviewers whose review is requested.
@@ -511,6 +523,35 @@ pub struct Page<T> {
     pub items: Vec<T>,
     /// Cursor of the next page; `None` on the last one.
     pub next: Option<String>,
+}
+
+/// A listing read to its end, as far as reason goes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "forge/")]
+pub struct Listing<T> {
+    pub items: Vec<T>,
+    /// There is more on the server: the listing was cut.
+    pub truncated: bool,
+}
+
+impl<T> Listing<T> {
+    /// Changes the items, but not the fact that some are missing.
+    pub(crate) fn turn<U>(self, change: impl FnOnce(Vec<T>) -> Vec<U>) -> Listing<U> {
+        Listing {
+            items: change(self.items),
+            truncated: self.truncated,
+        }
+    }
+
+    pub(crate) fn map<U>(self, change: impl FnMut(T) -> U) -> Listing<U> {
+        self.turn(|items| items.into_iter().map(change).collect())
+    }
+
+    pub(crate) fn append(&mut self, other: Self) {
+        self.items.extend(other.items);
+        self.truncated |= other.truncated;
+    }
 }
 
 impl RepoRef {

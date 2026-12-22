@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    error::{GitError, Result},
+    error::{GitError, GitErrorKind, Result},
     file_ops::unmerged_paths,
     outcome::AutostashWatch,
     parse::split_once,
@@ -160,6 +160,106 @@ pub async fn fetch(git: &Git, options: &FetchOptions) -> Result<Vec<FetchedRef>>
     }));
     changed.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(changed)
+}
+
+/// The two commits between which a pull request changes files.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PullRequestRange {
+    /// Where the branch of the pull request left its target.
+    pub base: String,
+    pub head: String,
+}
+
+/// What a hosting platform says about a pull request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PullRequestSource {
+    /// Ref of the server which holds the head, such as `refs/pull/12/head`.
+    pub head_ref: FullRefName,
+    pub head: Revision,
+    /// A commit of the target branch, or the merge base itself.
+    pub base: Revision,
+    pub target_branch: BranchName,
+}
+
+/// Downloads the commits of a pull request that are missing here, and returns those to compare.
+/// Changes no ref: git keeps such commits for two weeks, then they are downloaded again.
+pub async fn fetch_pull_request(
+    git: &Git,
+    remote: &RemoteName,
+    source: &PullRequestSource,
+) -> Result<PullRequestRange> {
+    let target = source.target_branch.full_ref();
+    let head = source.head_ref.as_str();
+    // The target branch can be deleted since. Some servers also give a commit by its id.
+    let attempts: [&[&str]; 3] = [&[head, &target], &[head], &[head, source.base.as_str()]];
+    for wanted in attempts {
+        if let Some(range) = pull_request_range(git, source).await? {
+            return Ok(range);
+        }
+        let fetched = git
+            .write("fetch")
+            .progress()
+            .args(["--no-tags", "--no-write-fetch-head", "--refmap="])
+            .rev(remote)
+            .revs(wanted)
+            .run()
+            .await;
+        match fetched {
+            Ok(_) => {}
+            Err(error) if error.kind == GitErrorKind::RevisionNotFound => {}
+            // Servers refuse an id in their own ways.
+            Err(_) if wanted.contains(&source.base.as_str()) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    if let Some(range) = pull_request_range(git, source).await? {
+        return Ok(range);
+    }
+    Err(GitError::new(
+        GitErrorKind::RevisionNotFound,
+        "the server does not have these commits any more: the pull request changed",
+    ))
+}
+
+/// `None` if a commit is missing.
+async fn pull_request_range(
+    git: &Git,
+    source: &PullRequestSource,
+) -> Result<Option<PullRequestRange>> {
+    let (Some(base), Some(head)) = (
+        repo::try_resolve(git, &source.base).await?,
+        repo::try_resolve(git, &source.head).await?,
+    ) else {
+        return Ok(None);
+    };
+    let merge_base = git
+        .read("merge-base")
+        .rev(&base)
+        .rev(&head)
+        .ok_codes(&[0, 1]) // 1: unrelated
+        .run()
+        .await?
+        .text();
+    let base = match merge_base.trim() {
+        "" => base,
+        merge_base => merge_base.to_owned(),
+    };
+    Ok(Some(PullRequestRange { base, head }))
+}
+
+/// The address git really uses for a remote, after the `url.<base>.insteadOf` settings.
+pub async fn effective_url(git: &Git, remote: &RemoteName) -> Result<String> {
+    let output = git
+        .read("ls-remote")
+        .arg("--get-url")
+        .rev(remote)
+        .run()
+        .await?;
+    Ok(output.text().trim_end_matches(['\r', '\n']).to_owned())
 }
 
 async fn all_refs(git: &Git) -> Result<BTreeMap<String, String>> {

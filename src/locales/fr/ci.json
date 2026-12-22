@@ -1,0 +1,26 @@
+{
+  "title": "Intégration continue",
+  "command": "Afficher l’intégration continue",
+  "description": "Ce que la plateforme compile et teste à chaque envoi, avec le résultat.",
+  "checks": "Vérifications",
+  "what": "les compilations et les tests",
+  "branch": "Branche",
+  "allBranches": "Toutes les branches",
+  "empty": "Aucune exécution pour l’instant",
+  "emptyHelp": "Les exécutions apparaissent ici dès que le projet a des compilations ou des tests automatiques sur sa plateforme.",
+  "jobs": "Tâches",
+  "noJobs": "Cette exécution n’a aucune tâche",
+  "log": "Journal",
+  "showCommit": "Montrer le commit",
+  "rerun": {
+    "all": "Tout relancer",
+    "failed": "Relancer les tâches échouées",
+    "job": "Relancer cette tâche",
+    "confirm": "Relancer {{name}} ?",
+    "help": "La plateforme recommence le même travail, sur le même commit.",
+    "submit": "Relancer",
+    "submitHelp": "Cela consomme du temps de calcul et refait tout ce que fait la tâche, y compris un déploiement s’il y en a un.",
+    "running": "Relance de {{name}}",
+    "done": "{{name}} a été relancé"
+  }
+}
