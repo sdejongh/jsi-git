@@ -73,6 +73,8 @@ export function onReverted(listener: (event: Reverted) => unknown): () => void {
 const makesCommits = new Set([
   ...["commit", "amend", "merge", "mergeContinue", "cherryPick", "revert", "pickContinue"],
   ...["rebase", "rebaseContinue", "am", "amContinue", "rewrite"],
+  // Skipping one commit goes on with the others.
+  ...["pickSkip", "rebaseSkip", "amSkip", "quiltImport"],
 ]);
 
 function confirmPublished(label: string, upstream: string): Promise<boolean> {

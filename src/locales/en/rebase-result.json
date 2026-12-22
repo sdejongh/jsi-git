@@ -1,0 +1,30 @@
+{
+  "done": "{{branch}} was rewritten.",
+  "kept": "The earlier commits are kept: you can go back.",
+  "compare": "Compare before and after",
+  "undo": "Undo",
+  "goBack": "Go back to before the rebase",
+  "goingBack": "Going back to before the rebase",
+  "wentBack": "{{branch}} is back where it was",
+  "title": "{{branch}} before and after",
+  "explain": "Each line is a commit as it was, then as it is now. Open one to see how the two versions differ. A commit combined into another counts as gone.",
+  "close": "Close",
+  "onlyChanged": "Only what changed",
+  "same": "Every commit brings the same changes as before",
+  "status": {
+    "unchanged": "same",
+    "modified": "changed",
+    "removed": "gone",
+    "added": "new"
+  },
+  "count": {
+    "unchanged_one": "{{count}} same",
+    "unchanged_other": "{{count}} same",
+    "modified_one": "{{count}} changed",
+    "modified_other": "{{count}} changed",
+    "removed_one": "{{count}} gone",
+    "removed_other": "{{count}} gone",
+    "added_one": "{{count}} new",
+    "added_other": "{{count}} new"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "upToDate": "Rien à changer",
+  "autostash": {
+    "title": "Vos modifications non validées n’ont pas pu être remises en place",
+    "help": "Elles sont en sécurité dans le dernier stash. Résolvez les conflits, ou appliquez ce stash plus tard."
+  },
+  "stopped": {
+    "conflicts": "Arrêt : des fichiers sont en conflit",
+    "conflictsHelp_one": "{{count}} fichier à résoudre, puis continuez. Abandonner revient au point de départ.",
+    "conflictsHelp_many": "{{count}} fichiers à résoudre, puis continuez. Abandonner revient au point de départ.",
+    "conflictsHelp_other": "{{count}} fichiers à résoudre, puis continuez. Abandonner revient au point de départ.",
+    "emptyCommit": "Arrêt : ce commit ne change plus rien",
+    "edit": "Arrêt sur le commit à modifier",
+    "break": "En pause, comme prévu",
+    "execFailed": "Arrêt : une commande a échoué",
+    "commitRefused": "Arrêt : le commit a été refusé",
+    "blocked": "Arrêt : des fichiers gênent"
+  },
+  "message": {
+    "label": "Message",
+    "help": "La première ligne est le titre. Laissez une ligne vide avant les détails.",
+    "empty": "Un commit a besoin d’un message."
+  },
+  "published": {
+    "title_one": "Ce commit est déjà sur un serveur",
+    "title_many": "Ces commits sont déjà sur un serveur",
+    "title_other": "Ces commits sont déjà sur un serveur",
+    "help_one": "{{count}} commit sera remplacé par un nouveau. Prévenez les personnes qui l’ont déjà ; le prochain push devra remplacer la branche sur le serveur.",
+    "help_many": "{{count}} commits seront remplacés par de nouveaux. Prévenez les personnes qui les ont déjà ; le prochain push devra remplacer la branche sur le serveur.",
+    "help_other": "{{count}} commits seront remplacés par de nouveaux. Prévenez les personnes qui les ont déjà ; le prochain push devra remplacer la branche sur le serveur.",
+    "confirm": "Les réécrire quand même",
+    "confirmHelp": "L’annulation reste possible dans ce dépôt."
+  },
+  "version": {
+    "title": "Il faut git {{version}} ou plus récent",
+    "help": "Git {{version}} est installé. Mettez-le à jour pour utiliser cette fonction.",
+    "command": "{{command}} n’est pas installé",
+    "commandHelp": "Certains systèmes le fournissent dans un paquet séparé, comme git-email."
+  }
+}

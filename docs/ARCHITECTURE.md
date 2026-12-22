@@ -14,6 +14,7 @@ React UI (src/)  ->  Tauri commands (src-tauri/)  ->  git-core (crates/git-core)
 | `src/app` | Shell: layouts per mode, tabs, sidebar, palette, settings. |
 | `src/components` | Shared design system. |
 | `src/extensions` | The feature manifest, its registry, and the actions features call. See "Adding a feature". |
+| `src/sequencer` | What the screens that edit the history share: the plan of a rebase as plain data (`plan.ts`), what it makes (`simulate.ts`), what to say before it starts (`checks.ts`), and running it (`run.ts`: every rebase, cherry-pick and revert goes through `runOnHistory`, which reports how it ended). |
 | `src/stores` | UI state kept in Zustand: settings, open tabs, running operations. |
 | `src/features/<domain>` | One folder per domain. |
 | `src/ipc/<domain>.ts` | Typed wrappers around `invoke`; the only place that calls it. |
