@@ -88,7 +88,7 @@ export function fitColumns(
     layout.author = "hidden";
     layout.authorWidth = 0;
   }
-  if (left() < readable - 120) layout.dateWidth = 0;
+  if (left() < readable - 70) layout.dateWidth = 0;
   layout.message = Math.max(0, left());
   return layout;
 }

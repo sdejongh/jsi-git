@@ -91,7 +91,7 @@ export function ChangedFiles({ repoId, target, sha }: { repoId: RepoId; target: 
         kind: item.change === "unmerged" ? null : item.change,
       })),
     });
-  const listHeight = Math.min(files.length, 8) * rowHeight + 8;
+  const listHeight = Math.min(layout === "tree" ? nodes.rows : files.length, 8) * rowHeight + 8;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

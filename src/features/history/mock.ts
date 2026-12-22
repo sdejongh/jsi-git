@@ -66,13 +66,15 @@ function resolve(repoId: RepoId, revision: string): Commit {
 
 function reachable(repoId: RepoId, tips: readonly Commit[], firstParent = false): Set<string> {
   const index = byOid(repoId);
+  // Tips that are stashes are not in the index: their parents are.
+  const extra = new Map(tips.map((commit) => [commit.oid, commit]));
   const seen = new Set<string>();
   const queue = tips.map((commit) => commit.oid);
   while (queue.length > 0) {
     const oid = queue.pop() as string;
     if (seen.has(oid)) continue;
     seen.add(oid);
-    const parents = index.get(oid)?.parents ?? [];
+    const parents = (index.get(oid) ?? extra.get(oid))?.parents ?? [];
     queue.push(...(firstParent ? parents.slice(0, 1) : parents));
   }
   return seen;

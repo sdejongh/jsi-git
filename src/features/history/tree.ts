@@ -24,6 +24,7 @@ export function fileTree(files: readonly FileChange[]) {
   }
   /** What each folder row shows: its path below the folder above. */
   const labels = new Map<string, string>();
+  let rows = files.length;
   const tidy = (nodes: Node[], skip: number): Node[] =>
     nodes
       .map((node) => {
@@ -31,8 +32,10 @@ export function fileTree(files: readonly FileChange[]) {
         let folder = node;
         while (folder.children?.length === 1 && folder.children[0]?.children) folder = folder.children[0];
         labels.set(folder.key, folder.key.slice(skip));
+        rows++;
         return { ...folder, children: tidy(folder.children as Node[], folder.key.length + 1) };
       })
       .sort((a, b) => Number(!a.children) - Number(!b.children));
-  return { nodes: tidy(root, 1), folders, labels };
+  const tree = tidy(root, 1);
+  return { nodes: tree, folders, labels, rows };
 }
