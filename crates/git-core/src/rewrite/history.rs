@@ -135,6 +135,15 @@ impl<'a> TextFilter<'a> {
             object.body = Some(body);
             changed = true;
         }
+        if let Some(replacer) = &self.replacer
+            && object
+                .get("mergetag")
+                .is_some_and(|tag| replacer.replace(tag).is_some())
+        {
+            // Its signature would not match any more.
+            object.remove("mergetag");
+            changed = true;
+        }
         changed
     }
 }

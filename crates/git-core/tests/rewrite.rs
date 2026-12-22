@@ -2431,3 +2431,20 @@ async fn files_go_back_when_one_of_them_cannot_change() {
         assert_eq!(status(&other), "");
     }
 }
+
+#[tokio::test]
+async fn text_is_also_replaced_in_merged_tags() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    // The merge of a signed tag keeps it, message included.
+    let rest = format!(
+        "mergetag object {root}\n type commit\n tag v1\n tagger A <a@b> 1 +0000\n \n hunter2\n\nmerge\n"
+    );
+    let tip = raw_commit(&repo, &tree(&repo, "main"), &[&root], 1, rest.as_bytes());
+    repo.run(&["reset", "--quiet", "--hard", &tip]);
+    filtered(&repo, replace("hunter2")).await;
+    let commit = raw(&repo, "main");
+    assert!(!commit.contains("hunter2"), "{commit}");
+    assert!(commit.ends_with("\n\nmerge\n"), "{commit}");
+}
