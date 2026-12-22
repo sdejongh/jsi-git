@@ -114,8 +114,8 @@ function OpenForm({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
           <ActiveOptions form={form} />
           {form.signingProblem && !problem && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <ShieldAlert className="size-icon shrink-0 text-conflict" aria-hidden />
-              <span className="min-w-0 flex-1 basis-40 text-pretty">
+              <span className="flex min-w-0 flex-1 basis-48 items-start gap-2 text-pretty">
+                <ShieldAlert className="mt-0.5 size-icon shrink-0 text-conflict" aria-hidden />
                 {t(`signing.problem.${form.signingProblem}`)}
               </span>
               <Button size="sm" variant="ghost" onClick={() => update({ signing: { type: "never" } })}>
@@ -494,9 +494,14 @@ function SendButton({
   const { plan, isBusy, counts } = form;
   const { obstacle, action, count } = plan;
   const isBlocked = obstacle !== null && obstacle !== "summary";
-  const label = t(`action.${action === "wait" ? "commit" : action}`, {
-    count: action === "correct" ? count : Math.max(1, count),
-  });
+  // With nothing to commit there is no number to give.
+  const label = action === "wait" ? t("action.only") : t(`action.${action}`, { count: Math.max(1, count) });
+  const brief =
+    action === "finish"
+      ? t("action.finishBrief")
+      : action === "amend" || action === "amendMessage"
+        ? t("action.replace")
+        : null;
   const full = pushes ? t("action.andPush", { action: label }) : label;
   return (
     <div className="ml-auto flex min-w-0">
@@ -509,9 +514,10 @@ function SendButton({
         onClick={() => onSend(pushes)}
         className={cn("min-w-0 shrink px-3", canPush && "rounded-r-none")}
       >
-        <span className="truncate @max-[250px]:hidden">{full}</span>
-        <span className="hidden @max-[250px]:inline">
-          {t(form.draft.aim.type === "amend" ? "action.replace" : "action.only")}
+        {/* Merging and amending take longer words. */}
+        <span className={cn("truncate", brief ? "@max-[330px]:hidden" : "@max-[250px]:hidden")}>{full}</span>
+        <span className={cn("hidden", brief ? "@max-[330px]:inline" : "@max-[250px]:inline")}>
+          {brief ?? t("action.only")}
         </span>
       </Button>
       {canPush && (

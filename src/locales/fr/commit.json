@@ -33,7 +33,8 @@
     "push": "Valider et pousser",
     "alwaysPush": "Toujours pousser après avoir validé",
     "more": "Autres façons de valider",
-    "replace": "Remplacer"
+    "replace": "Remplacer",
+    "finishBrief": "Terminer"
   },
   "hint": {
     "conflicts_one": "{{count}} fichier encore en conflit",

@@ -29,7 +29,8 @@
     "push": "Commit and push",
     "alwaysPush": "Always push after committing",
     "more": "Other ways to commit",
-    "replace": "Replace"
+    "replace": "Replace",
+    "finishBrief": "Finish"
   },
   "hint": {
     "conflicts_one": "{{count}} file still in conflict",
