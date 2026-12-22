@@ -1,0 +1,64 @@
+{
+  "title": "Annotations",
+  "description": "Qui a modifié chaque ligne d’un fichier en dernier, quand et pourquoi.",
+  "menu": "Annotations (blame)",
+  "heading": "Annotations de {{name}}",
+  "none": "Aucun fichier choisi",
+  "noneHelp": "Les annotations montrent, pour chaque ligne d’un fichier, le dernier commit qui l’a modifiée.",
+  "chooseFile": "Choisir un fichier",
+  "intro": "Chaque bloc de lignes porte son dernier auteur. Placez-vous sur une ligne pour lire pourquoi elle a changé, puis remontez avant ce changement si besoin.",
+  "back": "Retour",
+  "showFile": "Voir le fichier",
+  "version": "Version annotée",
+  "depth_one": "{{count}} pas en arrière",
+  "depth_many": "{{count}} pas en arrière",
+  "depth_other": "{{count}} pas en arrière",
+  "reading": "Lecture de l’historique de chaque ligne…",
+  "cancel": "Annuler",
+  "retry": "Recommencer",
+  "stopped": "Arrêté",
+  "emptyFile": "Ce fichier est vide",
+  "grid": "Lignes annotées de {{path}}",
+  "uncommitted": "Non validée",
+  "uncommittedHelp": "Vous avez modifié cette ligne et ne l’avez pas encore validée.",
+  "why": "Pourquoi la ligne {{number}} est ainsi",
+  "origin": "Ligne {{number}} de {{path}} dans ce commit",
+  "before": "Annoter avant ce changement",
+  "beforeHelp": "Montre le fichier tel qu’il était juste avant {{revision}}, près de la même ligne.",
+  "noBefore": "Cette ligne est apparue avec ce commit : il n’y a rien avant.",
+  "showCommit": "Voir dans l’historique",
+  "ignore": "Ignorer ce commit",
+  "commitActions": "Actions sur ce commit",
+  "legend": {
+    "older": "Plus ancien",
+    "newer": "Plus récent"
+  },
+  "mark": {
+    "ignored": "Modifiée par un commit ignoré, attribuée à un commit antérieur",
+    "unblamable": "Modifiée par un commit ignoré, sans commit antérieur à qui l’attribuer",
+    "boundary": "L’historique n’a pas pu être suivi plus loin"
+  },
+  "options": {
+    "title": "Options",
+    "whitespace": "Ignorer les changements d’espaces seuls",
+    "ignoreFile": "Sauter les commits de .git-blame-ignore-revs",
+    "ignoreFileHelp": "Utile quand le projet liste les commits qui ne font que reformater le code.",
+    "more": "Autres options",
+    "detect": "Suivre les lignes déplacées et copiées",
+    "detectChoice": {
+      "none": "Non",
+      "moves": "Déplacées dans le fichier",
+      "copiesInCommit": "Aussi copiées de fichiers du même commit",
+      "copiesAtCreation": "Aussi de tout fichier, à la création du fichier",
+      "copiesAnywhere": "De tout fichier de tout commit (lent)"
+    },
+    "noConfigured": "Ne pas utiliser la liste d’exclusion de la configuration git",
+    "ignored": "Commits ignorés",
+    "restore": "Ne plus ignorer {{hash}}"
+  },
+  "shortcut": {
+    "before": "Annoter avant le changement de la ligne",
+    "back": "Revenir aux annotations précédentes",
+    "commit": "Voir le commit de la ligne"
+  }
+}

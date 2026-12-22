@@ -1,0 +1,63 @@
+{
+  "title": "Blame",
+  "description": "Who last changed each line of a file, when, and why.",
+  "menu": "Blame",
+  "heading": "Blame of {{name}}",
+  "none": "No file chosen",
+  "noneHelp": "Blame shows, for every line of a file, the commit that last changed it.",
+  "chooseFile": "Choose a file",
+  "intro": "Each block of lines comes with its last author. Move on a line to read why it changed, then go back before that change if needed.",
+  "back": "Back",
+  "showFile": "Show the file",
+  "version": "Version blamed",
+  "depth_one": "{{count}} step back",
+  "depth_other": "{{count}} steps back",
+  "reading": "Reading the history of each line…",
+  "cancel": "Cancel",
+  "retry": "Start again",
+  "stopped": "Stopped",
+  "emptyFile": "This file is empty",
+  "grid": "Annotated lines of {{path}}",
+  "uncommitted": "Not committed",
+  "uncommittedHelp": "You changed this line and have not committed it yet.",
+  "why": "Why line {{number}} is like this",
+  "origin": "Line {{number}} of {{path}} in that commit",
+  "before": "Blame before this change",
+  "beforeHelp": "Shows the file as it was just before {{revision}}, near the same line.",
+  "noBefore": "This line appeared with this commit: there is nothing before.",
+  "showCommit": "Show in history",
+  "ignore": "Look through this commit",
+  "commitActions": "Actions on this commit",
+  "legend": {
+    "older": "Older",
+    "newer": "Newer"
+  },
+  "mark": {
+    "ignored": "Changed by an ignored commit, credited to an earlier one",
+    "unblamable": "Changed by an ignored commit, with nothing earlier to credit",
+    "boundary": "The history could not be followed further"
+  },
+  "options": {
+    "title": "Options",
+    "whitespace": "Ignore changes of spaces only",
+    "ignoreFile": "Skip the commits of .git-blame-ignore-revs",
+    "ignoreFileHelp": "Used when the project lists commits that only reformat code.",
+    "more": "More options",
+    "detect": "Follow moved and copied lines",
+    "detectChoice": {
+      "none": "No",
+      "moves": "Moved inside the file",
+      "copiesInCommit": "Also copied from files of the same commit",
+      "copiesAtCreation": "Also from any file, when the file was created",
+      "copiesAnywhere": "From any file of any commit (slow)"
+    },
+    "noConfigured": "Do not use the ignore list of the git configuration",
+    "ignored": "Commits looked through",
+    "restore": "Stop looking through {{hash}}"
+  },
+  "shortcut": {
+    "before": "Blame before the change of the line",
+    "back": "Back to the previous blame",
+    "commit": "Show the commit of the line"
+  }
+}
