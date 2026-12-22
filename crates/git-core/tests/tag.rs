@@ -97,7 +97,7 @@ async fn empty_repository() {
 #[cfg(unix)]
 #[tokio::test]
 async fn signed_with_ssh() {
-    use git_core::tag::{SignatureStatus, verify_tag};
+    use git_core::tag::{TagSignatureStatus, verify_tag};
 
     let sandbox = Sandbox::new();
     let key = sandbox.path().join("key");
@@ -130,24 +130,24 @@ async fn signed_with_ssh() {
     assert_eq!(annotation.message, "signed");
 
     let found = verify_tag(&git, &name("s")).await.unwrap();
-    assert_eq!(found.status, SignatureStatus::CannotCheck, "{found:?}");
+    assert_eq!(found.status, TagSignatureStatus::CannotCheck, "{found:?}");
 
     let allowed = sandbox.path().join("allowed");
     std::fs::write(&allowed, "").unwrap();
     sandbox.set_global_config("gpg.ssh.allowedSignersFile", allowed.to_str().unwrap());
     let found = verify_tag(&git, &name("s")).await.unwrap();
-    assert_eq!(found.status, SignatureStatus::Untrusted, "{found:?}");
+    assert_eq!(found.status, TagSignatureStatus::Untrusted, "{found:?}");
 
     std::fs::write(&allowed, format!("{USER_EMAIL} {public}")).unwrap();
     let found = verify_tag(&git, &name("s")).await.unwrap();
-    assert_eq!(found.status, SignatureStatus::Good, "{found:?}");
+    assert_eq!(found.status, TagSignatureStatus::Good, "{found:?}");
     assert_eq!(found.signer.as_deref(), Some(USER_EMAIL));
 
     create_tag(&git, &name("plain"), &annotated("x"))
         .await
         .unwrap();
     let found = verify_tag(&git, &name("plain")).await.unwrap();
-    assert_eq!(found.status, SignatureStatus::Unsigned);
+    assert_eq!(found.status, TagSignatureStatus::Unsigned);
 }
 
 #[tokio::test]

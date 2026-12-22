@@ -184,7 +184,7 @@ pub async fn tag_detail(git: &Git, name: &TagName) -> Result<TagDetail> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub enum SignatureStatus {
+pub enum TagSignatureStatus {
     /// Valid, by a key that is trusted.
     Good,
     /// Valid, but nothing says the key belongs to the signer.
@@ -204,7 +204,7 @@ pub enum SignatureStatus {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TagVerification {
-    pub status: SignatureStatus,
+    pub status: TagSignatureStatus,
     pub signer: Option<String>,
     /// Id or fingerprint of the key.
     pub key: Option<String>,
@@ -221,7 +221,7 @@ pub async fn verify_tag(git: &Git, name: &TagName) -> Result<TagVerification> {
         .is_some_and(|annotation| annotation.is_signed);
     if !is_signed {
         return Ok(TagVerification {
-            status: SignatureStatus::Unsigned,
+            status: TagSignatureStatus::Unsigned,
             signer: None,
             key: None,
             output: String::new(),
@@ -252,7 +252,7 @@ async fn tag_oid(git: &Git, name: &TagName) -> Result<String> {
 
 /// Reads the status lines of GPG, or the sentences of `ssh-keygen`.
 fn read_verification(said: &str, success: bool) -> TagVerification {
-    use SignatureStatus::*;
+    use TagSignatureStatus::*;
     let mut status = None;
     let mut signer = None;
     let mut key = None;

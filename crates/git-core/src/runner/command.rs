@@ -202,6 +202,15 @@ impl Cmd {
         self
     }
 
+    /// Limits the command to these pathspecs, in which globs and magic such as `:(exclude)` apply.
+    /// For exact files, use [`paths`](Self::paths).
+    pub fn pathspecs<A: AsRef<OsStr>>(mut self, pathspecs: impl IntoIterator<Item = A>) -> Self {
+        let list = pathspecs.into_iter().map(|spec| spec.as_ref().to_owned());
+        self.paths = Some(list.collect());
+        self.literal_pathspecs = false;
+        self
+    }
+
     /// Like [`paths`](Self::paths) for a list of any size, with the commands that have
     /// `--pathspec-from-file`: add, checkout, commit, reset, restore, rm, stash push.
     pub fn paths_from_stdin<'a>(mut self, paths: impl IntoIterator<Item = &'a RepoPath>) -> Self {

@@ -309,6 +309,13 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["already exists"], AlreadyExists),
         (&["destination exists"], AlreadyExists),
         (&["not under version control"], PathNotFound),
+        // Blame, tree and search
+        (&["no such path"], PathNotFound),
+        (&["not a tree object"], PathNotFound),
+        (&["fatal: file ", " has only "], InvalidInput),
+        (&["fatal: -e option, "], InvalidInput),
+        (&["fatal: command line, '"], InvalidInput),
+        (&["cannot use Perl-compatible regexes"], Unsupported),
         (&["did not match any file"], PathNotFound),
         (&["does not exist in"], PathNotFound),
         (&["is outside repository"], PathNotFound),
