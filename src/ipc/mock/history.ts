@@ -242,6 +242,8 @@ const fileKinds = ["modified", "modified", "modified", "added", "deleted", "rena
 export function filesOf(oid: string): FileChange[] {
   const random = createRandom(seedOf(oid));
   const paths = changedPaths.filter(() => random.next() < 0.28);
+  const written = writtenCommits.get(oid)?.files;
+  if (written) return written;
   return (paths.length > 0 ? paths : ["src/config.rs"]).map((path) => {
     const change = path.endsWith(".png") ? "modified" : random.pick(fileKinds);
     const binary = path.endsWith(".png");
@@ -299,7 +301,12 @@ export function hunksOf(oid: string, path: string, start = 12): DiffHunk[] {
   ];
 }
 
+/** What is known of the commits made while the mock runs, such as those of a rebase. */
+export const writtenCommits = new Map<string, { body: string; files: FileChange[] }>();
+
 export function bodyOf(commit: Commit): string {
+  const written = writtenCommits.get(commit.oid);
+  if (written) return written.body;
   if (commit.parents.length > 1 || seedOf(commit.oid) % 3 === 0) return "";
   return "The previous version counted requests per minute, so a client could send twice the limit across the boundary. A bucket that refills continuously has no boundary.\n\nRefs: HRB-214";
 }
