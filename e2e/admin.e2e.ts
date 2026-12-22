@@ -100,7 +100,8 @@ describe("hooks", () => {
 
     // The example refuses spaces at the end of a line.
     await commitIn(ui, folder, "# workshop  \n", "docs: careless");
-    await ui.see("A hook stopped the operation");
+    await ui.see("A check of the repository refused the commit");
+    await ui.see("trailing whitespace");
     expect(desk.git(folder, "rev-parse", "HEAD")).toBe(before);
 
     await ui.command("Edit the hooks of the repository");

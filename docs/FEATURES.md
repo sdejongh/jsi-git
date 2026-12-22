@@ -31,16 +31,16 @@ IDs are stable; use them in commits and in `STATUS.md`.
 - [ ] **FILES** Tree at any revision, view/save file, last modification, `archive`, attributes and ignore checks
 - [ ] **PATCH** `format-patch`, `am`, `apply` (check, 3-way, reverse), `request-pull`, `send-email`, `imap-send`, `quiltimport`
 - [ ] **BUNDLE** Create, verify, clone/fetch from bundle
-- [ ] **NOTES** Add, edit, remove, merge, namespaces
-- [ ] **REPLACE** Replace refs, grafts
+- [x] **NOTES** Add, edit, remove, merge, namespaces
+- [x] **REPLACE** Replace refs, grafts
 - [ ] **SPARSE** Sparse checkout (cone and pattern), partial clone `backfill`, shallow deepen/unshallow
 - [ ] **REWRITE** Remove file from history, change authors, split commit; `git history`/`replay` when available, `filter-repo` when installed, `filter-branch` fallback
-- [ ] **CONFIG** Graphical editor by scope with origin, includes, aliases, `mailmap`, attributes, identity profiles per repository
-- [ ] **HOOKS** List, enable, edit, create from sample, run, `core.hooksPath`
-- [ ] **MAINT** `gc`, `maintenance` (including scheduling), `repack`, `prune`, `pack-refs`, `commit-graph`, `multi-pack-index`, `fsck`, `count-objects`, large-object report, `scalar`, fsmonitor, `diagnose`, `bugreport`
-- [ ] **PLUMBING** Object inspector (`cat-file`, `ls-tree`, `rev-parse`, `for-each-ref`, index entries), ref editor (`update-ref`, `symbolic-ref`), reftable migration
+- [x] **CONFIG** Graphical editor by scope with origin, includes, aliases, `mailmap`, attributes, identity profiles per repository
+- [x] **HOOKS** List, enable, edit, create from sample, run, `core.hooksPath`
+- [x] **MAINT** `gc`, `maintenance` (including scheduling), `repack`, `prune`, `pack-refs`, `commit-graph`, `multi-pack-index`, `fsck`, `count-objects`, large-object report, `scalar`, fsmonitor, `diagnose`, `bugreport`
+- [x] **PLUMBING** Object inspector (`cat-file`, `ls-tree`, `rev-parse`, `for-each-ref`, index entries), ref editor (`update-ref`, `symbolic-ref`), reftable migration
 - [ ] **CONSOLE** Integrated git console with completion, so any command remains reachable
-- [ ] **INTEROP** `svn`, `p4`, `cvsimport`, `fast-export`/`fast-import`, `daemon`, `instaweb`: guided forms when the component is installed
+- [~] **INTEROP** `svn`, `p4`, `cvsimport`, `fast-export`/`fast-import`, `daemon`, `instaweb`: guided forms when the component is installed. Missing: `svn`, `p4`, `cvsimport`, `daemon` and `instaweb` have their screens, but were never run against the real programs (not installed on the development machine)
 
 ## Hosting platforms
 - [ ] **FORGE-AUTH** Accounts, several per platform, self-hosted instances, tokens in the keyring
