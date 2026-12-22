@@ -333,6 +333,37 @@
     "showChanges_one": "Voir les modifications ({{count}})",
     "showChanges_many": "Voir les modifications ({{count}})",
     "showChanges_other": "Voir les modifications ({{count}})",
-    "goOn": "Quand vous avez terminé, continuez avec la bannière ci-dessus."
+    "goOn": "Quand vous avez terminé, continuez avec la bannière ci-dessus.",
+    "amend": "Ajouter mes modifications au commit",
+    "amending": "Modification du commit",
+    "amended": "Modifications ajoutées au commit",
+    "message": "Changer son message…"
+  },
+  "split": {
+    "start": "Le diviser en plusieurs commits",
+    "starting": "Découpage du commit",
+    "started": "Le commit est défait. Vos fichiers n’ont pas changé.",
+    "title": "Commit {{number}} : choisissez ses fichiers",
+    "help": "Cochez les fichiers qui vont ensemble, écrivez ce qu’ils font, et recommencez avec ceux qui restent.",
+    "files": "Fichiers du commit",
+    "commit_one": "Valider {{count}} fichier",
+    "commit_many": "Valider {{count}} fichiers",
+    "commit_other": "Valider {{count}} fichiers",
+    "commitAll_one": "Valider le dernier fichier",
+    "commitAll_many": "Valider les {{count}} fichiers restants",
+    "commitAll_other": "Valider les {{count}} fichiers restants",
+    "lines": "Choisir par ligne…",
+    "committing": "Validation d’une partie",
+    "committed": "Partie validée",
+    "made_one": "{{count}} commit fait",
+    "made_many": "{{count}} commits faits",
+    "made_other": "{{count}} commits faits",
+    "finished_one": "Il ne reste rien : le commit est toujours d’un seul tenant",
+    "finished_many": "Il ne reste rien : le commit est devenu {{count}} commits",
+    "finished_other": "Il ne reste rien : le commit est devenu {{count}} commits",
+    "join": "Le recomposer",
+    "joining": "Recomposition du commit",
+    "joined": "Le commit est de nouveau entier",
+    "commitNone": "Valider les fichiers cochés"
   }
 }

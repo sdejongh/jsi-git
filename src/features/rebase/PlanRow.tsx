@@ -301,7 +301,11 @@ function CommitContent({
         >
           {subject || <em className="text-danger">{t("noMessage")}</em>}
         </span>
-        {isCurrent && <Badge tone="modified">{t("here")}</Badge>}
+        {isCurrent && (
+          <Badge tone="modified" className="bg-raised">
+            {t("here")}
+          </Badge>
+        )}
         {item.kind === "merge" && !isDropped && (
           <Badge className="min-w-0 shrink-[4] @max-[620px]:hidden">
             {t("mergeOf", { names: item.heads.join(", ") })}

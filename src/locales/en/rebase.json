@@ -303,6 +303,33 @@
   "stopped": {
     "showChanges_one": "Show the changes ({{count}})",
     "showChanges_other": "Show the changes ({{count}})",
-    "goOn": "When you are done, continue with the banner above."
+    "goOn": "When you are done, continue with the banner above.",
+    "amend": "Add my changes to the commit",
+    "amending": "Changing the commit",
+    "amended": "Changes added to the commit",
+    "message": "Change its message…"
+  },
+  "split": {
+    "start": "Split into several commits",
+    "starting": "Taking the commit apart",
+    "started": "The commit is taken apart. Your files did not change.",
+    "title": "Commit {{number}}: choose its files",
+    "help": "Tick the files that go together, write what they do, and start again with those that are left.",
+    "files": "Files of the commit",
+    "commit_one": "Commit {{count}} file",
+    "commit_other": "Commit {{count}} files",
+    "commitAll_one": "Commit the last file",
+    "commitAll_other": "Commit the {{count}} files left",
+    "lines": "Choose by line…",
+    "committing": "Committing a part",
+    "committed": "Part committed",
+    "made_one": "{{count}} commit made",
+    "made_other": "{{count}} commits made",
+    "finished_one": "Nothing is left: the commit is still in one piece",
+    "finished_other": "Nothing is left: the commit became {{count}} commits",
+    "join": "Put it back together",
+    "joining": "Putting the commit back together",
+    "joined": "The commit is whole again",
+    "commitNone": "Commit the ticked files"
   }
 }
