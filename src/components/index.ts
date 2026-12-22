@@ -29,5 +29,5 @@ export { type ToastOptions, toast } from "./Toast";
 export { Checkbox, Segmented, type SegmentedOption, Switch } from "./Toggle";
 export { Tooltip } from "./Tooltip";
 export type { IconType, MenuEntry } from "./types";
-export { type RowState, VirtualList, type VirtualListProps } from "./VirtualList";
+export { type ListHandle, type RowState, VirtualList, type VirtualListProps } from "./VirtualList";
 export { type TreeNode, VirtualTree, type VirtualTreeProps } from "./VirtualTree";

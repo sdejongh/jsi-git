@@ -56,8 +56,13 @@ export function selectAll(state: SelectionState, keys: readonly string[]): Selec
 }
 
 /** Drops keys that no longer exist, for example after a refresh. Returns the same object when nothing changed. */
-export function retain(state: SelectionState, keys: readonly string[]): SelectionState {
-  const known = new Set(keys);
+export function retain(
+  state: SelectionState,
+  keys: readonly string[] | ReadonlyMap<string, unknown>,
+): SelectionState {
+  if (state.selected.size === 0 && state.active === null && state.anchor === null) return state;
+  // A map is taken as is: rebuilding a set of 100,000 keys on every click would show.
+  const known: { has: (key: string) => boolean } = "has" in keys ? keys : new Set(keys);
   const selected = [...state.selected].filter((key) => known.has(key));
   const active = state.active !== null && known.has(state.active) ? state.active : null;
   const anchor = state.anchor !== null && known.has(state.anchor) ? state.anchor : null;

@@ -62,7 +62,8 @@ function SideBySide({ view, ...props }: ViewProps & { view: ListDetailView }) {
   const mode = useSettings((state) => state.mode);
   return (
     <PaneGroup id={`${mode}.${view.id}`} className="min-h-0 flex-1">
-      <Pane id="list" defaultSize="38%" minSize={240} maxSize="60%">
+      {/* A commit list has columns: it takes half. */}
+      <Pane id="list" defaultSize={view.id === "history" ? "50%" : "38%"} minSize={240} maxSize="70%">
         <Slot component={view.list} {...props} />
       </Pane>
       <PaneSeparator label={t("resize")} />
@@ -86,7 +87,7 @@ function Workbench({
   return (
     <PaneGroup id="compact.workbench" className="min-h-0 flex-1">
       {views.flatMap(({ id, view }, i) => [
-        <Pane key={id} id={id} defaultSize={i === 0 ? "24%" : "38%"} minSize={180}>
+        <Pane key={id} id={id} defaultSize={i === 0 ? "21%" : "47%"} minSize={180}>
           <div
             className={cn("flex min-h-0 flex-1 flex-col", id !== currentId && "opacity-90")}
             onFocusCapture={() => id !== currentId && setView(repoId, id)}
@@ -133,7 +134,8 @@ function CanvasWithDrawer({ view, ...props }: ViewProps & { view: ListDetailView
         <Slot component={view.list} {...props} />
       </div>
       {open && (
-        <aside className="absolute inset-y-0 right-0 z-10 flex w-[min(420px,88%)] animate-[drawer-in_180ms_ease-out] flex-col border-line border-l bg-surface shadow-raised @min-[860px]:relative @min-[860px]:shadow-none">
+        // Beside the list as long as both fit, so that no part of the graph is hidden.
+        <aside className="absolute inset-y-0 right-0 z-10 flex w-[min(420px,88%)] animate-[drawer-in_180ms_ease-out] flex-col border-line border-l bg-surface shadow-raised @min-[620px]:relative @min-[620px]:w-[clamp(280px,42cqw,440px)] @min-[620px]:shrink-0 @min-[620px]:shadow-none">
           <PanelCloseContext.Provider value={() => setSelection([])}>
             <Detail view={view} {...props} />
           </PanelCloseContext.Provider>
