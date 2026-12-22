@@ -29,6 +29,8 @@ const sources = [
   ...globSync("{src,src-tauri,crates,public}/**/*", {
     exclude: (path) => /(^|\/)(target|gen|bindings)$/.test(path),
   }),
+  "Cargo.lock",
+  "Cargo.toml",
   "index.html",
   "package-lock.json",
   "vite.config.ts",

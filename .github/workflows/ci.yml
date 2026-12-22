@@ -168,5 +168,14 @@ jobs:
       - name: Build debug app
         run: npm run tauri build -- --debug --no-bundle
 
-      - name: Run end-to-end tests under Xvfb
-        run: xvfb-run --auto-servernum npm run e2e
+      # Starts its own screen and message bus.
+      - name: Run end-to-end tests
+        run: npm run e2e -- --no-build
+
+      - name: Keep the screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: e2e-artifacts
+          path: e2e/artifacts
+          if-no-files-found: ignore

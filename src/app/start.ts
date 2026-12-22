@@ -3,6 +3,7 @@ import { buildRegistry, loadFeatures, setRegistry } from "@/extensions/registry"
 import { changeLanguage, startI18n, translateOr } from "@/i18n";
 import { loadAppInfo } from "@/ipc/app";
 import { watchRepositories } from "@/ipc/queries";
+import { watchConsole } from "@/stores/console";
 import { watchOperations } from "@/stores/operations";
 import { watchPrompts } from "@/stores/prompts";
 import { loadSettings, startAppearance, useSettings } from "@/stores/settings";
@@ -20,6 +21,7 @@ const titleOf = (name: string) => translateOr(`shell:activity.names.${name}`, "s
 export async function start(): Promise<void> {
   onWriteError(reportError);
   watchRepositories();
+  watchConsole();
   const [{ features }] = await Promise.all([
     loadFeatures(),
     loadSettings().then(async () => {
