@@ -262,6 +262,32 @@ describe("partial content", () => {
   });
 });
 
+const [major = 0, minor = 0] = (
+  /\d+\.\d+/.exec(execFileSync("git", ["--version"], { encoding: "utf8" }))?.[0] ?? ""
+)
+  .split(".")
+  .map(Number);
+describe("a clone without the old files", () => {
+  it.runIf(major > 2 || minor >= 49)("gets them all", async () => {
+    const { remote, publish } = desk.share("films");
+    desk.git(remote, "config", "uploadpack.allowFilter", "true");
+    publish("reel.txt", "first cut\n", "feat: a reel");
+    publish("reel.txt", "final cut\n", "feat: a better reel");
+    const folder = desk.path("projects", "films-light");
+    desk.git(desk.root, "clone", "--quiet", "--filter=blob:none", `file://${remote}`, folder);
+    const missing = () =>
+      desk.git(folder, "rev-list", "--objects", "--all", "--missing=print").match(/^\?/gm)?.length ?? 0;
+    expect(missing()).toBe(1);
+    const ui = await open(folder, "Partial content");
+    await ui.click("tab", "Left on the server");
+    await ui.see("Files left on origin");
+    await ui.screenshot("backfill");
+    await ui.click("button", "Download the files");
+    await ui.see("Missing files downloaded");
+    expect(missing()).toBe(0);
+  });
+});
+
 describe("bundles", () => {
   it("puts history in a file, clones it, and brings what is new to another repository", async () => {
     const folder = desk.repository("letters");
