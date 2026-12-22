@@ -144,6 +144,8 @@ export interface Targets {
   /** Several commits when several rows are selected, newest first. */
   commit: { repoId: RepoId; commits: CommitTarget[] };
   branch: { repoId: RepoId; branch: Branch };
+  /** Several branches selected together, local or remote. */
+  branches: { repoId: RepoId; branches: Branch[] };
   remote: { repoId: RepoId; remote: Remote };
   tag: { repoId: RepoId; tag: Tag };
   stash: { repoId: RepoId; stash: StashEntry };

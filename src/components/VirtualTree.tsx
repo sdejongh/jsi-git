@@ -1,8 +1,8 @@
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, type Ref, useMemo, useState } from "react";
 import { cn } from "./cn";
 import type { MenuEntry } from "./types";
-import { ListCore, type RowState } from "./VirtualList";
+import { ListCore, type ListHandle, type RowState } from "./VirtualList";
 
 export interface TreeNode<T> {
   key: string;
@@ -31,12 +31,18 @@ export interface VirtualTreeProps<T> {
   onSelectionChange?: (keys: string[], activeKey: string | null) => void;
   onActivate?: (node: TreeNode<T>) => void;
   onSpace?: (nodes: TreeNode<T>[]) => void;
+  /** Delete key. */
+  onDelete?: (nodes: TreeNode<T>[]) => void;
   contextMenu?: (nodes: TreeNode<T>[]) => readonly MenuEntry[];
   /** Pixels added per level. Use 0 for a flat list under section titles. */
   indent?: number;
   rowHeight?: number;
   empty?: ReactNode;
   className?: string;
+  rowClassName?: string;
+  /** Names a row for screen readers, when what it draws does not say it. */
+  getLabel?: (node: TreeNode<T>) => string;
+  handle?: Ref<ListHandle>;
 }
 
 /** Lists the visible rows of a tree, parents before children. */
@@ -66,6 +72,8 @@ export function VirtualTree<T>({
   onExpandedChange,
   onActivate,
   onSpace,
+  onDelete,
+  getLabel,
   contextMenu,
   indent = 18,
   ...rest
@@ -90,6 +98,8 @@ export function VirtualTree<T>({
       getText={getText && ((item) => getText(item.node))}
       onActivate={onActivate && ((item) => onActivate(item.node))}
       onSpace={onSpace && ((items) => onSpace(items.map((item) => item.node)))}
+      onDelete={onDelete && ((items) => onDelete(items.map((item) => item.node)))}
+      getLabel={getLabel && ((item) => getLabel(item.node))}
       contextMenu={contextMenu && ((items) => contextMenu(items.map((item) => item.node)))}
       tree={{
         level: (item) => item.level,

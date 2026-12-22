@@ -3,15 +3,13 @@ import { useTranslation } from "react-i18next";
 import type { PullMode } from "@/bindings/PullMode";
 import type { PullOptions } from "@/bindings/PullOptions";
 import type { PullResult } from "@/bindings/PullResult";
-import type { PushedRef } from "@/bindings/PushedRef";
-import type { PushResult } from "@/bindings/PushResult";
 import { chooseAction } from "@/components/ChoiceDialog";
 import { formatCommand } from "@/components/CommandPreview";
 import { openDialog } from "@/components/overlays";
 import { toast } from "@/components/Toast";
 import { guard, runOperation, showConflicts } from "@/extensions/actions";
+import { accepted } from "@/extensions/push";
 import { undoOperation } from "@/extensions/undo";
-import { GitError } from "@/ipc/errors";
 import { compareRevisions } from "@/ipc/history";
 import { fetchRemote, getPushDestination, listRemotes, pullBranch, pushRefs } from "@/ipc/remote";
 import { getSummary } from "@/ipc/repo";
@@ -125,27 +123,6 @@ export async function runPull(repo: Repository, options: PullOptions = {}): Prom
   return true;
 }
 
-const refusals: Partial<Record<PushedRef["status"], ErrorKind>> = {
-  nonFastForward: "nonFastForward",
-  leaseRejected: "leaseRejected",
-  alreadyExists: "alreadyExists",
-  remoteRejected: "remoteRejected",
-  rejected: "remoteRejected",
-};
-
-/** A push that the server refused, as an error like the others: explained, with its fix. */
-function refusal({ refs, messages }: PushResult): GitError {
-  const kinds = refs.map(({ status }) => refusals[status]).filter((kind) => kind !== undefined);
-  const lines = refs
-    .filter(({ status }) => refusals[status])
-    .map((ref) => `${ref.destination}: ${ref.summary}`);
-  return new GitError({
-    kind: kinds[0] ?? "remoteRejected",
-    message: lines.join("\n"),
-    stderr: [messages.trim(), ...lines].filter(Boolean).join("\n"),
-  });
-}
-
 /** The remote that gets a branch published for the first time. Asks for one if there is none. */
 async function chooseRemote(repo: Repository): Promise<string | undefined> {
   const names = (await listRemotes(repo.id)).map((remote) => remote.name);
@@ -174,8 +151,7 @@ export async function runPush(repo: Repository): Promise<void> {
         const result = await pushRefs(repo.id, opId, remote, [{ source, destination }], {
           setUpstream: publish,
         });
-        if (!result.success) throw refusal(result);
-        return result;
+        return accepted(result);
       },
       success: ({ refs }) => {
         if (publish) return text("published", { name: branch });

@@ -21,7 +21,7 @@ import { FilterButton, FilterChips, SearchRow } from "./FilterBar";
 import { GoToDialog } from "./GoToDialog";
 import { activeFilters, type Filters, toQuery } from "./query";
 import { StatisticsDialog } from "./StatisticsDialog";
-import { useFilters, useHistory } from "./store";
+import { showCommit, useFilters, useHistory } from "./store";
 
 /** Typing should not start a `git log` at every letter. */
 function useSettled(filters: Filters, delay = 250): Filters {
@@ -38,7 +38,7 @@ function useSettled(filters: Filters, delay = 250): Filters {
   return settled;
 }
 
-export default function HistoryList({ repoId, viewId }: ViewProps) {
+export default function HistoryList({ repoId, viewId, params }: ViewProps) {
   const { t, i18n } = useTranslation("history");
   const filters = useFilters(repoId);
   const settled = useSettled(filters);
@@ -63,6 +63,10 @@ export default function HistoryList({ repoId, viewId }: ViewProps) {
   const target = useHistory((state) => state.reveal[repoId]);
   const setReveal = useHistory((state) => state.setReveal);
   const [missing, setMissing] = useState<string | null>(null);
+  // Other views link to a commit with navigate("history", { sha }).
+  useEffect(() => {
+    if (typeof params.sha === "string") showCommit(repoId, params.sha);
+  }, [params, repoId]);
   useEffect(() => {
     if (!target) return;
     setMissing(null);
