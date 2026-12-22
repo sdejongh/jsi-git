@@ -75,6 +75,7 @@ macro_rules! checked_string {
         }
     };
 }
+pub(crate) use checked_string;
 
 checked_string!(
     /// Short name of a branch, without `refs/heads/`.

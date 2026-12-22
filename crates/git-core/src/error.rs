@@ -165,6 +165,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["cannot lock ref", "File exists"], LockHeld),
         (&["No space left on device"], DiskFull),
         (&["Disk quota exceeded"], DiskFull),
+        (&["cannot lock ref", "but expected"], StaleDiff),
         // Remotes, most specific first: "Could not read from remote repository" ends most of them
         (&["Host key verification failed"], HostKeyVerification),
         (

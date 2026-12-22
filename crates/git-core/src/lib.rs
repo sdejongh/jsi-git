@@ -2,9 +2,11 @@
 //!
 //! See `docs/ARCHITECTURE.md`, "Adding a domain module", before extending it.
 
+pub mod config;
 pub mod diff;
 pub mod error;
 pub mod graph;
+pub mod hooks;
 pub mod log;
 mod parse;
 pub mod path;
@@ -13,6 +15,7 @@ pub mod repo;
 pub mod runner;
 pub mod stage;
 pub mod status;
+mod system;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod text;
