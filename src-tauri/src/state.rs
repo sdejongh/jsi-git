@@ -256,6 +256,11 @@ impl AppState {
         Job::new(self, None, name, CommandMode::Write)
     }
 
+    /// The same, for what changes nothing.
+    pub fn read_outside(&self, name: &'static str) -> Job<'_> {
+        Job::new(self, None, name, CommandMode::Read)
+    }
+
     /// Fetches all the remotes, without disturbing the user: no question, no error message. The
     /// command log tells what happened.
     pub async fn fetch_in_background(&self, repo_id: &RepoId, prune: bool) {

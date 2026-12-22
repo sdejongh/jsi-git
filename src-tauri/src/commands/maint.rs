@@ -14,6 +14,7 @@ use crate::{
     ids::{OpId, RepoId},
 };
 
+/// Needs `confirmed`, unless everything is kept: `prune` is `never`, with `keepReflogs`.
 #[tauri::command]
 pub async fn maint_gc(
     state: State<'_>,
@@ -22,8 +23,10 @@ pub async fn maint_gc(
     confirmed: Option<bool>,
     op_id: Option<OpId>,
 ) -> AppResult<()> {
-    require_confirmation(confirmed, "deleting unreachable objects")?;
     let options = options.unwrap_or_default();
+    if !options.keeps_everything() {
+        require_confirmation(confirmed, "deleting unreachable objects")?;
+    }
     state
         .write(&repo_id, "maint_gc")
         .op(op_id)

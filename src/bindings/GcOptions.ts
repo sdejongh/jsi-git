@@ -12,4 +12,9 @@ auto?: boolean,
 /**
  * Expiry of unreachable objects: `now`, `never`, a date. `gc.pruneExpire` if not given.
  */
-prune?: string, keepLargestPack?: boolean, };
+prune?: string, keepLargestPack?: boolean, 
+/**
+ * Does not forget the past positions of the refs, which git otherwise does after 90 days, or
+ * 30 for commits that nothing else leads to.
+ */
+keepReflogs?: boolean, };

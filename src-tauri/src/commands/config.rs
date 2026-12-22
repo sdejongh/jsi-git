@@ -1,6 +1,9 @@
 //! Git configuration, identity, mailmap and attributes. Secrets come back masked.
 //!
 //! Restore points do not cover the configuration: what removes settings needs `confirmed`.
+//!
+//! The commands that take an optional repository work without one on the settings of the user, for
+//! a computer where nothing is open yet.
 
 use git_core::{
     RepoPath,
@@ -13,14 +16,36 @@ use git_core::{
 };
 
 use super::{State, require_confirmation};
-use crate::{error::AppResult, ids::RepoId, state::AppState};
+use crate::{
+    error::AppResult,
+    ids::RepoId,
+    state::{AppState, Job},
+};
+
+fn changing<'a>(state: &'a AppState, repo_id: Option<&'a RepoId>, name: &'static str) -> Job<'a> {
+    match repo_id {
+        Some(repo_id) => state.write(repo_id, name),
+        None => state.outside(name),
+    }
+}
 
 #[tauri::command]
-pub async fn config_entries(state: State<'_>, repo_id: RepoId) -> AppResult<Vec<ConfigEntry>> {
-    state
-        .read(&repo_id, "config_entries")
-        .run(|git| async move { config::entries(&git).await })
+pub async fn config_entries(
+    state: State<'_>,
+    repo_id: Option<RepoId>,
+) -> AppResult<Vec<ConfigEntry>> {
+    let job = match &repo_id {
+        Some(repo_id) => state.read(repo_id, "config_entries"),
+        None => state.read_outside("config_entries"),
+    };
+    job.run(|git| async move { config::entries(&git).await })
         .await
+}
+
+/// Whether git would run this value as a program or a shell command: warn before writing it.
+#[tauri::command]
+pub fn config_runs_program(key: String, value: String) -> bool {
+    config::runs_program(&key, &value)
 }
 
 #[tauri::command]
@@ -38,13 +63,12 @@ pub async fn config_get_all(
 #[tauri::command]
 pub async fn config_set(
     state: State<'_>,
-    repo_id: RepoId,
+    repo_id: Option<RepoId>,
     target: ConfigTarget,
     key: ConfigKey,
     value: String,
 ) -> AppResult<()> {
-    state
-        .write(&repo_id, "config_set")
+    changing(&state, repo_id.as_ref(), "config_set")
         .run(|git| async move { config::set(&git, &target, &key, &value).await })
         .await
 }
@@ -52,13 +76,12 @@ pub async fn config_set(
 #[tauri::command]
 pub async fn config_add(
     state: State<'_>,
-    repo_id: RepoId,
+    repo_id: Option<RepoId>,
     target: ConfigTarget,
     key: ConfigKey,
     value: String,
 ) -> AppResult<()> {
-    state
-        .write(&repo_id, "config_add")
+    changing(&state, repo_id.as_ref(), "config_add")
         .run(|git| async move { config::add(&git, &target, &key, &value).await })
         .await
 }
@@ -66,15 +89,14 @@ pub async fn config_add(
 #[tauri::command]
 pub async fn config_replace_all(
     state: State<'_>,
-    repo_id: RepoId,
+    repo_id: Option<RepoId>,
     target: ConfigTarget,
     key: ConfigKey,
     value: String,
     confirmed: Option<bool>,
 ) -> AppResult<()> {
     require_confirmation(confirmed, "replacing all the values of a setting")?;
-    state
-        .write(&repo_id, "config_replace_all")
+    changing(&state, repo_id.as_ref(), "config_replace_all")
         .run(|git| async move { config::replace_all(&git, &target, &key, &value).await })
         .await
 }
@@ -97,14 +119,13 @@ pub async fn config_replace_value(
 #[tauri::command]
 pub async fn config_unset_all(
     state: State<'_>,
-    repo_id: RepoId,
+    repo_id: Option<RepoId>,
     target: ConfigTarget,
     key: ConfigKey,
     confirmed: Option<bool>,
 ) -> AppResult<()> {
     require_confirmation(confirmed, "removing a setting")?;
-    state
-        .write(&repo_id, "config_unset_all")
+    changing(&state, repo_id.as_ref(), "config_unset_all")
         .run(|git| async move { config::unset_all(&git, &target, &key).await })
         .await
 }

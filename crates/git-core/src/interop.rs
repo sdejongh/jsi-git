@@ -263,7 +263,8 @@ pub async fn cvsimport(git: &Git, options: &CvsImportOptions) -> Result<String> 
     let mut cmd = git
         .write("cvsimport")
         .args(["-v", "-d"])
-        .arg(no_nul("the CVSROOT", &options.root)?)
+        // `:pserver:user:password@host:/cvs` is not a URL that the log would mask.
+        .secret_arg(no_nul("the CVSROOT", &options.root)?)
         .arg("-C")
         .arg(no_nul("the directory", &options.directory)?);
     if let Some(file) = &options.authors_file {
