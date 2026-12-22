@@ -249,10 +249,7 @@ export function MergeDialog({ repoId, sources }: { repoId: RepoId; sources: read
           />
         )}
         <CommandPreview
-          command={mergeCommand(
-            all.map((source) => source.name),
-            options,
-          )}
+          command={mergeCommand(all.length === 0 ? ["…"] : all.map((source) => source.name), options)}
         />
       </div>
     </Dialog>

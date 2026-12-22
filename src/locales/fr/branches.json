@@ -77,6 +77,8 @@
     "swap": "Inverser les deux branches",
     "choose": "Choisissez deux branches",
     "same": "Les deux noms désignent la même branche",
+    "ahead": "En avance",
+    "behind": "En retard",
     "only": "Seulement dans {{name}}",
     "nothingMore": "{{name}} n’a aucun commit que {{other}} n’ait pas",
     "files": "Fichiers",

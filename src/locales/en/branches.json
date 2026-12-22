@@ -70,6 +70,8 @@
     "swap": "Swap the two branches",
     "choose": "Choose two branches",
     "same": "Both names lead to the same branch",
+    "ahead": "Ahead",
+    "behind": "Behind",
     "only": "Only in {{name}}",
     "nothingMore": "{{name}} has no commit that {{other}} does not have",
     "files": "Files",

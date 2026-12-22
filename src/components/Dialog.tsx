@@ -24,11 +24,14 @@ export interface DialogProps {
 
 const widths = { sm: "max-w-[440px]", md: "max-w-[560px]", lg: "max-w-[760px]", xl: "max-w-[1000px]" };
 
-/** Starts in the content rather than on the close button, which comes first in the document. */
+/** Starts in the content rather than on the close button or on the one that copies the command. */
 function focusContent(event: Event) {
   const content = event.currentTarget as HTMLElement;
   const body = content.querySelector("[data-dialog-body]");
-  const first = body?.querySelector<HTMLElement>("input, textarea, select, button, a[href], [tabindex='0']");
+  const candidates = body?.querySelectorAll<HTMLElement>(
+    "input, textarea, select, button, a[href], [tabindex='0']",
+  );
+  const first = [...(candidates ?? [])].find((element) => !element.closest("[data-command]"));
   event.preventDefault();
   (first ?? content).focus();
 }

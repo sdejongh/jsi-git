@@ -17,6 +17,7 @@
   },
   "create": {
     "open": "New",
+    "command": "Stash my changes",
     "toolbar": "Stash",
     "title": "Put changes aside",
     "explain": "The changes leave your files and wait in a stash. You can take them back on any branch.",

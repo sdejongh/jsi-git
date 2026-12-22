@@ -17,6 +17,7 @@
   },
   "create": {
     "open": "Nouveau",
+    "command": "Mettre des modifications de côté",
     "toolbar": "Stash",
     "title": "Mettre des modifications de côté",
     "explain": "Les modifications quittent vos fichiers et attendent dans un stash. Vous pouvez les reprendre sur n’importe quelle branche.",

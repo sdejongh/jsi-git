@@ -29,7 +29,7 @@ export default defineFeature({
     {
       id: "stash.create",
       scope: "repo",
-      title: "stash:create.title",
+      title: "stash:create.command",
       toolbarTitle: "stash:create.toolbar",
       keywords: ["stash", "remiser", "shelve"],
       icon: Archive,

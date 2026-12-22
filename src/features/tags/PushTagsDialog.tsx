@@ -1,5 +1,5 @@
 import { CircleCheck, TriangleAlert, Upload } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PushRef } from "@/bindings/PushRef";
 import {
@@ -11,6 +11,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  type ListHandle,
   Select,
   SkeletonRows,
   useDialogHandle,
@@ -61,6 +62,12 @@ export function PushTagsDialog({
   const [changed, setChanged] = useState<ReadonlyMap<string, boolean>>(new Map());
   const isTicked = ({ tag, presence }: Item) =>
     presence.type !== "same" && (changed.get(tag.name) ?? presence.type === "missing");
+  const list = useRef<ListHandle>(null);
+  const firstKey = items?.[0]?.tag.name;
+  useEffect(() => {
+    // The list comes after the answer of the server: the keyboard starts there, unless it is already in use.
+    if (firstKey && document.activeElement?.getAttribute("role") === "dialog") list.current?.reveal(firstKey);
+  }, [firstKey]);
   const toggle = (some: readonly Item[]) => {
     const add = some.some((item) => !isTicked(item));
     setChanged(new Map([...changed, ...some.map(({ tag }) => [tag.name, add] as const)]));
@@ -135,10 +142,11 @@ export function PushTagsDialog({
           </div>
         ) : (
           <div
-            className="flex max-h-72 min-h-24 flex-col overflow-hidden rounded-control border border-line"
-            style={{ height: items.length * 34 + 12 }}
+            className="flex max-h-72 flex-col overflow-hidden rounded-control border border-line"
+            style={{ height: items.length === 0 ? 120 : items.length * 34 + 12 }}
           >
             <VirtualList
+              handle={list}
               items={items}
               getKey={keyOf}
               getText={keyOf}

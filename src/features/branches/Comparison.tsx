@@ -1,4 +1,4 @@
-import { Files, GitCommitHorizontal } from "lucide-react";
+import { GitCommitHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState, SkeletonRows, type TabItem, Tabs } from "@/components";
 import { type ListedFile, RevisionFiles } from "@/components/files";
@@ -49,22 +49,19 @@ export function Comparison({
   const items: TabItem[] = [
     {
       value: "head",
-      label: t("compare.only", { name: head.name }),
-      icon: GitCommitHorizontal,
+      label: t("compare.ahead"),
       count: rightTotal,
       content: commits(head, base, onlyRight, rightTotal),
     },
     {
       value: "base",
-      label: t("compare.only", { name: base.name }),
-      icon: GitCommitHorizontal,
+      label: t("compare.behind"),
       count: leftTotal,
       content: commits(base, head, onlyLeft, leftTotal),
     },
     {
       value: "files",
       label: t("compare.files"),
-      icon: Files,
       content:
         from === undefined ? (
           <EmptyState title={t("compare.unrelated")} description={t("compare.unrelatedHelp")} />
