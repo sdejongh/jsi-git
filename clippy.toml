@@ -1,0 +1,10 @@
+allow-unwrap-in-tests = true
+allow-print-in-tests = true
+
+[[disallowed-methods]]
+path = "std::process::Command::new"
+reason = "git only runs through git_core::runner; for other programs, allow this lint locally and say why"
+
+[[disallowed-methods]]
+path = "tokio::process::Command::new"
+reason = "git only runs through git_core::runner; for other programs, allow this lint locally and say why"

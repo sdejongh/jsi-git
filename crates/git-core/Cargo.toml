@@ -1,0 +1,36 @@
+[package]
+name = "git-core"
+description = "Drives the git binary for JSI Git: runs commands, parses output, implements operations."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Temporary, isolated repositories for tests. Enable it from `[dev-dependencies]` only.
+testkit = ["dep:tempfile"]
+
+[dependencies]
+serde.workspace = true
+tempfile = { workspace = true, optional = true }
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+ts-rs.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
+
+[dev-dependencies]
+# Depending on itself turns `testkit` on for this crate's own tests.
+git-core = { workspace = true, features = ["testkit"] }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[lints]
+workspace = true
