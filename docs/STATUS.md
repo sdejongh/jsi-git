@@ -11,12 +11,13 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - git-core domains `worktree`, `submodule`, `subtree`, `lfs`, `bisect`, `reflog`, `blame`, `search`, `files`, `history`, `diff` tools. Backend only.
 - git-core domains `commit`, `merge`, `rebase`, `pick`, `conflict`, `outcome`. Backend only. No editor needed from the host: see `message.rs`.
 - git-core domains `patch`, `bundle`, `notes`, `replace`, `sparse`, `config`, `hooks`, `maint`, `plumbing`, `interop`. Backend only.
+- git-core domain `rewrite`: own engine, `filter-repo` deliberately not used (it ends with `reset --hard`). Needs an independent review before the UI exposes it.
+- `src-tauri`: registry, settings, operations, watcher, askpass, editor mode, keyring, undo journal (`git-core::undo`), and commands for app, repo, status, diff, history, stage, branch, tag, remote, stash, reset, files, console, undo.
 - `crates/forge`: GitHub, GitLab, Gitea/Forgejo clients. 93 tests against mocked servers.
 
 ## In progress
-- `src-tauri` glue and undo journal (branch `agent/tauri-glue`).
+- Tauri commands for the remaining git-core domains (`agent/tauri-commands`).
 - UI components on real types with mock data: diff viewer (`agent/ui-diff`), graph and history (`agent/ui-history`), conflict editor (`agent/ui-conflict`).
-- REWRITE domain: `agent/core-rewrite`.
 - Next: connect the UI to the real commands (replace `src/ipc/types.ts` by `src/bindings`, settings and tabs from the backend instead of localStorage), then one frontend feature per domain.
 
 ## Plan
@@ -45,6 +46,8 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - Subtree: `squash` must match the way the directory was added; the UI should remember or detect it.
 - `reflog::lost_commits` also lists commits held only by restore points; filter them in the UI or mark them.
 - `diagnose` with repository content may put secrets in the zip: the UI must warn.
+- CI: `bisect::run` tests hang on the GitHub runners, on Windows and probably Linux (`guided_with_custom_terms_log_and_replay`, `run_a_command_from_a_detached_head`). Not reproduced locally.
+- Single instance needs D-Bus on Linux; without it two apps write the same config files. Installers were never built.
 - `npm run e2e` is a placeholder, so the e2e CI job fails until it is written.
 - UI: at 1024 px wide, Compact truncates commit titles and the Visual drawer covers part of the graph.
 

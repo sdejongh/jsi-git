@@ -1,0 +1,49 @@
+[package]
+name = "jsi-git"
+description = "A desktop GUI for all of git"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+# Not `jsi_git`: on Windows, the files of the library and of the program would collide.
+name = "jsi_git_app"
+
+[build-dependencies]
+tauri-build = "2.8"
+
+[dependencies]
+dunce = "1"
+getrandom = "0.4"
+git-core.workspace = true
+keyring-core = "1.1"
+notify = "9"
+serde.workspace = true
+serde_json.workspace = true
+tauri = "2.13"
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.5"
+tauri-plugin-single-instance = "2.4"
+tokio = { workspace = true, features = ["net", "signal"] }
+tokio-util = { workspace = true, features = ["rt"] }
+ts-rs.workspace = true
+zeroize = "1"
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = "1"
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+
+[dev-dependencies]
+git-core = { workspace = true, features = ["testkit"] }
+tauri = { version = "2.13", features = ["test"] }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[lints]
+workspace = true

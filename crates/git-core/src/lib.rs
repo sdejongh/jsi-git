@@ -53,6 +53,7 @@ pub mod tag;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod text;
+pub mod undo;
 pub mod validate;
 pub mod worktree;
 
