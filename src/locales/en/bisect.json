@@ -6,8 +6,7 @@
   "stopping": "Ending the search",
   "intro": {
     "title": "Which commit broke it?",
-    "text": "Give one version that has the problem and an older one that did not. Git picks a commit halfway, you try it and answer, and each answer halves what is left. A thousand commits take about ten tries.",
-    "guided": "Your branch is left as it is: you only travel back in time, and come back when you end the search. Commit or stash your changes first."
+    "text": "Give one version that has the problem and an older one that did not. Git picks a commit halfway, you try it and answer, and each answer halves what is left. A thousand commits take about ten tries. Your branch is left as it is."
   },
   "start": {
     "bad": "Broken version",
@@ -22,7 +21,8 @@
     "pathsHelp": "One file or folder per line.",
     "firstParent": "Do not look inside merged branches",
     "noCheckout": "Do not change the files (BISECT_HEAD only)",
-    "go": "Start searching"
+    "go": "Start searching",
+    "setAside": "Set my uncommitted changes aside and bring them back at the end"
   },
   "terms": {
     "both": "Give both words or none.",
@@ -75,7 +75,8 @@
     "description": "The search ends, you return to your branch, and a new commit undoes this one. You can undo this.",
     "confirm": "End the search and revert",
     "running": "Reverting",
-    "done": "Commit reverted"
+    "done": "Commit reverted",
+    "nothing": "Nothing to revert"
   },
   "branch": {
     "title": "Create a branch at this commit",
@@ -145,5 +146,10 @@
       "bad": "Search: mark as broken",
       "skip": "Search: skip"
     }
+  },
+  "aside": {
+    "waiting": "Your uncommitted changes are set aside. They come back when you end the search.",
+    "restored": "Your uncommitted changes are back",
+    "kept": "Your changes could not be put back cleanly. They are kept in a stash."
   }
 }

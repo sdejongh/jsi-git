@@ -17,12 +17,10 @@ export async function copyPath(path: RepoPath): Promise<void> {
 
 /** What other features are told about a file shown here. */
 export function fileTarget(repoId: RepoId, revision: string | null, entry: Entry): Targets["file"] {
-  // Both names of the previous path: the contract of the target uses one of them.
   const file = {
     path: entry.path,
-    origPath: entry.originalPath ?? null,
     originalPath: entry.originalPath ?? null,
-    kind: (entry.mark === "untracked" ? "untracked" : "modified") as "modified",
+    kind: entry.mark === "untracked" ? null : ("modified" as const),
   };
   return { repoId, area: "revision", sha: revision ?? undefined, files: [file] };
 }

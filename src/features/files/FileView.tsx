@@ -18,6 +18,7 @@ import type { RepoPath } from "@/bindings/RepoPath";
 import {
   Banner,
   Button,
+  Disclosure,
   displayPath,
   EmptyState,
   IconButton,
@@ -30,14 +31,15 @@ import { CodeLines, type CodeLinesHandle, QueryError, revisionName, splitLines }
 import { formatBytes, toImageBlob } from "@/components/diff/images";
 import { reportError, targetMenuEntries, type ViewProps } from "@/extensions";
 import { openBlame } from "@/extensions/links";
-import { getAttributes, getSides, openFileInEditor, readFile } from "@/ipc/files";
+import { openInEditor } from "@/ipc/app";
+import { getAttributes, readFile } from "@/ipc/files";
 import { useRepoQuery } from "@/ipc/queries";
 import type { RepoId } from "@/ipc/types";
 import { useViewSelection } from "@/stores/workspace";
 import { ancestorsOf, type Entry, parentOf } from "./entries";
 import { copyPath, fileTarget } from "./menu";
 import { useFiles, useFilesStore } from "./store";
-import { useTree, useWorktreeStatus } from "./useTree";
+import { useTree } from "./useTree";
 
 /** Read when the user insists on a file above the usual limit. */
 const LARGE = 40 * 1024 * 1024;
@@ -153,29 +155,13 @@ function Breadcrumbs({ repoId, viewId, path }: { repoId: RepoId; viewId: string;
 }
 
 /** The content of the file as this version has it. */
-function useContent(repoId: RepoId, revision: string | null, entry: Entry, maxBytes: number | undefined) {
-  const status = useWorktreeStatus(repoId, revision === null);
-  const record = status.data?.files.find((file) => file.path === entry.path && file.kind !== "ignored");
-  return useRepoQuery(
+const useContent = (repoId: RepoId, revision: string | null, path: RepoPath, maxBytes: number | undefined) =>
+  useRepoQuery(
     repoId,
     revision === null ? "status" : "refs",
-    ["files", "content", revision, entry.path, maxBytes ?? null, record ?? null],
-    async (): Promise<BlobContent | null> => {
-      if (revision !== null) return readFile(repoId, revision, entry.path, maxBytes);
-      // Unchanged files are the same on disk as in the last commit.
-      if (!record) return readFile(repoId, "HEAD", entry.path, maxBytes);
-      const onDisk = record.kind !== "tracked" || record.unstaged !== null;
-      const sides = await getSides(
-        repoId,
-        { type: onDisk ? "unstaged" : "staged" },
-        entry.path,
-        record.originalPath,
-      );
-      return sides?.new ?? null;
-    },
-    { enabled: revision !== null || status.data !== undefined },
+    ["files", "content", revision, path, maxBytes ?? null],
+    () => readFile(repoId, revision, path, maxBytes),
   );
-}
 
 function FileContent({
   repoId,
@@ -191,7 +177,7 @@ function FileContent({
   const { t, i18n } = useTranslation("files");
   const { path } = entry;
   const [isLarge, setLarge] = useState(false);
-  const content = useContent(repoId, revision, entry, isLarge ? LARGE : undefined);
+  const content = useContent(repoId, revision, path, isLarge ? LARGE : undefined);
   const data = content.data;
   const isNew = entry.mark === "untracked" || entry.mark === "added";
   const target = fileTarget(repoId, revision, entry);
@@ -244,7 +230,7 @@ function FileContent({
                 size="sm"
                 label={t("openEditor")}
                 onClick={() =>
-                  void openFileInEditor(repoId, path).catch((failure) => reportError(failure, repoId))
+                  void openInEditor(repoId, path).catch((failure) => reportError(failure, repoId))
                 }
               />
             )}
@@ -270,10 +256,8 @@ function FileContent({
       <div className="flex min-h-0 flex-1 flex-col border-line border-t">
         {content.error ? (
           <QueryError error={content.error} onRetry={() => void content.refetch()} />
-        ) : content.isPending ? (
-          <SkeletonRows />
         ) : !data ? (
-          <EmptyState icon={FileQuestion} title={t("unreadable")} />
+          <SkeletonRows />
         ) : (
           <Viewer
             repoId={repoId}
@@ -396,42 +380,46 @@ function Source({ repoId, path, text }: { repoId: RepoId; path: RepoPath; text: 
 }
 
 /** What `.gitattributes` says of the file: folded away, few people need it. */
-function Attributes({ repoId, revision, path }: { repoId: RepoId; revision: string | null; path: RepoPath }) {
+function Attributes(props: { repoId: RepoId; revision: string | null; path: RepoPath }) {
   const { t } = useTranslation("files");
-  const [isOpen, setOpen] = useState(false);
-  const query = useRepoQuery(
-    repoId,
-    "status",
-    ["files", "attributes", revision, path],
-    () => getAttributes(repoId, [path], revision),
-    { enabled: isOpen },
+  return (
+    <Disclosure title={t("attributes.title")} defaultOpen={false} className="shrink-0 px-pad pb-1 text-sm">
+      <AttributeList {...props} />
+    </Disclosure>
+  );
+}
+
+function AttributeList({
+  repoId,
+  revision,
+  path,
+}: {
+  repoId: RepoId;
+  revision: string | null;
+  path: RepoPath;
+}) {
+  const { t } = useTranslation("files");
+  const query = useRepoQuery(repoId, "status", ["files", "attributes", revision, path], () =>
+    getAttributes(repoId, [path], revision),
   );
   return (
-    <details
-      className="shrink-0 border-line border-t text-sm"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer px-pad py-1.5 text-muted hover:text-fg compact:py-0.5">
-        {t("attributes.title")}
-      </summary>
-      <div className="max-h-40 overflow-auto px-pad pb-2">
-        {query.error ? (
-          <QueryError error={query.error} onRetry={() => void query.refetch()} />
-        ) : !query.data ? (
-          <p className="text-subtle">{t("loading")}</p>
-        ) : query.data.length === 0 ? (
-          <p className="text-muted">{t("attributes.none")}</p>
-        ) : (
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 font-mono">
-            {query.data.map(({ name, value }) => (
-              <div key={name} className="contents">
-                <dt>{name}</dt>
-                <dd className="text-muted">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
-    </details>
+    <div className="max-h-40 overflow-auto">
+      {query.error ? (
+        <QueryError error={query.error} onRetry={() => void query.refetch()} />
+      ) : !query.data ? (
+        <p className="text-subtle">{t("loading")}</p>
+      ) : query.data.length === 0 ? (
+        <p className="text-muted">{t("attributes.none")}</p>
+      ) : (
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 font-mono">
+          {query.data.map(({ name, value }) => (
+            <div key={name} className="contents">
+              <dt>{name}</dt>
+              <dd className="text-muted">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }

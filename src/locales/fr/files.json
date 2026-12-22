@@ -12,13 +12,12 @@
   "empty": "Aucun fichier ici",
   "emptyHelp": "Cette version du projet ne contient encore aucun fichier.",
   "filtering": {
-    "loaded_one": "{{count}} résultat dans les dossiers ouverts.",
-    "loaded_many": "{{count}} résultats dans les dossiers ouverts.",
-    "loaded_other": "{{count}} résultats dans les dossiers ouverts.",
-    "opening_one": "Ouverture des dossiers… {{count}} résultat pour l’instant.",
-    "opening_many": "Ouverture des dossiers… {{count}} résultats pour l’instant.",
-    "opening_other": "Ouverture des dossiers… {{count}} résultats pour l’instant.",
-    "openAll": "Ouvrir tous les dossiers",
+    "found_one": "{{count}} fichier trouvé.",
+    "found_many": "{{count}} fichiers trouvés.",
+    "found_other": "{{count}} fichiers trouvés.",
+    "partial_one": "{{count}} fichier trouvé. Le projet est trop grand pour être listé en entier.",
+    "partial_many": "{{count}} fichiers trouvés. Le projet est trop grand pour être listé en entier.",
+    "partial_other": "{{count}} fichiers trouvés. Le projet est trop grand pour être listé en entier.",
     "none": "Aucun nom ne correspond"
   },
   "kind": {
@@ -53,7 +52,6 @@
   "lineCount_one": "{{count}} ligne",
   "lineCount_many": "{{count}} lignes",
   "lineCount_other": "{{count}} lignes",
-  "unreadable": "Ce fichier ne peut pas être lu",
   "tooLarge": "Trop volumineux pour être affiché",
   "tooLargeHelp": "Ce fichier pèse {{size}}.",
   "readAnyway": "Le lire quand même",
@@ -85,11 +83,10 @@
     "exportFolder": "Exporter ce dossier…"
   },
   "destination": {
-    "folder": "Dossier",
-    "folderHelp": "Choisissez ou saisissez un chemin complet",
-    "pick": "Choisir le dossier",
-    "choose": "Choisir…",
-    "name": "Nom du fichier"
+    "file": "Enregistrer dans",
+    "fileHelp": "Choisissez ou saisissez un chemin complet",
+    "pick": "Enregistrer sous",
+    "choose": "Choisir…"
   },
   "cancel": "Annuler",
   "save": {

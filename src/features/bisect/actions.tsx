@@ -12,19 +12,16 @@ import {
   formatCommand,
   Input,
   openDialog,
+  toast,
   useDialogHandle,
 } from "@/components";
 import { runOperation } from "@/extensions/actions";
-import {
-  createBranchAt,
-  getBisectState,
-  markBisect,
-  replayBisect,
-  resetBisect,
-  revertCommit,
-} from "@/ipc/bisect";
+import { getBisectState, markBisect, replayBisect, resetBisect } from "@/ipc/bisect";
+import { createBranch as createBranchAt } from "@/ipc/branch";
+import { revertCommits } from "@/ipc/pick";
 import { queryClient, repoKey } from "@/ipc/queries";
 import type { RepoId } from "@/ipc/types";
+import { runOnHistory } from "@/sequencer/run";
 import { answersOf, defaultTerms, verdictWord } from "./model";
 import { useBisectStore } from "./store";
 
@@ -51,14 +48,24 @@ export async function mark(repoId: RepoId, verdict: BisectVerdict, revisions: st
   }
 }
 
-const reset = (repoId: RepoId) =>
-  runOperation({
+/** Ends the search and says what became of the changes it had set aside. */
+async function reset(repoId: RepoId): Promise<boolean> {
+  let done = false;
+  await runOperation({
     repoId,
     title: i18n.t("bisect:stopping"),
     command: formatCommand("bisect", "reset"),
     refresh,
-    run: (opId) => resetBisect(repoId, opId),
+    run: async (opId) => {
+      const { restored, keptInStash } = await resetBisect(repoId, opId);
+      done = true;
+      if (keptInStash)
+        toast({ title: i18n.t("bisect:aside.kept"), tone: "info", duration: Number.POSITIVE_INFINITY });
+      else if (restored) toast({ title: i18n.t("bisect:aside.restored"), tone: "success" });
+    },
   });
+  return done;
+}
 
 /** The answers given so far are only in the search: losing them is asked about first. */
 async function confirmForgetting(
@@ -115,26 +122,15 @@ export async function revertFound(repoId: RepoId, oid: string, subject: string) 
     command: `${formatCommand("bisect", "reset")}\n${command}`,
   });
   if (!confirmed) return;
-  let stopped = false;
-  await runOperation({
-    repoId,
-    title: i18n.t("bisect:stopping"),
-    command: formatCommand("bisect", "reset"),
-    refresh,
-    run: async (opId) => {
-      await resetBisect(repoId, opId);
-      stopped = true;
-    },
-  });
-  if (!stopped) return;
-  await runOperation({
+  if (!(await reset(repoId))) return;
+  await runOnHistory({
     repoId,
     title: i18n.t("bisect:revert.running"),
     command,
-    refresh,
-    success: i18n.t("bisect:revert.done"),
-    undoable: true,
-    run: (opId) => revertCommit(repoId, oid, opId),
+    run: (opId) => revertCommits(repoId, { type: "commits", revisions: [oid] }, {}, opId),
+    done: i18n.t("bisect:revert.done"),
+    readyToCommit: i18n.t("bisect:revert.done"),
+    upToDate: i18n.t("bisect:revert.nothing"),
   });
 }
 
@@ -155,7 +151,7 @@ function BranchDialog({ repoId, oid }: { repoId: RepoId; oid: string }) {
       command,
       refresh,
       success: t("branch.done", { name }),
-      run: () => createBranchAt(repoId, name, oid),
+      run: () => createBranchAt(repoId, name, { start: oid }),
     });
   };
   return (

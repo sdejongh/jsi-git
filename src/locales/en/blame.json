@@ -22,7 +22,6 @@
   "why": "Why line {{number}} is like this",
   "origin": "Line {{number}} of {{path}} in that commit",
   "before": "Blame before this change",
-  "beforeHelp": "Shows the file as it was just before {{revision}}, near the same line.",
   "noBefore": "This line appeared with this commit: there is nothing before.",
   "showCommit": "Show in history",
   "ignore": "Look through this commit",

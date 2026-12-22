@@ -1,56 +1,40 @@
 import { FolderOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, displayPath, Field, Input } from "@/components";
-import { pickDirectory } from "@/ipc/app";
+import { pickSaveFile } from "@/ipc/files";
 
-export interface Place {
-  folder: string;
-  /** Null while the proposed name is kept, whatever bytes it holds. */
-  name: string | null;
-}
-
-export const destinationOf = ({ folder, name }: Place, proposed: string) =>
-  `${folder.replace(/[\\/]+$/, "")}/${name ?? proposed}`;
-
-/** A folder chosen with the system, and the name of the file to make there. */
+/** Where to write a new file: chosen with the dialog of the system, or typed. */
 export function Destination({
-  place,
+  value,
   proposed,
   onChange,
 }: {
-  place: Place;
+  value: string;
+  /** The name the dialog offers. */
   proposed: string;
-  onChange: (place: Place) => void;
+  onChange: (path: string) => void;
 }) {
   const { t } = useTranslation("files");
   return (
-    <>
-      <Field label={t("destination.folder")}>
-        <div className="flex gap-2">
-          <Input
-            mono
-            value={displayPath(place.folder)}
-            placeholder={t("destination.folderHelp")}
-            onChange={(event) => onChange({ ...place, folder: event.target.value })}
-          />
-          <Button
-            icon={FolderOpen}
-            onClick={async () => {
-              const folder = await pickDirectory(t("destination.pick"));
-              if (folder !== null) onChange({ ...place, folder });
-            }}
-          >
-            {t("destination.choose")}
-          </Button>
-        </div>
-      </Field>
-      <Field label={t("destination.name")}>
+    <Field label={t("destination.file")}>
+      <div className="flex gap-2">
         <Input
           mono
-          value={place.name ?? displayPath(proposed)}
-          onChange={(event) => onChange({ ...place, name: event.target.value })}
+          value={displayPath(value)}
+          placeholder={t("destination.fileHelp")}
+          onChange={(event) => onChange(event.target.value)}
+          className="min-w-0 flex-1"
         />
-      </Field>
-    </>
+        <Button
+          icon={FolderOpen}
+          onClick={async () => {
+            const path = await pickSaveFile(t("destination.pick"), proposed);
+            if (path !== null) onChange(path);
+          }}
+        >
+          {t("destination.choose")}
+        </Button>
+      </div>
+    </Field>
   );
 }

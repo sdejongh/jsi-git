@@ -14,18 +14,17 @@ import {
 import { revisionName } from "@/components/code";
 import { saveFile } from "@/ipc/files";
 import type { RepoId } from "@/ipc/types";
-import { Destination, destinationOf, type Place } from "./Destination";
+import { Destination } from "./Destination";
 import { nameOf } from "./entries";
 import { writeOutside } from "./writeFile";
 
 export function SaveDialog({ repoId, revision, path }: { repoId: RepoId; revision: string; path: RepoPath }) {
   const { t } = useTranslation("files");
   const { open, close } = useDialogHandle();
-  const [place, setPlace] = useState<Place>({ folder: "", name: null });
+  const [destination, setDestination] = useState("");
   const [filters, setFilters] = useState(false);
   const proposed = nameOf(path);
-  const destination = destinationOf(place, proposed);
-  const isReady = place.folder !== "" && place.name !== "";
+  const isReady = destination !== "";
   const command = `${formatCommand("cat-file", filters ? "--filters" : "blob", `${revision}:${displayPath(path)}`)} > ${isReady ? quoteArgument(displayPath(destination)) : "<file>"}`;
   const save = async () => {
     const done = await writeOutside({
@@ -56,7 +55,7 @@ export function SaveDialog({ repoId, revision, path }: { repoId: RepoId; revisio
       }
     >
       <div className="flex flex-col gap-4 compact:gap-3">
-        <Destination place={place} proposed={proposed} onChange={setPlace} />
+        <Destination value={destination} proposed={displayPath(proposed)} onChange={setDestination} />
         <Checkbox
           checked={filters}
           onCheckedChange={setFilters}

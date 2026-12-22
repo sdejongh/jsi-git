@@ -12,11 +12,10 @@
   "empty": "No file here",
   "emptyHelp": "This version of the project holds no file yet.",
   "filtering": {
-    "loaded_one": "{{count}} match in the folders you opened.",
-    "loaded_other": "{{count}} matches in the folders you opened.",
-    "opening_one": "Opening the folders… {{count}} match so far.",
-    "opening_other": "Opening the folders… {{count}} matches so far.",
-    "openAll": "Open all folders",
+    "found_one": "{{count}} file found.",
+    "found_other": "{{count}} files found.",
+    "partial_one": "{{count}} file found. The project is too large to be listed in full.",
+    "partial_other": "{{count}} files found. The project is too large to be listed in full.",
     "none": "No name matches"
   },
   "kind": {
@@ -50,7 +49,6 @@
   "moreActions": "More actions",
   "lineCount_one": "{{count}} line",
   "lineCount_other": "{{count}} lines",
-  "unreadable": "This file cannot be read",
   "tooLarge": "Too large to show",
   "tooLargeHelp": "This file is {{size}}.",
   "readAnyway": "Read it anyway",
@@ -82,11 +80,10 @@
     "exportFolder": "Export this folder…"
   },
   "destination": {
-    "folder": "Folder",
-    "folderHelp": "Choose or type a full path",
-    "pick": "Choose the folder",
-    "choose": "Choose…",
-    "name": "File name"
+    "file": "Save to",
+    "fileHelp": "Choose or type a full path",
+    "pick": "Save as",
+    "choose": "Choose…"
   },
   "cancel": "Cancel",
   "save": {

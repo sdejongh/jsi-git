@@ -1,14 +1,4 @@
-import {
-  Binary,
-  ChevronRight,
-  Copy,
-  GitBranchPlus,
-  GitCommitVertical,
-  Play,
-  RotateCcw,
-  Square,
-  Undo2,
-} from "lucide-react";
+import { Binary, Copy, GitBranchPlus, GitCommitVertical, Play, RotateCcw, Square, Undo2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BisectState } from "@/bindings/BisectState";
@@ -16,10 +6,9 @@ import {
   Button,
   Checkbox,
   CommandPreview,
-  cn,
   confirmDestructive,
+  Disclosure,
   displayPath,
-  Explain,
   Field,
   formatCommand,
   Input,
@@ -31,7 +20,8 @@ import {
   toast,
   VirtualList,
 } from "@/components";
-import { QueryError, RevisionPicker } from "@/components/code";
+import { QueryError } from "@/components/code";
+import { RefPicker } from "@/components/refs";
 import type { ViewProps } from "@/extensions";
 import { runOperation } from "@/extensions/actions";
 import { showInHistory, useIncomingParams } from "@/extensions/links";
@@ -39,6 +29,7 @@ import { getBisectCandidates, getBisectLog, startBisect, useBisectState } from "
 import { useCommit } from "@/ipc/history";
 import { cancelOperation } from "@/ipc/operation";
 import { useRepoQuery } from "@/ipc/queries";
+import { useStatus } from "@/ipc/status";
 import type { RepoId } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { createBranch, mark, replay, revertFound, stopSearch } from "./actions";
@@ -83,22 +74,6 @@ export default function BisectView({ repoId, params }: ViewProps) {
   );
 }
 
-function Fold({ title, children }: { title: ReactNode; children: ReactNode }) {
-  const [isOpen, setOpen] = useState(false);
-  return (
-    <details
-      className="rounded-panel border border-line"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 font-medium compact:py-1">
-        <ChevronRight className={cn("size-3.5 text-subtle", isOpen && "rotate-90")} aria-hidden />
-        {title}
-      </summary>
-      {isOpen && <div className="flex flex-col gap-3 border-line border-t p-3">{children}</div>}
-    </details>
-  );
-}
-
 function Start({ repoId }: { repoId: RepoId }) {
   const { t } = useTranslation("bisect");
   const form = useBisectStore((store) => store.forms[repoId] ?? emptyForm);
@@ -106,6 +81,9 @@ function Start({ repoId }: { repoId: RepoId }) {
   const [log, setLog] = useState("");
   const mode = useSettings((state) => state.mode);
   const error = termsError(form);
+  const status = useStatus(repoId).data;
+  const isDirty =
+    status?.files.some((file) => file.kind === "tracked" || file.kind === "conflicted") ?? false;
   const command = formatCommand(
     "bisect",
     "start",
@@ -156,30 +134,23 @@ function Start({ repoId }: { repoId: RepoId }) {
         <div>
           <h2 className="font-semibold text-lg">{t("intro.title")}</h2>
           <p className="text-pretty text-muted compact:hidden">{t("intro.text")}</p>
-          <Explain>{t("intro.guided")}</Explain>
         </div>
       </div>
       <form onSubmit={start} className="flex flex-col gap-4 compact:gap-2.5">
         <div className="flex flex-wrap gap-4">
           <Field label={t("start.bad")} help={mode === "guided" ? t("start.badHelp") : undefined}>
-            <RevisionPicker
-              repoId={repoId}
-              value={form.bad}
-              onChange={(bad) => bad && edit({ bad })}
-              label={t("start.bad")}
-            />
+            <RefPicker repoId={repoId} value={form.bad} onChange={(bad) => edit({ bad })} />
           </Field>
           <Field label={t("start.good")} help={mode === "guided" ? t("start.goodHelp") : undefined}>
-            <RevisionPicker
+            <RefPicker
               repoId={repoId}
-              value={form.good}
-              onChange={(good) => edit({ good })}
-              label={t("start.good")}
+              value={form.good ?? ""}
+              onChange={(good) => edit({ good: good || null })}
               placeholder={t("start.later")}
             />
           </Field>
         </div>
-        <Fold title={t("start.advanced")}>
+        <Disclosure title={t("start.advanced")} defaultOpen={false}>
           {terms}
           <Field label={t("start.paths")} help={t("start.pathsHelp")} optional>
             <Textarea
@@ -199,13 +170,20 @@ function Start({ repoId }: { repoId: RepoId }) {
             onCheckedChange={(noCheckout) => edit({ noCheckout })}
             label={t("start.noCheckout")}
           />
-        </Fold>
+        </Disclosure>
+        {isDirty && !form.noCheckout && (
+          <Checkbox
+            checked={form.setAside}
+            onCheckedChange={(setAside) => edit({ setAside })}
+            label={t("start.setAside")}
+          />
+        )}
         <CommandPreview command={command} />
         <Button type="submit" variant="primary" icon={Play} disabled={error !== null} className="self-start">
           {t("start.go")}
         </Button>
       </form>
-      <Fold title={t("replay.resume")}>
+      <Disclosure title={t("replay.resume")} defaultOpen={false}>
         <Field label={t("replay.paste")}>
           <Textarea mono rows={5} value={log} onChange={(event) => setLog(event.target.value)} />
         </Field>
@@ -216,7 +194,7 @@ function Start({ repoId }: { repoId: RepoId }) {
         >
           {t("replay.confirm")}
         </Button>
-      </Fold>
+      </Disclosure>
     </>
   );
 }
@@ -247,8 +225,7 @@ function CommitCard({
         {data && (
           <>
             {" · "}
-            {data.commit.author.name} ·{" "}
-            <RelativeTime value={new Date(data.commit.author.time * 1000).toISOString()} />
+            {data.commit.author.name} · <RelativeTime value={data.commit.author.time * 1000} />
           </>
         )}
       </p>
@@ -264,7 +241,7 @@ function Search({ repoId, state }: { repoId: RepoId; state: BisectState }) {
   const scope = state.paths.length > 0 ? state.paths.map(displayPath).join(", ") : null;
 
   if (state.outcome?.type === "found") {
-    return <Found repoId={repoId} oid={state.outcome.commit} />;
+    return <Found repoId={repoId} oid={state.outcome.commit} setAside={state.setAside} />;
   }
   return (
     <>
@@ -291,6 +268,7 @@ function Search({ repoId, state }: { repoId: RepoId; state: BisectState }) {
           </div>
         </>
       )}
+      {state.setAside && <p className="text-pretty text-muted text-sm">{t("aside.waiting")}</p>}
       {scope && <p className="text-muted text-sm">{t("limitedTo", { paths: scope })}</p>}
       <Candidates repoId={repoId} state={state} open={phase === "inconclusive"} />
       {(phase === "testing" || running) && <RunCommand repoId={repoId} />}
@@ -302,14 +280,14 @@ function Search({ repoId, state }: { repoId: RepoId; state: BisectState }) {
 /** One of the two ends is still unknown. */
 function Waiting({ repoId, state }: { repoId: RepoId; state: BisectState }) {
   const { t } = useTranslation("bisect");
-  const [revision, setRevision] = useState<string | null>(null);
+  const [revision, setRevision] = useState("");
   const missing = state.bad === null ? "bad" : "good";
   const label = t(`start.${missing}`);
   return (
     <div className="flex flex-col gap-3">
       <p>{t(`waiting.${missing}`)}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <RevisionPicker
+        <RefPicker
           repoId={repoId}
           value={revision}
           onChange={setRevision}
@@ -318,8 +296,8 @@ function Waiting({ repoId, state }: { repoId: RepoId; state: BisectState }) {
         />
         <Button
           variant="primary"
-          disabled={!revision}
-          onClick={() => revision && void mark(repoId, missing, [revision])}
+          disabled={!revision.trim()}
+          onClick={() => void mark(repoId, missing, [revision.trim()])}
         >
           {t("waiting.confirm")}
         </Button>
@@ -328,7 +306,7 @@ function Waiting({ repoId, state }: { repoId: RepoId; state: BisectState }) {
   );
 }
 
-function Found({ repoId, oid }: { repoId: RepoId; oid: string }) {
+function Found({ repoId, oid, setAside }: { repoId: RepoId; oid: string; setAside: boolean }) {
   const { t } = useTranslation("bisect");
   const { data } = useCommit(repoId, oid);
   return (
@@ -355,6 +333,7 @@ function Found({ repoId, oid }: { repoId: RepoId; oid: string }) {
         }
       />
       <p className="text-pretty text-muted">{t("found.next")}</p>
+      {setAside && <p className="text-pretty text-muted text-sm">{t("aside.waiting")}</p>}
       <Log repoId={repoId} state={null} />
     </>
   );
@@ -394,7 +373,13 @@ function Candidates({ repoId, state, open }: { repoId: RepoId; state: BisectStat
       />
     </div>
   );
-  return open ? content : <Fold title={t("candidates.title", { count: list.length })}>{content}</Fold>;
+  return open ? (
+    content
+  ) : (
+    <Disclosure title={t("candidates.title", { count: list.length })} defaultOpen={false}>
+      {content}
+    </Disclosure>
+  );
 }
 
 /** Lets a command answer for the user. It runs code, so it is warned about first. */
@@ -461,7 +446,13 @@ function RunCommand({ repoId }: { repoId: RepoId }) {
   );
   return (
     <>
-      {run.opId ? body : <Fold title={t("run.title")}>{body}</Fold>}
+      {run.opId ? (
+        body
+      ) : (
+        <Disclosure title={t("run.title")} defaultOpen={false}>
+          {body}
+        </Disclosure>
+      )}
       {printed}
     </>
   );
@@ -470,9 +461,9 @@ function RunCommand({ repoId }: { repoId: RepoId }) {
 function Log({ repoId, state }: { repoId: RepoId; state: BisectState | null }) {
   const { t } = useTranslation("bisect");
   return (
-    <Fold title={t("log.title")}>
+    <Disclosure title={t("log.title")} defaultOpen={false}>
       <LogContent repoId={repoId} state={state} />
-    </Fold>
+    </Disclosure>
   );
 }
 

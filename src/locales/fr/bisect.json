@@ -6,8 +6,7 @@
   "stopping": "Fin de la recherche",
   "intro": {
     "title": "Quel commit a cassé ?",
-    "text": "Indiquez une version qui a le problème et une plus ancienne qui ne l’avait pas. Git choisit un commit au milieu, vous l’essayez et répondez, et chaque réponse divise par deux ce qui reste. Mille commits demandent une dizaine d’essais.",
-    "guided": "Votre branche reste telle quelle : vous ne faites que remonter le temps, et vous revenez à la fin de la recherche. Validez ou remisez d’abord vos modifications."
+    "text": "Indiquez une version qui a le problème et une plus ancienne qui ne l’avait pas. Git choisit un commit au milieu, vous l’essayez et répondez, et chaque réponse divise par deux ce qui reste. Mille commits demandent une dizaine d’essais. Votre branche reste telle quelle."
   },
   "start": {
     "bad": "Version cassée",
@@ -22,7 +21,8 @@
     "pathsHelp": "Un fichier ou dossier par ligne.",
     "firstParent": "Ne pas entrer dans les branches fusionnées",
     "noCheckout": "Ne pas toucher aux fichiers (BISECT_HEAD seulement)",
-    "go": "Lancer la recherche"
+    "go": "Lancer la recherche",
+    "setAside": "Mettre de côté mes modifications non commitées et les rétablir à la fin"
   },
   "terms": {
     "both": "Donnez les deux mots ou aucun.",
@@ -78,7 +78,8 @@
     "description": "La recherche se termine, vous revenez sur votre branche, et un nouveau commit annule celui-ci. Vous pourrez annuler.",
     "confirm": "Terminer et annuler le commit",
     "running": "Revert en cours",
-    "done": "Commit annulé par un revert"
+    "done": "Commit annulé par un revert",
+    "nothing": "Rien à annuler"
   },
   "branch": {
     "title": "Créer une branche à ce commit",
@@ -148,5 +149,10 @@
       "bad": "Recherche : marquer comme cassé",
       "skip": "Recherche : écarter"
     }
+  },
+  "aside": {
+    "waiting": "Vos modifications non commitées sont mises de côté. Elles reviennent à la fin de la recherche.",
+    "restored": "Vos modifications non commitées sont rétablies",
+    "kept": "Vos modifications n'ont pas pu être rétablies proprement. Elles sont conservées dans un stash."
   }
 }

@@ -12,6 +12,7 @@ interface Search {
   good: string[];
   skipped: string[];
   log: string[];
+  setAside: boolean;
 }
 
 const searches = new Map<RepoId, Search>();
@@ -55,14 +56,15 @@ function stateOf(repoId: RepoId): BisectState | null {
     outcome,
     firstParent: options.firstParent ?? false,
     noCheckout: options.noCheckout ?? false,
+    setAside: search.setAside,
   };
 }
 
 function refresh(repoId: RepoId) {
   const { summary } = mockRepo(repoId);
-  summary.operation = searches.has(repoId)
-    ? { kind: "bisect", source: null, target: "main", step: null, total: null, conflicts: 0 }
-    : null;
+  summary.operations = searches.has(repoId)
+    ? [{ kind: "bisect", commits: [], branch: "main", onto: null, step: null, total: null }]
+    : [];
   changed(repoId, "operation", "refs", "status");
 }
 
@@ -77,10 +79,22 @@ function answer(repoId: RepoId, verdict: BisectVerdict, oid: string) {
 
 function start(repoId: RepoId, options: BisectStartOptions): BisectState {
   if (searches.has(repoId)) throw mockError("invalidInput", "a bisection is already in progress");
-  searches.set(repoId, { options, bad: null, good: [], skipped: [], log: ["git bisect start"] });
+  const { files } = mockRepo(repoId);
+  const isDirty = !options.noCheckout && files.some((file) => file.kind === "tracked");
+  if (isDirty && !options.setAside) {
+    throw mockError("dirtyWorktree", "commit or stash your changes before searching the history");
+  }
+  searches.set(repoId, {
+    options,
+    bad: null,
+    good: [],
+    skipped: [],
+    log: ["git bisect start"],
+    setAside: isDirty,
+  });
   if (options.bad) answer(repoId, "bad", mockCommit(repoId, options.bad).oid);
   for (const good of options.good ?? []) answer(repoId, "good", mockCommit(repoId, good).oid);
-  logCommand(repoId, ["bisect", "start"], 60);
+  logCommand(repoId, ["bisect", "start"]);
   refresh(repoId);
   return stateOf(repoId) as BisectState;
 }
@@ -91,7 +105,7 @@ function mark(repoId: RepoId, verdict: BisectVerdict, revisions: string[]): Bise
     revisions.length > 0 ? revisions.map((it) => mockCommit(repoId, it).oid) : current ? [current] : [];
   if (oids.length === 0) throw mockError("invalidInput", "there is no commit to mark");
   for (const oid of oids) answer(repoId, verdict, oid);
-  logCommand(repoId, ["bisect", verdict, ...oids], 45);
+  logCommand(repoId, ["bisect", verdict, ...oids]);
   refresh(repoId);
   return stateOf(repoId) as BisectState;
 }
@@ -114,9 +128,11 @@ export const mockHandlers: MockHandlers = {
     revisions: string[];
   }) => mark(repoId, verdict, revisions),
   bisect_reset: ({ repoId }: { repoId: RepoId }) => {
+    const restored = searches.get(repoId)?.setAside ?? false;
     searches.delete(repoId);
-    logCommand(repoId, ["bisect", "reset"], 40);
+    logCommand(repoId, ["bisect", "reset"]);
     refresh(repoId);
+    return { restored, keptInStash: false };
   },
   bisect_log: ({ repoId }: { repoId: RepoId }) => `${searches.get(repoId)?.log.join("\n") ?? ""}\n`,
   bisect_replay: ({ repoId, log }: { repoId: RepoId; log: string }) => {

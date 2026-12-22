@@ -13,11 +13,12 @@ import {
   Select,
   useDialogHandle,
 } from "@/components";
-import { RevisionPicker, revisionName } from "@/components/code";
+import { revisionName } from "@/components/code";
+import { RefPicker } from "@/components/refs";
 import { getAppContext } from "@/extensions";
 import { archiveFiles } from "@/ipc/files";
 import type { RepoId } from "@/ipc/types";
-import { Destination, destinationOf, type Place } from "./Destination";
+import { Destination } from "./Destination";
 import { writeOutside } from "./writeFile";
 
 const extensions: Record<ArchiveFormat, string> = { zip: "zip", tar: "tar", tarGz: "tar.gz" };
@@ -38,11 +39,10 @@ export function ArchiveDialog({
   const [revision, setRevision] = useState(initial ?? "HEAD");
   const [format, setFormat] = useState<ArchiveFormat>("zip");
   const [prefix, setPrefix] = useState("");
-  const [place, setPlace] = useState<Place>({ folder: "", name: null });
+  const [destination, setDestination] = useState("");
   const project = getAppContext().repo?.name ?? "project";
   const proposed = `${project}-${revisionName(revision).replaceAll("/", "-")}.${extensions[format]}`;
-  const destination = destinationOf(place, proposed);
-  const isReady = place.folder !== "" && place.name !== "";
+  const isReady = destination !== "" && revision.trim() !== "";
   const command = formatCommand(
     "archive",
     `--format=${formats[format]}`,
@@ -92,12 +92,7 @@ export function ArchiveDialog({
       <div className="flex flex-col gap-4 compact:gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t("version")}>
-            <RevisionPicker
-              repoId={repoId}
-              value={revision}
-              onChange={(next) => next && setRevision(next)}
-              label={t("version")}
-            />
+            <RefPicker repoId={repoId} value={revision} onChange={setRevision} />
           </Field>
           <Field label={t("export.format")}>
             <Select
@@ -110,7 +105,7 @@ export function ArchiveDialog({
             />
           </Field>
         </div>
-        <Destination place={place} proposed={proposed} onChange={setPlace} />
+        <Destination value={destination} proposed={proposed} onChange={setDestination} />
         <Field label={t("export.prefix")} help={t("export.prefixHelp")} optional>
           <Input mono value={prefix} onChange={(event) => setPrefix(event.target.value)} />
         </Field>

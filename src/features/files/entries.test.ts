@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FileStatus } from "@/bindings/FileStatus";
 import type { TreeEntry } from "@/bindings/TreeEntry";
-import { ancestorsOf, type Entry, filterEntries, nameOf, parentOf, worktreeEntries } from "./entries";
+import { ancestorsOf, type Entry, markEntries, matchingPaths, nameOf, parentOf } from "./entries";
 
 const entry = (path: string, kind: TreeEntry["kind"] = "file"): TreeEntry => ({
   name: nameOf(path),
@@ -35,14 +35,19 @@ describe("paths", () => {
   });
 });
 
-describe("the working tree, from the last commit and the status", () => {
-  const committed = [entry("src", "directory"), entry("gone.txt"), entry("old name"), entry("same.txt")];
-
-  it("adds new files, removes deleted ones and follows renames", () => {
-    const result = worktreeEntries(
-      committed,
+describe("the working tree", () => {
+  it("marks files, and folders with changes inside", () => {
+    const result = markEntries(
       [
-        status("gone.txt", { unstaged: "deleted" }),
+        entry("notes", "directory"),
+        entry("src", "directory"),
+        entry("fresh.txt"),
+        entry("new\nname"),
+        entry("same.txt"),
+      ],
+      [
+        status("src/a.rs", { unstaged: "modified" }),
+        status("notes/", { kind: "untracked" }),
         status("new\nname", { staged: "renamed", originalPath: "old name" }),
         status("fresh.txt", { kind: "untracked" }),
         status("build.log", { kind: "ignored" }),
@@ -50,30 +55,21 @@ describe("the working tree, from the last commit and the status", () => {
       null,
     );
     expect(summary(result)).toEqual([
-      ["src", "directory", null],
+      ["notes", "directory", "untracked"],
+      ["src", "directory", "modified"],
       ["fresh.txt", "file", "untracked"],
       ["new\nname", "file", "renamed"],
       ["same.txt", "file", null],
     ]);
   });
 
-  it("shows a new folder and marks a folder with changes inside", () => {
-    const result = worktreeEntries(
-      [entry("src", "directory")],
-      [status("src/a.rs", { unstaged: "modified" }), status("notes/", { kind: "untracked" })],
-      null,
-    );
-    expect(summary(result)).toEqual([
-      ["notes", "directory", "untracked"],
-      ["src", "directory", "modified"],
-    ]);
+  it("marks everything inside a new folder", () => {
+    const result = markEntries([entry("notes/a.txt")], [status("notes/", { kind: "untracked" })], "notes");
+    expect(summary(result)).toEqual([["notes/a.txt", "file", "untracked"]]);
   });
 
-  it("filters the folders already read", () => {
-    const folders = new Map([
-      ["", [entry("docs", "directory")]],
-      ["docs", [entry("docs/Accès refusé.md")]],
-    ]);
-    expect(filterEntries(folders, "ACCÈS").map((it) => it.path)).toEqual(["docs/Accès refusé.md"]);
+  it("finds paths, those whose name holds the text first", () => {
+    const paths = ["docs/accès/list.md", "docs/Accès refusé.md", "src/main.rs"];
+    expect(matchingPaths(paths, "ACCÈS")).toEqual(["docs/Accès refusé.md", "docs/accès/list.md"]);
   });
 });

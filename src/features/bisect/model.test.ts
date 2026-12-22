@@ -15,6 +15,7 @@ const state: BisectState = {
   outcome: null,
   firstParent: false,
   noCheckout: false,
+  setAside: false,
 };
 
 describe("bisect", () => {

@@ -8,9 +8,9 @@ import {
   Checkbox,
   CommandPreview,
   cn,
+  Disclosure,
   displayPath,
   EmptyState,
-  Explain,
   Field,
   FilePath,
   formatCommand,
@@ -101,8 +101,6 @@ function FilesSearch({ repoId }: { repoId: RepoId }) {
   const { edit, run, cancel } = useSearchStore.getState();
   const { form, opId } = search;
   const mode = useSettings((state) => state.mode);
-  const [isMoreShown, setMore] = useState(false);
-  const isFolded = mode === "guided" && !isMoreShown;
   const change = (values: Partial<Form>) => edit(repoId, values);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -174,19 +172,8 @@ function FilesSearch({ repoId }: { repoId: RepoId }) {
             onCheckedChange={(on) => change({ syntax: on ? "regex" : "fixed" })}
             label={t("regex")}
           />
-          {mode === "guided" && (
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-expanded={isMoreShown}
-              onClick={() => setMore(!isMoreShown)}
-            >
-              <ChevronRight className={cn("size-3.5", isMoreShown && "rotate-90")} aria-hidden />
-              {t("more")}
-            </Button>
-          )}
         </div>
-        {!isFolded && (
+        <Disclosure title={t("more")}>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] items-end gap-3 compact:gap-2">
             <Field label={t("include")} help={mode === "guided" ? t("includeHelp") : undefined}>
               <Input
@@ -227,7 +214,7 @@ function FilesSearch({ repoId }: { repoId: RepoId }) {
               />
             </div>
           </div>
-        )}
+        </Disclosure>
         {form.pattern !== "" && <CommandPreview command={commandOf(form)} />}
       </form>
       <Results repoId={repoId} />
@@ -311,7 +298,6 @@ function Results({ repoId }: { repoId: RepoId }) {
           {next ? t("truncatedHelp") : t("truncatedLast")}
         </Banner>
       )}
-      <Explain className="px-pad pb-1">{t("openHelp")}</Explain>
       <VirtualList
         items={rows}
         getKey={(row) => row.key}

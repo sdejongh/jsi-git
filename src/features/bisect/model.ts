@@ -34,6 +34,8 @@ export interface StartForm {
   paths: string;
   firstParent: boolean;
   noCheckout: boolean;
+  /** Uncommitted changes are stashed for the search and brought back at its end. */
+  setAside: boolean;
 }
 
 export const emptyForm: StartForm = {
@@ -44,6 +46,7 @@ export const emptyForm: StartForm = {
   paths: "",
   firstParent: false,
   noCheckout: false,
+  setAside: true,
 };
 
 export const pathsOf = (text: string) => text.split("\n").filter((line) => line.trim() !== "");
@@ -65,5 +68,6 @@ export function startOptions(form: StartForm): BisectStartOptions {
     paths: pathsOf(form.paths),
     firstParent: form.firstParent,
     noCheckout: form.noCheckout,
+    setAside: form.setAside,
   };
 }

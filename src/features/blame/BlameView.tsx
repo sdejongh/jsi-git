@@ -18,9 +18,9 @@ import {
   Button,
   Checkbox,
   CommandPreview,
+  Disclosure,
   displayPath,
   EmptyState,
-  Explain,
   Field,
   formatCommand,
   formatRelative,
@@ -32,7 +32,7 @@ import {
   Sha,
   SkeletonRows,
 } from "@/components";
-import { CodeLines, type CodeLinesHandle, QueryError, RevisionPicker, revisionName } from "@/components/code";
+import { CodeLines, type CodeLinesHandle, QueryError, RevisionPicker } from "@/components/code";
 import { navigate, targetMenuEntries, type ViewProps } from "@/extensions";
 import { openFile, showInHistory, useIncomingParams } from "@/extensions/links";
 import { getBlame } from "@/ipc/blame";
@@ -213,7 +213,6 @@ function Options({ repoId }: { repoId: RepoId }) {
   const choices = useBlameStore((state) => state.choices);
   const ignored = useBlameStore((state) => (state.repos[repoId] ?? emptySession).ignored);
   const { setChoices, ignore } = useBlameStore.getState();
-  const mode = useSettings((state) => state.mode);
   const advanced = (
     <>
       <Field label={t("options.detect")}>
@@ -260,14 +259,7 @@ function Options({ repoId }: { repoId: RepoId }) {
             label={t("options.ignoreFile")}
             help={t("options.ignoreFileHelp")}
           />
-          {mode === "guided" ? (
-            <details>
-              <summary className="cursor-pointer text-muted">{t("options.more")}</summary>
-              <div className="mt-2 flex flex-col gap-3">{advanced}</div>
-            </details>
-          ) : (
-            advanced
-          )}
+          <Disclosure title={t("options.more")}>{advanced}</Disclosure>
           {ignored.length > 0 && (
             <fieldset>
               <legend className="mb-1 font-medium">{t("options.ignored")}</legend>
@@ -468,8 +460,8 @@ function Why({
         <>
           <h3 className="select-text text-pretty font-semibold">{commit.subject}</h3>
           <p className="text-muted text-sm">
-            {commit.author.name} · <RelativeTime value={new Date(commit.author.time * 1000).toISOString()} />{" "}
-            · <Sha value={commit.oid} />
+            {commit.author.name} · <RelativeTime value={commit.author.time * 1000} /> ·{" "}
+            <Sha value={commit.oid} />
           </p>
         </>
       )}
@@ -506,7 +498,6 @@ function Why({
         </p>
       )}
       {!onBefore && !commit.isUncommitted && <p className="text-subtle text-xs">{t("noBefore")}</p>}
-      {onBefore && <Explain>{t("beforeHelp", { revision: revisionName(oid ?? "HEAD") })}</Explain>}
     </aside>
   );
 }

@@ -30,7 +30,7 @@ export const openBlame = (repoId: RepoId, link: FileLink & { path: string }) =>
   navigate("blame", link, repoId);
 export const openSearch = (repoId: RepoId, revision: string | null) =>
   navigate("search", { revision }, repoId);
-export const showInHistory = (repoId: RepoId, oid: string) => navigate("history", { commit: oid }, repoId);
+export const showInHistory = (repoId: RepoId, oid: string) => navigate("history", { sha: oid }, repoId);
 export const searchHistory = (repoId: RepoId, search: HistorySearch) =>
   navigate("history", { search }, repoId);
 

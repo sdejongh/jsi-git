@@ -31,7 +31,7 @@ async function search({ repoId, query, opId }: { repoId: RepoId; query: SearchQu
     throw mockError("invalidInput", `fatal: -e option, '${query.pattern}': unmatched parenthesis`);
   }
   const scope = query.scope ?? { type: "worktree" };
-  const files = mockFiles(repoId, scope.type === "revision" ? scope.revision : "HEAD");
+  const files = mockFiles(repoId, scope.type === "revision" ? scope.revision : null);
   const limit = query.maxResults ?? 2000;
   const context = query.context ?? 0;
   const results: SearchResults = { files: [], matches: 0, truncated: false };
@@ -62,7 +62,7 @@ async function search({ repoId, query, opId }: { repoId: RepoId; query: SearchQu
     if (found.length > 0) results.files.push({ path, lines: found } satisfies SearchFile);
     if (results.truncated) break;
   }
-  logCommand(repoId, ["grep", "-n", "-z", "-e", query.pattern], 35);
+  logCommand(repoId, ["grep", "-n", "-z", "-e", query.pattern]);
   return results;
 }
 

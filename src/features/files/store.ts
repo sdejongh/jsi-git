@@ -10,7 +10,6 @@ export interface FilesState {
   expanded: readonly RepoPath[];
   filter: string;
   /** Opens every folder as it is read, so that the filter sees all of them. */
-  isOpeningAll: boolean;
   /** The line to show in the file, from 1. */
   target: { path: RepoPath; line: number } | null;
 }
@@ -19,7 +18,6 @@ export const initialFiles: FilesState = {
   revision: null,
   expanded: [],
   filter: "",
-  isOpeningAll: false,
   target: null,
 };
 

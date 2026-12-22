@@ -7,6 +7,7 @@ import type { TreeEntryKind } from "@/bindings/TreeEntryKind";
 import type { RepoId } from "../types";
 import { mockError } from "./core";
 import { mockRepo } from "./handlers";
+import { findCommit } from "./refs";
 
 export interface MockFile {
   kind: Exclude<TreeEntryKind, "directory">;
@@ -124,44 +125,41 @@ const base: [string, MockFile][] = [
   code("fixtures/caf\0e9.txt", "A file whose name is not valid UTF-8.\n"),
 ];
 
-/** A commit of the fake history from a revision: ids, ref names, HEAD, `~n` and `^`. */
+/** A commit of the fake history from a revision: what the refs know, followed by `~n` and `^`. */
 export function mockCommit(repoId: RepoId, revision: string): Commit {
-  const { commits, branches, stashes } = mockRepo(repoId);
-  const match = /^(.*?)(?:~(\d+)|(\^))?$/.exec(revision.trim());
-  const [, name = "", steps, caret] = match ?? [];
-  const stash = stashes.find((item) => item.oid === name);
+  const repo = mockRepo(repoId);
+  const [, name = "", suffix = ""] = /^(.*?)((?:~\d*|\^)*)$/s.exec(revision.trim()) ?? [];
   let commit =
-    commits.find((item) => item.oid === name) ??
-    (name === "HEAD"
-      ? (commits.find((item) => item.refs.some((ref) => ref.isHead)) ?? commits[0])
-      : commits.find((item) => item.refs.some((ref) => ref.name === name || ref.fullName === name)));
-  const branch = branches.find((item) => item.name === name || item.fullName === name);
-  if (!commit && branch) commit = commits.find((item) => item.oid === branch.sha);
-  if (!commit && stash) commit = commits.find((item) => item.oid === stash.base);
-  if (!commit && /^[0-9a-f]{4,}$/i.test(name)) commit = commits.find((item) => item.oid.startsWith(name));
-  for (let i = Number(steps ?? (caret ? 1 : 0)); commit && i > 0; i--) {
-    const parent: string | undefined = commit.parents[0];
-    commit = commits.find((item) => item.oid === parent);
+    repo.commits.find((item) => item.oid === repo.stashes.find((stash) => stash.oid === name)?.base) ??
+    findCommit(repo, name);
+  for (const [, steps] of suffix.matchAll(/[~^](\d*)/g)) {
+    for (let i = Number(steps || 1); i > 0; i--) {
+      const parent: string | undefined = commit.parents[0];
+      const next = repo.commits.find((item) => item.oid === parent);
+      if (!next) throw mockError("revisionNotFound", `fatal: not a valid object name: '${revision}'`);
+      commit = next;
+    }
   }
-  if (!commit)
-    throw mockError("revisionNotFound", `fatal: ambiguous argument '${revision}': unknown revision`);
   return commit;
 }
 
-/** The files of a revision. Older versions have fewer of them. */
-export function mockFiles(repoId: RepoId, revision: string): Map<string, MockFile> {
-  const commit = mockCommit(repoId, revision);
+/** The files of a revision, or of the working tree. Older versions have fewer of them. */
+export function mockFiles(repoId: RepoId, revision: string | null): Map<string, MockFile> {
+  const repo = mockRepo(repoId);
   const head = mockCommit(repoId, "HEAD");
-  const { commits, status } = mockRepo(repoId);
-  const age = commits.indexOf(commit) - commits.indexOf(head);
+  const commit = revision === null ? head : mockCommit(repoId, revision);
+  const age = repo.commits.indexOf(commit) - repo.commits.indexOf(head);
   const files = new Map(base);
-  // What the status calls modified or deleted exists in the last commit, what it calls new does not.
-  for (const entry of status) {
-    const isNew = entry.worktree === "untracked" || entry.index === "added";
-    if (isNew) files.delete(entry.path);
-    else if (!files.has(entry.path)) {
-      files.set(entry.origPath ?? entry.path, { kind: "file", text: `// ${entry.path}\n` });
+  for (const entry of repo.files) {
+    const isNew = entry.kind === "untracked" || entry.staged === "added";
+    const isGone = entry.staged === "deleted" || entry.unstaged === "deleted";
+    // What the status calls new is only on disk, what it calls deleted is only in the last commit.
+    if (revision === null ? isGone : isNew) files.delete(entry.path);
+    else if (!files.has(entry.path) && !entry.path.endsWith("/")) {
+      const path = revision === null ? entry.path : (entry.originalPath ?? entry.path);
+      files.set(path, { kind: "file", text: `// ${path}\n` });
     }
+    if (revision === null && entry.originalPath) files.delete(entry.originalPath);
   }
   if (age > 20) files.delete("src/middleware/rate_limit.rs");
   return files;

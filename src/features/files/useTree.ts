@@ -2,21 +2,17 @@ import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { LastChange } from "@/bindings/LastChange";
 import type { RepoPath } from "@/bindings/RepoPath";
-import type { TreeEntry } from "@/bindings/TreeEntry";
-import { getLastChanges, getTree, getWorktreeStatus } from "@/ipc/files";
+import { getLastChanges, getTree } from "@/ipc/files";
 import { cancelOperation } from "@/ipc/operation";
 import { repoKey, useRepoQuery } from "@/ipc/queries";
+import { getStatus } from "@/ipc/status";
 import type { RepoId } from "@/ipc/types";
-import { type Entry, worktreeEntries } from "./entries";
+import { type Entry, markEntries } from "./entries";
 
 export const useWorktreeStatus = (repoId: RepoId, enabled: boolean) =>
-  useRepoQuery(repoId, "status", ["files", "status"], () => getWorktreeStatus(repoId), { enabled });
-
-/** The committed content of a folder. A repository without commits has none. */
-async function committed(repoId: RepoId, revision: string | null, folder: RepoPath | null) {
-  if (revision !== null) return getTree(repoId, revision, folder);
-  return getTree(repoId, "HEAD", folder).catch((): TreeEntry[] => []);
-}
+  useRepoQuery(repoId, "status", ["files", "status"], () => getStatus(repoId, { untracked: "all" }), {
+    enabled,
+  });
 
 /**
  * The folders that are open, each read on its own. `folders` holds those that were read; the root is "".
@@ -29,7 +25,7 @@ export function useTree(repoId: RepoId, revision: string | null, open: readonly 
     queries: directories.map((folder) => ({
       // The working tree follows the status; a revision follows the refs.
       queryKey: repoKey(repoId, isWorktree ? "status" : "refs", "files", "tree", revision, folder),
-      queryFn: () => committed(repoId, revision, folder),
+      queryFn: () => getTree(repoId, revision, folder),
     })),
   });
   const loaded = results.map((result) => result.data);
@@ -42,7 +38,7 @@ export function useTree(repoId: RepoId, revision: string | null, open: readonly 
     directories.forEach((folder, i) => {
       const entries = loaded[i];
       if (!entries) return;
-      read.set(folder ?? "", isWorktree ? worktreeEntries(entries, files ?? [], folder) : entries);
+      read.set(folder ?? "", isWorktree ? markEntries(entries, files ?? [], folder) : entries);
     });
     return read;
   }, [directories, stamp, status.data, isWorktree]);

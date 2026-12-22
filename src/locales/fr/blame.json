@@ -23,7 +23,6 @@
   "why": "Pourquoi la ligne {{number}} est ainsi",
   "origin": "Ligne {{number}} de {{path}} dans ce commit",
   "before": "Annoter avant ce changement",
-  "beforeHelp": "Montre le fichier tel qu’il était juste avant {{revision}}, près de la même ligne.",
   "noBefore": "Cette ligne est apparue avec ce commit : il n’y a rien avant.",
   "showCommit": "Voir dans l’historique",
   "ignore": "Ignorer ce commit",

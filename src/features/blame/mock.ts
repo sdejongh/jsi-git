@@ -8,15 +8,15 @@ import type { RepoId } from "@/ipc/types";
 
 function blame({ repoId, path, options }: { repoId: RepoId; path: string; options: BlameOptions }): Blame {
   const revision = options.revision ?? "HEAD";
-  const file = mockFiles(repoId, revision).get(path);
+  const file = mockFiles(repoId, options.revision ?? null).get(path);
   const text = file && fileText(path, file);
   if (!file || text === null || text === undefined)
     throw mockError("pathNotFound", `fatal: no such path '${path}'`);
-  const { commits, status } = mockRepo(repoId);
+  const { commits, files } = mockRepo(repoId);
   const start = commits.indexOf(mockCommit(repoId, revision));
   const lines = text.replace(/\n$/, "").split("\n");
   const ignored = new Set(options.ignoreRevisions ?? []);
-  const isDirty = options.revision === undefined && status.some((entry) => entry.path === path);
+  const isDirty = options.revision === undefined && files.some((entry) => entry.path === path);
 
   const known = new Map<string, number>();
   const result: Blame = { commits: [], hunks: [] };
@@ -64,7 +64,7 @@ function blame({ repoId, path, options }: { repoId: RepoId; path: string; option
     result.hunks.push(hunk);
     from += chunk.length;
   }
-  logCommand(repoId, ["blame", "--porcelain", revision, "--", path], 42);
+  logCommand(repoId, ["blame", "--porcelain", revision, "--", path]);
   return result;
 }
 

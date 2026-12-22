@@ -53,7 +53,6 @@
   "truncatedLast": "There are more. Narrow the search with a longer text or paths.",
   "showMore_one": "Read up to {{count}}",
   "showMore_other": "Read up to {{count}}",
-  "openHelp": "Press Enter or double-click a line to open the file there.",
   "results": "Results",
   "inFile_one": "{{count}} match",
   "inFile_other": "{{count}} matches",

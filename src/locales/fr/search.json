@@ -58,7 +58,6 @@
   "showMore_one": "Lire jusqu’à {{count}}",
   "showMore_many": "Lire jusqu’à {{count}}",
   "showMore_other": "Lire jusqu’à {{count}}",
-  "openHelp": "Entrée ou un double clic sur une ligne ouvre le fichier à cet endroit.",
   "results": "Résultats",
   "inFile_one": "{{count}} résultat",
   "inFile_many": "{{count}} résultats",

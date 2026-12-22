@@ -35,10 +35,7 @@ export default defineFeature({
         when: (target) => {
           const file = only(target);
           return (
-            file !== undefined &&
-            file.kind !== "deleted" &&
-            file.kind !== "untracked" &&
-            !file.path.endsWith("/")
+            file !== undefined && file.kind !== "deleted" && file.kind !== null && !file.path.endsWith("/")
           );
         },
         run: (target) =>

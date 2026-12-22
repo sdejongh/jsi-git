@@ -69,7 +69,7 @@ describe("files", { timeout: 90_000 }, () => {
       await userEvent.keyboard("{Enter}");
       await userEvent.click(await screen.findByRole("menuitem", { name: "Save this version as…" }));
       const dialog = await screen.findByRole("dialog", { name: "Save this version as" });
-      await userEvent.type(within(dialog).getByRole("textbox", { name: "Folder" }), "/tmp/out");
+      await userEvent.type(within(dialog).getByRole("textbox", { name: "Save to" }), "/tmp/out/README.md");
       await userEvent.click(within(dialog).getByRole("button", { name: "Save the file" }));
     };
     await once();

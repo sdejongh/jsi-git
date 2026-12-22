@@ -39,69 +39,59 @@ const markOf = (file: FileStatus): Mark =>
           ? "renamed"
           : "modified";
 
-const isGone = (file: FileStatus) =>
-  file.unstaged === "deleted" || (file.staged === "deleted" && file.unstaged === null);
-
 const rank = (entry: TreeEntry) => (entry.kind === "directory" || entry.kind === "submodule" ? 0 : 1);
 export const byKindThenPath = (a: TreeEntry, b: TreeEntry) =>
   rank(a) - rank(b) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 /**
- * One folder of the working tree: the folder of the last commit, without what was deleted or moved away,
- * with what is new.
+ * What the status says of the entries of one folder of the working tree. A folder is marked when something
+ * changed inside; a whole new folder comes as a path ending with "/".
  */
-export function worktreeEntries(
-  committed: readonly TreeEntry[],
+export function markEntries(
+  entries: readonly TreeEntry[],
   status: readonly FileStatus[],
   directory: RepoPath | null,
 ): Entry[] {
   const prefix = directory === null ? "" : `${directory}/`;
-  const entries = new Map<RepoPath, Entry>(committed.map((entry) => [entry.path, entry]));
-  // A file can have two records: deleted from the index and still there, untracked.
-  const present = new Set(status.filter((file) => !isGone(file)).map((file) => file.path));
-  const gone = new Set<RepoPath>();
-  for (const file of status) {
-    if (file.kind === "ignored") continue;
-    if (isGone(file) && !present.has(file.path)) gone.add(file.path);
-    if (file.originalPath !== null && file.staged === "renamed") gone.add(file.originalPath);
-  }
-  for (const path of gone) entries.delete(path);
-
+  const marks = new Map<RepoPath, { mark: Mark; originalPath?: RepoPath | null }>();
+  // Inside a new folder, everything is new.
+  const inNewFolder = status.some((file) => file.path.endsWith("/") && prefix.startsWith(file.path));
   for (const file of status) {
     if (file.kind === "ignored" || !file.path.startsWith(prefix)) continue;
     const rest = file.path.slice(prefix.length);
     const slash = rest.indexOf("/");
-    if (slash !== -1) {
-      // A folder with changes, or a whole untracked folder when its path ends with "/".
-      const path = prefix + rest.slice(0, slash);
-      const folder = entries.get(path);
+    if (slash === -1) marks.set(file.path, { mark: markOf(file), originalPath: file.originalPath });
+    else {
+      const folder = prefix + rest.slice(0, slash);
       const mark = slash === rest.length - 1 ? markOf(file) : "modified";
-      if (folder) entries.set(path, { ...folder, mark: folder.mark ?? mark });
-      // A folder that only held deleted files is not made again.
-      else if (!gone.has(file.path)) {
-        const made = { name: rest.slice(0, slash), path, kind: "directory" as const, mode: "040000" };
-        entries.set(path, { ...made, oid: "", size: null, mark });
-      }
-      continue;
+      if (!marks.has(folder) || mark !== "modified") marks.set(folder, { mark });
     }
-    if (gone.has(file.path)) continue;
-    const own = entries.get(file.path);
-    const made = { name: rest, path: file.path, mode: "100644", oid: "", size: null };
-    entries.set(file.path, {
-      ...(own ?? made),
-      kind: file.submodule ? "submodule" : (own?.kind ?? "file"),
-      mark: markOf(file),
-      originalPath: file.originalPath,
-    });
   }
-  return [...entries.values()].sort(byKindThenPath);
+  return entries.map((entry) => ({
+    ...entry,
+    ...(inNewFolder ? { mark: "untracked" as const } : marks.get(entry.path)),
+  }));
 }
 
-/** The loaded entries whose name holds the text, wherever they are. */
-export function filterEntries(folders: ReadonlyMap<RepoPath | "", readonly Entry[]>, text: string): Entry[] {
+/** A file known by its path alone, as the list of all files gives it. */
+export const fileEntry = (path: RepoPath): Entry => ({
+  name: nameOf(path),
+  path,
+  kind: "file",
+  mode: "100644",
+  oid: "",
+  size: null,
+});
+
+/** The paths holding the text, those whose name holds it first. */
+export function matchingPaths(paths: readonly RepoPath[], text: string, limit = 1000): RepoPath[] {
   const needle = text.toLocaleLowerCase();
-  return [...folders.values()]
-    .flat()
-    .filter((entry) => entry.name.toLocaleLowerCase().includes(needle))
-    .sort((a, b) => (a.path < b.path ? -1 : 1));
+  const inName: RepoPath[] = [];
+  const elsewhere: RepoPath[] = [];
+  for (const path of paths) {
+    if (nameOf(path).toLocaleLowerCase().includes(needle)) inName.push(path);
+    else if (path.toLocaleLowerCase().includes(needle)) elsewhere.push(path);
+    if (inName.length >= limit) break;
+  }
+  return [...inName, ...elsewhere].slice(0, limit);
 }

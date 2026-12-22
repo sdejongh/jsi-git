@@ -68,7 +68,7 @@ export default defineFeature({
         order: 30,
         title: "files:menu.compare",
         icon: GitCompare,
-        when: (target) => only(target) !== undefined && only(target)?.kind !== "untracked",
+        when: (target) => only(target) !== undefined && only(target)?.kind !== null,
         run: (target) =>
           openLazily(
             <CompareDialog

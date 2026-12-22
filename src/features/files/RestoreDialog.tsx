@@ -3,7 +3,7 @@ import type { RepoPath } from "@/bindings/RepoPath";
 import { Button, CommandPreview, Dialog, displayPath, formatCommand, useDialogHandle } from "@/components";
 import { revisionName } from "@/components/code";
 import { runOperation } from "@/extensions";
-import { restoreFiles } from "@/ipc/files";
+import { restoreFrom } from "@/ipc/stash";
 import type { RepoId } from "@/ipc/types";
 
 export function RestoreDialog({
@@ -25,7 +25,7 @@ export function RestoreDialog({
       repoId,
       title: t("restore.running", values),
       command,
-      run: (opId) => restoreFiles(repoId, [path], revision, opId),
+      run: (opId) => restoreFrom(repoId, opId, revision, [path]),
       success: t("restore.done", values),
       undoable: true,
     });

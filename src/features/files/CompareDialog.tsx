@@ -2,19 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffTarget } from "@/bindings/DiffTarget";
 import type { RepoPath } from "@/bindings/RepoPath";
-import {
-  CommandPreview,
-  Dialog,
-  displayPath,
-  EmptyState,
-  formatCommand,
-  SkeletonRows,
-  useDialogHandle,
-} from "@/components";
-import { QueryError, RevisionPicker, revisionName } from "@/components/code";
-import { FileDiffView, useDiffOptions } from "@/components/diff";
-import { getDifference } from "@/ipc/files";
-import { useRepoQuery } from "@/ipc/queries";
+import { CommandPreview, Dialog, displayPath, formatCommand, useDialogHandle } from "@/components";
+import { RevisionPicker, revisionName } from "@/components/code";
+import { RevisionDiff } from "@/components/files";
 import type { RepoId } from "@/ipc/types";
 
 /** One file between another version and the one shown: a revision, or the working tree. */
@@ -34,13 +24,6 @@ export function CompareDialog({
     revision === null
       ? { type: "worktree", revision: other }
       : { type: "revisions", from: other, to: revision };
-  const options = useDiffOptions();
-  const query = useRepoQuery(
-    repoId,
-    revision === null ? "status" : "refs",
-    ["files", "compare", target, path, options],
-    () => getDifference(repoId, target, path, options),
-  );
   const command = formatCommand("diff", other, revision, "--", displayPath(path));
   return (
     <Dialog
@@ -66,15 +49,7 @@ export function CompareDialog({
           <CommandPreview command={command} className="ml-auto max-w-full" />
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
-          {query.error ? (
-            <QueryError error={query.error} onRetry={() => void query.refetch()} />
-          ) : query.isPending ? (
-            <SkeletonRows />
-          ) : query.data ? (
-            <FileDiffView key={`${other}${path}`} diff={query.data} options={options} />
-          ) : (
-            <EmptyState title={t("compare.same")} />
-          )}
+          <RevisionDiff key={`${other}${path}`} repoId={repoId} file={{ target, path, originalPath: null }} />
         </div>
       </div>
     </Dialog>

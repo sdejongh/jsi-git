@@ -16,7 +16,6 @@ import type { LastChange } from "@/bindings/LastChange";
 import type { RepoPath } from "@/bindings/RepoPath";
 import type { TreeEntryKind } from "@/bindings/TreeEntryKind";
 import {
-  Button,
   cn,
   displayPath,
   EmptyState,
@@ -36,16 +35,15 @@ import {
 import { QueryError, RevisionPicker } from "@/components/code";
 import type { ViewProps } from "@/extensions";
 import { openSearch, useIncomingParams } from "@/extensions/links";
+import { listFiles } from "@/ipc/files";
+import { useRepoQuery } from "@/ipc/queries";
 import { useViewSelection } from "@/stores/workspace";
 import { ArchiveDialog } from "./ArchiveDialog";
-import { ancestorsOf, type Entry, filterEntries, type Mark } from "./entries";
+import { ancestorsOf, type Entry, fileEntry, type Mark, matchingPaths } from "./entries";
 import { filterInputId } from "./ids";
 import { fileMenu } from "./menu";
 import { useFiles, useFilesStore } from "./store";
 import { useLastChanges, useTree } from "./useTree";
-
-/** Beyond this, opening every folder stops: the search of file contents is the better tool. */
-const MAX_OPEN_FOLDERS = 500;
 
 const icons: Record<TreeEntryKind, IconType> = {
   directory: Folder,
@@ -67,7 +65,7 @@ type Data = { entry: Entry } | { loading: true };
 
 export default function FilesList({ repoId, viewId, params }: ViewProps) {
   const { t } = useTranslation("files");
-  const { revision, expanded, filter, isOpeningAll, target } = useFiles(repoId);
+  const { revision, expanded, filter, target } = useFiles(repoId);
   const set = useFilesStore((state) => state.set);
   const [selection, setSelection] = useViewSelection(repoId, viewId);
   const { folders, error, isPending, retry } = useTree(repoId, revision, expanded);
@@ -95,19 +93,6 @@ export default function FilesList({ repoId, viewId, params }: ViewProps) {
     if (target) handle.current?.reveal(target.path);
   }, [target, folders]);
 
-  useEffect(() => {
-    if (!isOpeningAll) return;
-    const known = new Set(expanded);
-    const next = [...folders.values()]
-      .flat()
-      .filter((entry) => entry.kind === "directory" && !known.has(entry.path))
-      .map((entry) => entry.path);
-    if (next.length === 0) {
-      if (listed.length === expanded.length + 1) set(repoId, { isOpeningAll: false });
-    } else if (expanded.length >= MAX_OPEN_FOLDERS) set(repoId, { isOpeningAll: false });
-    else set(repoId, { expanded: [...expanded, ...next.slice(0, MAX_OPEN_FOLDERS - expanded.length)] });
-  }, [isOpeningAll, folders, listed, expanded, repoId, set]);
-
   const open = useMemo(() => new Set(expanded), [expanded]);
   const nodes = useMemo(() => {
     const build = (folder: RepoPath | ""): TreeNode<Data>[] =>
@@ -125,7 +110,18 @@ export default function FilesList({ repoId, viewId, params }: ViewProps) {
       }));
     return build("");
   }, [folders, open]);
-  const found = useMemo(() => (filter ? filterEntries(folders, filter) : []), [folders, filter]);
+  // Every file is only listed once something is typed.
+  const all = useRepoQuery(
+    repoId,
+    revision === null ? "status" : "refs",
+    ["files", "list", revision],
+    () => listFiles(repoId, revision, crypto.randomUUID()),
+    { enabled: filter !== "" },
+  );
+  const found = useMemo(
+    () => (filter && all.data ? matchingPaths(all.data.paths, filter).map(fileEntry) : []),
+    [all.data, filter],
+  );
 
   const menu = useCallback(
     (entries: Entry[]): readonly MenuEntry[] => {
@@ -173,26 +169,26 @@ export default function FilesList({ repoId, viewId, params }: ViewProps) {
         <SearchInput
           id={filterInputId}
           value={filter}
-          onValueChange={(value) => set(repoId, { filter: value, ...(value ? {} : { isOpeningAll: false }) })}
+          onValueChange={(value) => set(repoId, { filter: value })}
           label={t("filter")}
           className="min-w-40 flex-1"
         />
       </div>
       {filter !== "" && (
-        <div className="flex shrink-0 items-center gap-2 border-line border-b bg-sunken px-pad py-1.5 text-muted text-sm compact:py-1">
-          <p role="status" className="min-w-0 flex-1 text-pretty">
-            {isOpeningAll
-              ? t("filtering.opening", { count: found.length })
-              : t("filtering.loaded", { count: found.length })}
-          </p>
-          <Button size="sm" loading={isOpeningAll} onClick={() => set(repoId, { isOpeningAll: true })}>
-            {t("filtering.openAll")}
-          </Button>
-        </div>
+        <p
+          role="status"
+          className="shrink-0 border-line border-b bg-sunken px-pad py-1.5 text-muted text-sm compact:py-1"
+        >
+          {!all.data
+            ? t("loading")
+            : all.data.truncated
+              ? t("filtering.partial", { count: found.length })
+              : t("filtering.found", { count: found.length })}
+        </p>
       )}
-      {error ? (
-        <QueryError error={error} onRetry={retry} />
-      ) : isPending ? (
+      {(error ?? all.error) ? (
+        <QueryError error={(error ?? all.error) as Error} onRetry={retry} />
+      ) : isPending || (filter !== "" && !all.data) ? (
         <SkeletonRows />
       ) : filter !== "" ? (
         <VirtualList
@@ -211,7 +207,7 @@ export default function FilesList({ repoId, viewId, params }: ViewProps) {
           label={t("tree")}
           handle={handle}
           expandedKeys={expanded}
-          onExpandedChange={(keys) => set(repoId, { expanded: keys, isOpeningAll: false })}
+          onExpandedChange={(keys) => set(repoId, { expanded: keys })}
           selectedKeys={selection}
           onSelectionChange={(keys) => setSelection(keys.filter((key) => !key.startsWith("\0\0")))}
           getText={(node) => ("entry" in node.data ? displayPath(node.data.entry.name) : "")}
@@ -277,7 +273,7 @@ function Row({
             {change.subject}
           </span>
           <RelativeTime
-            value={new Date(change.time * 1000).toISOString()}
+            value={change.time * 1000}
             short
             className="ml-auto hidden w-16 shrink-0 text-right text-sm text-subtle @min-[360px]:block"
           />
