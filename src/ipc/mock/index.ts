@@ -1,0 +1,31 @@
+import type { InvokeArgs } from "../client";
+import { type MockHandlers, registerMock, runMock } from "./core";
+import { baseHandlers } from "./handlers";
+
+/**
+ * A fake backend for the browser and for tests. Features add commands by exporting `mockHandlers` from
+ * src/features/<feature>/mock.ts; a feature's handler replaces a provisional one of the same name.
+ */
+export {
+  changed,
+  logCommand,
+  type MockHandlers,
+  mockError,
+  mockListen,
+  overrideMock,
+  pause,
+  playProgress,
+} from "./core";
+export { mockRepo, resetMockState } from "./handlers";
+
+const features = import.meta.glob<MockHandlers>("/src/features/*/mock.ts", { import: "mockHandlers" });
+
+const ready = (async () => {
+  registerMock(baseHandlers);
+  for (const load of Object.values(features)) registerMock(await load());
+})();
+
+export async function mockInvoke(command: string, args: InvokeArgs): Promise<unknown> {
+  await ready;
+  return runMock(command, args);
+}

@@ -1,0 +1,144 @@
+import { Command } from "cmdk";
+import { Check, ChevronDown, Cloud, GitBranch, GitCommitHorizontal, Plus } from "lucide-react";
+import { Popover } from "radix-ui";
+import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatCommand } from "@/components/CommandPreview";
+import { cn } from "@/components/cn";
+import { SkeletonRows } from "@/components/Feedback";
+import { RelativeTime } from "@/components/Text";
+import { hasCommand, runCommand, runOperation } from "@/extensions/actions";
+import { switchBranch, useBranches } from "@/ipc/branch";
+import type { Branch, RepoSummary } from "@/ipc/types";
+import { matchText } from "../palette/match";
+
+/** The name of the branch, or the commit when HEAD is detached. */
+export function headLabel(repo: RepoSummary, detached: string): string {
+  return repo.branch ?? `${detached} ${repo.headSha?.slice(0, 8) ?? ""}`.trim();
+}
+
+/** A button that opens a searchable list of branches. `children` replaces the content of the button. */
+export function BranchSwitcher({
+  repo,
+  className,
+  children,
+}: {
+  repo: RepoSummary;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation("shell");
+  const [open, setOpen] = useState(false);
+  const Icon = repo.branch === null ? GitCommitHorizontal : GitBranch;
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        aria-label={t("branch.switchFrom", { name: headLabel(repo, t("branch.detached")) })}
+        className={cn("group flex min-w-0 items-center gap-2 rounded-control", className)}
+      >
+        {children ?? (
+          <>
+            <Icon className="size-icon shrink-0" aria-hidden />
+            <span className="truncate font-medium">{headLabel(repo, t("branch.detached"))}</span>
+          </>
+        )}
+        <ChevronDown
+          className="size-3.5 shrink-0 opacity-70 transition-transform group-data-[state=open]:rotate-180"
+          aria-hidden
+        />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-50 w-[380px] animate-[pop-in_130ms_ease-out] overflow-hidden rounded-panel border border-line bg-raised text-fg shadow-raised outline-none"
+        >
+          <BranchList repo={repo} onDone={() => setOpen(false)} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+const itemClass =
+  "flex min-h-row items-center gap-2.5 rounded-row px-2.5 py-1 data-[selected=true]:bg-selected compact:gap-2";
+
+function BranchList({ repo, onDone }: { repo: RepoSummary; onDone: () => void }) {
+  const { t } = useTranslation("shell");
+  const { data: branches, isPending } = useBranches(repo.id);
+  const checkout = (name: string) => {
+    onDone();
+    void runOperation({
+      repoId: repo.id,
+      title: t("branch.switching", { name }),
+      command: formatCommand("switch", name),
+      run: () => switchBranch(repo.id, name),
+      success: t("branch.switched", { name }),
+    });
+  };
+  const local = branches?.filter((branch) => branch.remote === null) ?? [];
+  // Only remote branches that have no local counterpart are worth offering here.
+  const remote =
+    branches?.filter(
+      (branch) => branch.remote !== null && !local.some(({ upstream }) => upstream === branch.name),
+    ) ?? [];
+  const item = (branch: Branch, label = branch.name) => (
+    <Command.Item
+      key={branch.fullName}
+      value={branch.fullName}
+      keywords={[branch.name]}
+      onSelect={() => (branch.current ? onDone() : checkout(label))}
+      className={itemClass}
+    >
+      {branch.current ? (
+        <Check className="size-icon shrink-0 text-accent-text" aria-label={t("branch.current")} />
+      ) : branch.remote ? (
+        <Cloud className="size-icon shrink-0 text-subtle" aria-hidden />
+      ) : (
+        <GitBranch className="size-icon shrink-0 text-subtle" aria-hidden />
+      )}
+      <span className={cn("min-w-0 flex-1 truncate", branch.current && "font-semibold")}>{label}</span>
+      <RelativeTime value={branch.committedAt} short className="text-sm text-subtle" />
+    </Command.Item>
+  );
+  return (
+    <Command
+      label={t("branch.switch")}
+      filter={(value, search, keywords) => matchText([value, ...(keywords ?? [])], search)}
+    >
+      <Command.Input
+        autoFocus
+        placeholder={t("branch.search")}
+        className="h-control-lg w-full border-line border-b bg-transparent px-4 outline-none placeholder:text-subtle"
+      />
+      <Command.List className="max-h-[min(400px,60vh)] overflow-y-auto p-1.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-sm [&_[cmdk-group-heading]]:text-subtle">
+        {isPending && <SkeletonRows count={5} />}
+        <Command.Empty className="px-3 py-8 text-center text-muted">
+          {!isPending && t("branch.none")}
+        </Command.Empty>
+        <Command.Group heading={t("refs.local")}>{local.map((branch) => item(branch))}</Command.Group>
+        {remote.length > 0 && (
+          <Command.Group heading={t("branch.remoteOnly")}>
+            {remote.map((branch) => item(branch, branch.name.slice((branch.remote?.length ?? 0) + 1)))}
+          </Command.Group>
+        )}
+      </Command.List>
+      {hasCommand("branch.create") && (
+        <div className="border-line border-t p-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              onDone();
+              void runCommand("branch.create");
+            }}
+            className={cn(itemClass, "w-full font-medium hover:bg-hover")}
+          >
+            <Plus className="size-icon text-accent-text" aria-hidden />
+            {t("branch.create")}
+          </button>
+        </div>
+      )}
+    </Command>
+  );
+}

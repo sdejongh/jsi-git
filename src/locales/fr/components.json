@@ -1,0 +1,30 @@
+{
+  "cancel": "Annuler",
+  "clearSearch": "Effacer la recherche",
+  "close": "Fermer",
+  "closePanel": "Fermer le panneau",
+  "commandThatRuns": "Commande git qui sera exécutée",
+  "copied": "Copié",
+  "copy": "Copier",
+  "dismiss": "Masquer",
+  "dismissTip": "Compris, ne plus afficher",
+  "keys": {
+    "alt": "Alt",
+    "ctrl": "Ctrl",
+    "delete": "Suppr",
+    "escape": "Échap",
+    "f10": "F10",
+    "shift": "Maj",
+    "space": "Espace",
+    "tab": "Tab"
+  },
+  "noActions": "Aucune action disponible ici",
+  "notification": "Notification",
+  "optional": "facultatif",
+  "retry": "Réessayer",
+  "showDetails": "Voir les détails",
+  "undo": "Annuler",
+  "willBeLost_many": "Ces {{count}} éléments seront perdus",
+  "willBeLost_one": "Cet élément sera perdu",
+  "willBeLost_other": "Ces {{count}} éléments seront perdus"
+}

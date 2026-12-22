@@ -1,0 +1,66 @@
+{
+  "changes": {
+    "title": "Modifications",
+    "description": "Les fichiers modifiés depuis le dernier commit. Choisissez ceux qui vont ensemble, décrivez-les, puis validez."
+  },
+  "history": {
+    "title": "Historique",
+    "description": "Tous les commits, du plus récent au plus ancien. Sélectionnez-en un pour voir son auteur, sa raison d’être et les fichiers concernés."
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Des lignes de travail parallèles. Créez une branche pour essayer une idée sans toucher aux autres."
+  },
+  "stashes": {
+    "title": "Stashes",
+    "description": "Des modifications inachevées mises de côté, à reprendre quand vous voulez."
+  },
+  "tags": {
+    "title": "Tags",
+    "description": "Des noms donnés aux commits importants, en général les versions publiées."
+  },
+  "files": {
+    "title": "Fichiers",
+    "description": "Le contenu du projet aujourd’hui, ou tel qu’il était à n’importe quel commit."
+  },
+  "pulls": {
+    "title": "Pull requests",
+    "description": "Les propositions de modification en attente de relecture sur la plateforme d’hébergement."
+  },
+  "issues": {
+    "title": "Tickets",
+    "description": "Les bugs et les idées consignés sur la plateforme d’hébergement."
+  },
+  "worktrees": {
+    "title": "Worktrees",
+    "description": "Travaillez sur plusieurs branches à la fois, chacune dans son dossier."
+  },
+  "submodules": {
+    "title": "Sous-modules",
+    "description": "D’autres dépôts inclus dans celui-ci."
+  },
+  "lfs": {
+    "title": "Fichiers volumineux",
+    "description": "Gardez les gros fichiers hors de l’historique avec Git LFS."
+  },
+  "bisect": {
+    "title": "Bisect",
+    "description": "Trouvez en quelques étapes le commit qui a introduit un bug."
+  },
+  "reflog": {
+    "title": "Reflog",
+    "description": "Toutes les positions passées de vos branches, pour retrouver des commits perdus."
+  },
+  "patches": {
+    "title": "Patchs",
+    "description": "Échangez des commits sous forme de fichiers ou par e-mail."
+  },
+  "maintenance": {
+    "title": "Maintenance",
+    "description": "Vérifiez, nettoyez et accélérez le dépôt."
+  },
+  "console": {
+    "title": "Console",
+    "description": "Tapez n’importe quelle commande git et lisez sa réponse."
+  }
+}

@@ -148,6 +148,15 @@ impl Git {
         git
     }
 
+    /// The value of an environment variable as git sees it.
+    pub(crate) fn var(&self, name: &str) -> Option<OsString> {
+        self.env
+            .iter()
+            .rev()
+            .find_map(|(key, value)| (key == name).then(|| value.clone()))
+            .or_else(|| std::env::var_os(name))
+    }
+
     pub fn cwd(&self) -> &Path {
         &self.cwd
     }

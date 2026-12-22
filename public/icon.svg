@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>JSI Git</title>
+  <rect width="32" height="32" rx="8" fill="#14506a"/>
+  <path d="M20.5 10.5v8.2a6 6 0 0 1-6 6h-1" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M20.5 16.5c-6 0-9-1.500-9-4.200" stroke="#7fd0e6" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="20.500" cy="8" r="3.200" fill="#fff"/>
+  <circle cx="11.500" cy="9.500" r="2.800" fill="#7fd0e6"/>
+  <circle cx="11" cy="24.700" r="2.800" fill="#fff"/>
+</svg>

@@ -214,6 +214,11 @@ const RULES: &[(&[&str], GitErrorKind)] = {
             DivergentBranches,
         ),
         (&["has no upstream branch"], NoUpstream),
+        // The upstream branch was deleted on the remote.
+        (
+            &["Your configuration specifies to merge with the ref"],
+            NoUpstream,
+        ),
         (
             &["There is no tracking information for the current branch"],
             NoUpstream,
@@ -266,6 +271,7 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         ),
         // Working tree
         (&["would be overwritten by"], DirtyWorktree),
+        (&["not uptodate. Cannot merge"], DirtyWorktree),
         (&["You have unstaged changes"], DirtyWorktree),
         (&["your index contains uncommitted changes"], DirtyWorktree),
         (&["Your index contains uncommitted changes"], DirtyWorktree),
@@ -298,8 +304,11 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["is not fully merged"], BranchNotMerged),
         (&["is already checked out at"], BranchCheckedOut),
         (&["is already used by worktree"], BranchCheckedOut),
+        (&["used by worktree at"], BranchCheckedOut),
         (&["checked out at"], BranchCheckedOut),
         (&["already exists"], AlreadyExists),
+        (&["destination exists"], AlreadyExists),
+        (&["not under version control"], PathNotFound),
         (&["did not match any file"], PathNotFound),
         (&["does not exist in"], PathNotFound),
         (&["is outside repository"], PathNotFound),
@@ -309,7 +318,13 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["not a valid object name"], RevisionNotFound),
         (&["Not a valid object name"], RevisionNotFound),
         (&["not a valid ref"], RevisionNotFound),
+        (&["as a valid ref"], RevisionNotFound),
         (&["invalid reference"], RevisionNotFound),
+        (&["no branch named"], RevisionNotFound),
+        (
+            &["requested upstream branch", "does not exist"],
+            RevisionNotFound,
+        ),
         (&["not a commit"], RevisionNotFound),
         (&["not something we can merge"], RevisionNotFound),
         (&["does not have any commits yet"], RevisionNotFound),

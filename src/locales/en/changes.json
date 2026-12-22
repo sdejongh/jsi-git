@@ -1,0 +1,25 @@
+{
+  "title": "Changes",
+  "area": {
+    "conflicted": "In conflict",
+    "staged": "Ready to commit",
+    "unstaged": "Not staged"
+  },
+  "clean": "Nothing to commit",
+  "cleanHelp": "Your files are identical to the last commit.",
+  "cleanGuidance": "Edit a file in your usual editor and it will appear here.",
+  "kind": {
+    "added": "Added",
+    "conflicted": "In conflict",
+    "copied": "Copied",
+    "deleted": "Deleted",
+    "modified": "Modified",
+    "renamed": "Renamed",
+    "typeChanged": "Type changed",
+    "untracked": "New, not tracked yet"
+  },
+  "several_one": "{{count}} file selected",
+  "several_other": "{{count}} files selected",
+  "choose": "No file selected",
+  "chooseGuidance": "Click a file to see what changed in it."
+}

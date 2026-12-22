@@ -1,0 +1,26 @@
+{
+  "title": "Modifications",
+  "area": {
+    "conflicted": "En conflit",
+    "staged": "Prêt à valider",
+    "unstaged": "Non indexé"
+  },
+  "clean": "Rien à valider",
+  "cleanHelp": "Vos fichiers sont identiques au dernier commit.",
+  "cleanGuidance": "Modifiez un fichier dans votre éditeur habituel et il apparaîtra ici.",
+  "kind": {
+    "added": "Ajouté",
+    "conflicted": "En conflit",
+    "copied": "Copié",
+    "deleted": "Supprimé",
+    "modified": "Modifié",
+    "renamed": "Renommé",
+    "typeChanged": "Type modifié",
+    "untracked": "Nouveau, pas encore suivi"
+  },
+  "several_one": "{{count}} fichier sélectionné",
+  "several_many": "{{count}} fichiers sélectionnés",
+  "several_other": "{{count}} fichiers sélectionnés",
+  "choose": "Aucun fichier sélectionné",
+  "chooseGuidance": "Cliquez sur un fichier pour voir ce qui a changé."
+}

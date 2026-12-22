@@ -13,6 +13,8 @@ React UI (src/)  ->  Tauri commands (src-tauri/)  ->  git-core (crates/git-core)
 | `src-tauri` | Thin commands, repository registry, settings, file watcher, operation manager, credentials prompt, undo journal. |
 | `src/app` | Shell: layouts per mode, tabs, sidebar, palette, settings. |
 | `src/components` | Shared design system. |
+| `src/extensions` | The feature manifest, its registry, and the actions features call. See "Adding a feature". |
+| `src/stores` | UI state kept in Zustand: settings, open tabs, running operations. |
 | `src/features/<domain>` | One folder per domain. |
 | `src/ipc/<domain>.ts` | Typed wrappers around `invoke`; the only place that calls it. |
 | `src/bindings` | Types generated from Rust. |
@@ -83,6 +85,65 @@ Before a destructive operation, `undo::snapshot` records HEAD, the refs that wil
 - Query keys start with `[repoId, scope]`, so watcher events can invalidate them.
 - **Feature discovery**: the shell loads every `src/features/*/feature.tsx` with `import.meta.glob`. The manifest declares navigation views, palette commands, context-menu items, settings panels and shortcuts. Locale files are discovered the same way. Adding a feature does not touch shared frontend files.
 - The only shared Rust file touched by a new command is the handler list in `src-tauri/src/lib.rs`, grouped by domain.
+
+## Adding a feature
+
+A feature is a folder `src/features/<id>/` whose `feature.tsx` exports a manifest. The shell finds it on its own, so no shared file changes. Start from `src/features/repo-info`, the example.
+
+| File                                | Content                                                               |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `src/features/<id>/feature.tsx`     | `export default defineFeature({ id: "<id>", ... })`                   |
+| `src/features/<id>/mock.ts`         | `export const mockHandlers`: answers to the feature's backend commands in the browser preview and in tests |
+| `src/features/<id>/*.test.tsx`      | Tests                                                                 |
+| `src/ipc/<domain>.ts`               | Wrappers around `call()`                                              |
+| `src/locales/{en,fr}/<id>.json`     | Texts, used as `<id>:key`                                             |
+
+Import from `@/extensions` (manifest and actions), `@/components` (design system) and `@/ipc/<domain>`. Features do not import each other: they cooperate through commands and targets.
+
+### What a manifest can contribute
+
+The types in `src/extensions/types.ts` document every field.
+
+| Field              | Adds                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `views`            | A view. Either `component` (a full page) or `list` + `detail` (see below). Load them with `lazy()`.           |
+| `commands`         | A palette command, with an optional shortcut (`mod+shift+e`) and place in the Visual toolbar.                 |
+| `shortcutNotes`    | A cheat sheet line for a key handled inside a component.                                                      |
+| `menus`            | Context-menu entries by target type.                                                                          |
+| `detailTabs`       | A tab in the detail of a target, such as Notes on a commit.                                                   |
+| `decorations`      | A mark on the rows of a target, such as a CI status.                                                          |
+| `dropActions`      | What dropping one target on another does, through `defineDropAction()`. Always provide the menu equivalent.   |
+| `settings`         | A settings panel.                                                                                             |
+| `banners`          | A banner under the repository header.                                                                         |
+| `operationBanners` | The banner of an operation in progress, instead of the generic one.                                           |
+| `errorFixes`       | The button offered with an error `kind`, such as "Pull, then push".                                           |
+| `background`       | A component mounted for the life of the window, for listeners and dialogs opened by the backend.              |
+
+- **Reserved views.** `src/app/nav/coreViews.ts` fixes the place, icon and shortcut of expected views (`changes`, `branches`, `worktrees`...). Declare a view with that id to take it over. Until then it is a placeholder in the browser preview and hidden in the real app.
+- **Known commands.** The shell shows a button for `branch.create` when a feature declares it.
+- **Targets** are `repository`, `repositoryGroup`, `commit`, `branch`, `remote`, `tag`, `stash` and `file`. A feature adds a type by declaration merging on `Targets`. A component that shows a target wraps it in `<TargetMenu>`, renders `<Decorations>`, and uses `useDragSource` and `useDropTarget`, so contributions from other features appear there.
+- **Reordering inside a view** uses its own nested `DndContext`.
+
+### Views in the three modes
+
+With `list` and `detail`, the shell does the layout: side by side in Guided, one of three panes in Compact, a drawer in Visual. The two share their selection through `useViewSelection(repoId, viewId)` from `@/stores/workspace`, and each starts with `<PanelHeader>`. For finer differences use the `guided:`, `compact:` and `visual:` Tailwind variants, and `<Explain>` for help shown in Guided only. Colours, radii and row heights come from tokens; the default Tailwind palette is removed.
+
+### Reading and changing data
+
+- Read with `useRepoQuery(repoId, scope, name, read)`. It refreshes when the watcher reports `scope`.
+- Change with `runOperation({ repoId, title, command, run, success, undoable })`. It tracks progress, reports success with Undo, and explains errors.
+- Open dialogs with `openDialog(<MyDialog />)`, and close them from inside with `useDialogHandle()`.
+- When an operation cannot be undone, `await confirmDestructive(...)` first and name what is lost.
+
+### Texts
+
+Both languages are written in the same change. `npm run i18n:fix` puts the non-breaking spaces and apostrophes French needs. Tests fail when a key is missing in one language, when a key used in the code does not exist, and when French typography is wrong.
+
+### Tests
+
+`renderApp({ mode, language, tabs, viewId })` from `src/test/app.tsx` renders the real shell on the mock backend, and `renderInApp(<Component />)` a single component. `overrideMock(command, handler)` replaces one answer. `src/extensions/features.test.ts` checks every manifest for duplicate ids, conflicting shortcuts and missing texts.
+
+`npm run dev` opens the interface at http://127.0.0.1:1420 on the mock backend, without Rust.
 
 ## Tests
 - `git-core`: integration tests on temporary repositories through the `testkit` helper, which isolates `HOME` and git config.
