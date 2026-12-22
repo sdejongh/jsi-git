@@ -1,7 +1,7 @@
 //! The app itself, and the other programs of the system.
 
 use serde::Serialize;
-use tauri::{AppHandle, WebviewWindow};
+use tauri::{AppHandle, Runtime, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::oneshot;
@@ -72,7 +72,10 @@ pub async fn app_detect_git(state: State<'_>) -> AppResult<AppInfo> {
 
 /// Returns `null` if the user cancels.
 #[tauri::command]
-pub async fn app_pick_directory(window: WebviewWindow, title: String) -> AppResult<Option<String>> {
+pub async fn app_pick_directory<R: Runtime>(
+    window: WebviewWindow<R>,
+    title: String,
+) -> AppResult<Option<String>> {
     let (sender, receiver) = oneshot::channel();
     window
         .dialog()
@@ -88,7 +91,11 @@ pub async fn app_pick_directory(window: WebviewWindow, title: String) -> AppResu
 
 /// Shows a repository in the file manager.
 #[tauri::command]
-pub async fn app_open_folder(app: AppHandle, state: State<'_>, repo_id: RepoId) -> AppResult<()> {
+pub async fn app_open_folder<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_>,
+    repo_id: RepoId,
+) -> AppResult<()> {
     let path = state.directory(&repo_id)?;
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
@@ -97,8 +104,8 @@ pub async fn app_open_folder(app: AppHandle, state: State<'_>, repo_id: RepoId) 
 
 /// Selects a file of a repository in the file manager.
 #[tauri::command]
-pub async fn app_reveal_file(
-    app: AppHandle,
+pub async fn app_reveal_file<R: Runtime>(
+    app: AppHandle<R>,
     state: State<'_>,
     repo_id: RepoId,
     path: RepoPath,
@@ -132,7 +139,7 @@ pub async fn app_open_editor(
 
 /// Opens a web page in the browser.
 #[tauri::command]
-pub async fn app_open_url(app: AppHandle, url: String) -> AppResult<()> {
+pub async fn app_open_url<R: Runtime>(app: AppHandle<R>, url: String) -> AppResult<()> {
     tools::check_url(&url)?;
     app.opener().open_url(url, None::<&str>).map_err(failed)
 }

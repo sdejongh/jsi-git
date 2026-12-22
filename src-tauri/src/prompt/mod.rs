@@ -231,8 +231,17 @@ struct Inner {
     waiting: Mutex<HashMap<PromptId, Waiting>>,
 }
 
+/// Who a session works for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Audience {
+    User,
+    /// Nobody asked for this operation: only stored answers are used, and other questions refused.
+    Nobody,
+}
+
 /// One command, or several that are part of the same operation.
 struct Session {
+    audience: Audience,
     repo_id: Option<RepoId>,
     op_id: Option<OpId>,
     editor: Mutex<Option<EditorPlan>>,
@@ -296,9 +305,11 @@ impl Prompts {
         repo_id: Option<RepoId>,
         op_id: Option<OpId>,
         editor: Option<EditorPlan>,
+        audience: Audience,
     ) -> PromptSession {
         let token = random_hex(32);
         let session = Arc::new(Session {
+            audience,
             repo_id,
             op_id,
             editor: Mutex::new(editor),
@@ -515,6 +526,10 @@ impl Inner {
                     };
                 }
             }
+        }
+
+        if session.audience == Audience::Nobody {
+            return HelperReply::Cancelled;
         }
 
         let Question {

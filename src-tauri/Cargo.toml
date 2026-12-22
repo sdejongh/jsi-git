@@ -41,6 +41,7 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_
 
 [dev-dependencies]
 git-core = { workspace = true, features = ["testkit"] }
+tauri = { version = "2.13", features = ["test"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 

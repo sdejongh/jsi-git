@@ -3,9 +3,10 @@
 use std::path::{Path, PathBuf};
 
 use git_core::{
+    clone::{self, CloneOptions},
     repo::{self, InitOptions, Operation, RepoInfo},
     status::{BranchStatus, StatusOptions, status},
-    validate::BranchName,
+    validate::{BranchName, RemoteUrl},
 };
 use serde::Serialize;
 use ts_rs::TS;
@@ -13,7 +14,7 @@ use ts_rs::TS;
 use super::State;
 use crate::{
     error::AppResult,
-    ids::{GroupId, RepoId},
+    ids::{GroupId, OpId, RepoId},
     registry::{Location, Registry},
     state::AppState,
 };
@@ -87,6 +88,31 @@ pub async fn repo_create(
     state
         .outside("repo_create")
         .run(|git| async move { repo::init(&git, &directory, &options).await.map(|_| ()) })
+        .await?;
+    repo_add(state, path, group_id).await
+}
+
+/// Clones into a folder that is empty or does not exist, and adds the repository to the list.
+#[tauri::command]
+pub async fn repo_clone(
+    state: State<'_>,
+    url: RemoteUrl,
+    path: PathBuf,
+    options: Option<CloneOptions>,
+    group_id: Option<GroupId>,
+    op_id: Option<OpId>,
+) -> AppResult<RepoId> {
+    absolute(&path)?;
+    let options = options.unwrap_or_default();
+    let directory = path.clone();
+    state
+        .outside("repo_clone")
+        .op(op_id)
+        .run(|git| async move {
+            clone::clone(&git, &url, &directory, &options)
+                .await
+                .map(|_| ())
+        })
         .await?;
     repo_add(state, path, group_id).await
 }

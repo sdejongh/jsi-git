@@ -5,13 +5,15 @@ use std::{
     ffi::OsString,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, Weak},
-    time::{Duration, UNIX_EPOCH},
+    time::{Duration, Instant, UNIX_EPOCH},
 };
 
 use git_core::{
     Git, GitError, GitErrorKind,
     log::{LogCursor, LogQuery},
+    refs,
     runner::{CommandMode, CommandRecord, GitBinary},
+    sync::{self, FetchOptions, FetchedRef},
     undo::{self, SnapshotRequest},
 };
 
@@ -23,13 +25,16 @@ use crate::{
     events::{AppEvent, EventSink},
     ids::{OpId, RepoId, random_hex},
     operations::{OpContext, OpRequest, Operations, Target},
-    prompt::{EditorPlan, Limits, Prompts},
+    prompt::{Audience, EditorPlan, Limits, Prompts},
     registry::{Location, RegistryState, RepoKind},
     secrets::{SecretStore, Vault},
     settings::SettingsState,
     store::Store,
     watcher::{Layout, RepoChanged, Scope, WatchOptions, Watcher},
 };
+
+/// How often to look for repositories to fetch.
+const FETCH_TICK: Duration = Duration::from_secs(20);
 
 /// What the host provides.
 pub struct Environment {
@@ -116,6 +121,7 @@ impl AppState {
             sink,
         });
         tokio::spawn(refresh_sidebar(Arc::downgrade(&state)));
+        tokio::spawn(fetch_regularly(Arc::downgrade(&state)));
         let watching = state.clone();
         tokio::spawn(async move {
             // The active one first.
@@ -250,6 +256,28 @@ impl AppState {
         Job::new(self, None, name, CommandMode::Write)
     }
 
+    /// Fetches all the remotes, without disturbing the user: no question, no error message. The
+    /// command log tells what happened.
+    pub async fn fetch_in_background(&self, repo_id: &RepoId, prune: bool) {
+        let options = FetchOptions {
+            prune: prune.then_some(true),
+            ..FetchOptions::default()
+        };
+        // Runs with the reads, although it changes refs: git allows it, and the network can be too
+        // slow to make a commit wait.
+        let job = self.read(repo_id, "fetch_in_background");
+        let _ = job
+            .op(Some(OpId::new()))
+            .in_background()
+            .run(|git| async move {
+                if refs::remotes(&git).await?.is_empty() {
+                    return Ok(());
+                }
+                fetch_with_restore_point(&git, &options).await.map(|_| ())
+            })
+            .await;
+    }
+
     /// Stops all operations and watchers. Nothing can start afterwards.
     pub async fn shut_down(&self) {
         self.operations.shut_down().await;
@@ -291,6 +319,30 @@ impl AppState {
     }
 }
 
+/// Fetches, and keeps a restore point only if refs were lost: otherwise, each fetch would hide the
+/// operation that the user may want to undo.
+pub async fn fetch_with_restore_point(
+    git: &Git,
+    options: &FetchOptions,
+) -> git_core::Result<Vec<FetchedRef>> {
+    let refs = ["refs/remotes/", "refs/heads/", "refs/tags/"];
+    let id = undo::snapshot(git, SnapshotRequest::refs("fetch", refs)).await?;
+    let result = sync::fetch(git, options).await;
+    let git = git.with_cancel(CancellationToken::new());
+    let is_harmless = result.as_ref().is_ok_and(|fetched| {
+        let only_adds = |fetched: &FetchedRef| {
+            fetched.old_oid.is_none()
+                || (fetched.new_oid.is_some() && fetched.name.starts_with("refs/remotes/"))
+        };
+        fetched.iter().all(only_adds)
+    });
+    let _ = match is_harmless {
+        true => undo::discard(&git, &id).await,
+        false => undo::finish(&git, &id).await.map(|_| ()),
+    };
+    result
+}
+
 /// Reports that the repositories that are not open may have changed, from time to time.
 async fn refresh_sidebar(state: Weak<AppState>) {
     let mut waited = Duration::ZERO;
@@ -315,6 +367,29 @@ async fn refresh_sidebar(state: Weak<AppState>) {
     }
 }
 
+/// Fetches the open repositories regularly, if the settings say so.
+async fn fetch_regularly(state: Weak<AppState>) {
+    let mut last: HashMap<RepoId, Instant> = HashMap::new();
+    loop {
+        tokio::time::sleep(FETCH_TICK).await;
+        let Some(state) = state.upgrade() else { return };
+        let settings = state.settings.get().fetch;
+        if !settings.automatic {
+            continue;
+        }
+        let interval = Duration::from_secs(u64::from(settings.interval_minutes) * 60);
+        for repo_id in state.registry.view().open_tabs {
+            // Also counts the failures: a server that is down is not asked again and again.
+            let is_recent = |last: &Instant| last.elapsed() < interval;
+            if last.get(&repo_id).is_some_and(is_recent) {
+                continue;
+            }
+            last.insert(repo_id.clone(), Instant::now());
+            state.fetch_in_background(&repo_id, settings.prune).await;
+        }
+    }
+}
+
 /// An operation being prepared by a command.
 #[must_use = "nothing happens until `run`"]
 pub struct Job<'a> {
@@ -325,6 +400,7 @@ pub struct Job<'a> {
     op_id: Option<OpId>,
     editor: Option<EditorPlan>,
     undoable: Option<SnapshotRequest>,
+    audience: Audience,
 }
 
 impl<'a> Job<'a> {
@@ -342,6 +418,7 @@ impl<'a> Job<'a> {
             op_id: None,
             editor: None,
             undoable: None,
+            audience: Audience::User,
         }
     }
 
@@ -361,6 +438,12 @@ impl<'a> Job<'a> {
     /// Takes a restore point first, and refuses to run if it cannot.
     pub fn undoable(mut self, request: SnapshotRequest) -> Self {
         self.undoable = Some(request);
+        self
+    }
+
+    /// Never asks anything to the user, who did not start this operation.
+    pub fn in_background(mut self) -> Self {
+        self.audience = Audience::Nobody;
         self
     }
 
@@ -392,6 +475,7 @@ impl<'a> Job<'a> {
             op_id,
             editor,
             undoable,
+            audience,
         } = self;
         let (git, target) = match repo_id {
             Some(repo_id) => {
@@ -418,9 +502,10 @@ impl<'a> Job<'a> {
         let result = state
             .operations
             .run(request, |context: OpContext| async move {
-                let session = state
-                    .prompts
-                    .session(repo_id.cloned(), op_id.clone(), editor);
+                let session =
+                    state
+                        .prompts
+                        .session(repo_id.cloned(), op_id.clone(), editor, audience);
                 let git = git
                     .with_cancel(context.cancel.clone())
                     .with_observer(state.observer(repo_id.cloned(), op_id));

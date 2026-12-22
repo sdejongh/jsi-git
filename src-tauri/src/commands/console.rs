@@ -119,7 +119,7 @@ pub async fn run(
         } else {
             SnapshotRequest::worktree("console")
                 .with_refs(REFS)
-                .at_risk(AtRisk::Everything)
+                .at_risk(line.at_risk())
         };
         job.undoable(request.detail(line.subcommand.clone()))
     } else {
@@ -441,6 +441,30 @@ impl Line {
                 Risk::Unprotected
             }
             _ => Risk::Protected,
+        }
+    }
+
+    /// Any command that is not known to respect untracked files can delete them.
+    fn at_risk(&self) -> AtRisk {
+        const RESPECTFUL: &[&str] = &[
+            "add",
+            "am",
+            "bisect",
+            "branch",
+            "cherry-pick",
+            "commit",
+            "fetch",
+            "merge",
+            "notes",
+            "pull",
+            "rebase",
+            "revert",
+            "tag",
+        ];
+        if RESPECTFUL.contains(&self.subcommand.as_str()) {
+            AtRisk::Tracked
+        } else {
+            AtRisk::Everything
         }
     }
 

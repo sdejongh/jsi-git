@@ -1,7 +1,7 @@
 //! Preferences. Changes are announced with `settings:changed`.
 
 use serde_json::Value;
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 use super::State;
 use crate::{error::AppResult, events::AppEvent, settings::Settings};
@@ -14,8 +14,8 @@ pub async fn settings_get(state: State<'_>) -> AppResult<Settings> {
 /// Changes the settings present in `patch`, which has the shape of `Settings` with everything
 /// optional. Returns all of them.
 #[tauri::command]
-pub async fn settings_update(
-    app: AppHandle,
+pub async fn settings_update<R: Runtime>(
+    app: AppHandle<R>,
     state: State<'_>,
     patch: Value,
 ) -> AppResult<Settings> {
