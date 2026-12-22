@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, type Ref, useCallback, useMemo } from "react";
+import { type KeyboardEvent, memo, type ReactNode, type Ref, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { LogRow } from "@/bindings/LogRow";
 import type { StashEntry } from "@/bindings/StashEntry";
@@ -81,9 +81,12 @@ export function CommitGraph({
   const lanes = useMemo(() => laneCount(items), [items]);
 
   const laneWidth = laneWidths[mode];
-  const maxLanes = Math.min(18, Math.max(3, Math.floor((width * 0.22) / laneWidth)));
+  const maxLanes = Math.min(18, Math.max(3, Math.floor((width * 0.18) / laneWidth)));
   const graph = lanes > 0 ? graphWidth(lanes, laneWidth, maxLanes) : 0;
-  const layout = fitColumns(width, graph, mode, { hidden, widths });
+  const layout = useMemo(
+    () => fitColumns(width, graph, mode, { hidden, widths }),
+    [width, graph, mode, hidden, widths],
+  );
 
   const date = useMemo(
     () => new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }),
@@ -176,7 +179,8 @@ interface RowProps {
   mode: Mode;
 }
 
-function Row({ item, ...props }: RowProps) {
+/** Memoised: scrolling draws the list again, not the rows already on screen. */
+const Row = memo(function Row({ item, ...props }: RowProps) {
   const { layout, graph, height, laneWidth, maxLanes, mode } = props;
   const parents = item.kind === "commit" ? item.row.commit.parents.length : 1;
   const shape: NodeShape =
@@ -239,7 +243,7 @@ function Row({ item, ...props }: RowProps) {
       {content}
     </DraggableCommit>
   );
-}
+});
 
 function CommitMessage({
   repoId,
@@ -260,7 +264,7 @@ function CommitMessage({
             color={item.graph?.color}
             repoId={repoId}
             branches={branches}
-            className={narrow ? "max-w-28" : undefined}
+            className={narrow ? "max-w-32" : undefined}
           />
         </span>
       )}
