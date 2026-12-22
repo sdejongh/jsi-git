@@ -13,8 +13,7 @@ use crate::error::{GitError, Result};
 
 /// Declares a checked string: `new`, `as_str`, serde with validation, and a TypeScript alias.
 ///
-/// `$check` returns the reason of the refusal. To use it in another module, re-export it here with
-/// `pub(crate) use checked_string;`.
+/// `$check` returns the reason of the refusal.
 macro_rules! checked_string {
     ($(#[$meta:meta])* $name:ident, $what:literal, $check:expr) => {
         $(#[$meta])*
@@ -186,6 +185,25 @@ impl Revision {
     /// The commit this revision leads to, through tags. Fails in git if there is none.
     pub fn peeled(&self) -> String {
         format!("{}^{{commit}}", self.0)
+    }
+}
+
+checked_string!(
+    /// Id of a commit, complete or abbreviated. Unlike a [`Revision`], it always designates the same
+    /// commit.
+    CommitId,
+    "commit id",
+    |id| {
+        if !(4..=64).contains(&id.len()) || !id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err("it is not a hexadecimal number of 4 to 64 digits");
+        }
+        Ok(())
+    }
+);
+
+impl From<CommitId> for Revision {
+    fn from(id: CommitId) -> Self {
+        Self(id.0)
     }
 }
 

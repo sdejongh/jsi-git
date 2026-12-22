@@ -74,7 +74,7 @@ Paths that are not valid UTF-8 reach the UI as strings where each invalid byte i
 - **Watcher**: debounced file watching per open repository, emits `repo:changed` with scopes (`status`, `refs`, `config`, `stash`, `operation`). The UI invalidates matching queries. Sidebar-only repositories are refreshed periodically.
 - **Command log**: every git command emits `git:command` (arguments redacted of credentials, duration, exit code), shown in the Activity panel.
 - **Askpass**: the app binary, started with a `--askpass` argument, acts as `GIT_ASKPASS` and `SSH_ASKPASS`. It asks the running app over a local socket protected by a per-session secret.
-- **Editors**: the app binary with `--editor` acts as `GIT_EDITOR` and `GIT_SEQUENCE_EDITOR`, supplying a prepared todo list or message.
+- **Editors**: the app binary with `--editor` acts as `GIT_EDITOR` and `GIT_SEQUENCE_EDITOR`, supplying a prepared todo list or message. `git-core` does not need it: its commit, merge, rebase and pick functions set both variables themselves for each command, with an editor made of git alone (see `message.rs`). It serves commands run outside of them, such as in the console.
 
 ## Undo
 Before a destructive operation, `undo::snapshot` records HEAD, the refs that will change, the index and the working tree (untracked files included, ignored files excluded) as commits under `refs/jsi-git/undo/<id>`, plus a journal entry. Undo restores them, after snapshotting the current state so that it can be redone. Refuse to undo when the relevant refs moved since, unless the user confirms. Snapshots expire after 30 days or 100 entries.

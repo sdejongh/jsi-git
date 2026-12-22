@@ -9,12 +9,13 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - `crates/git-core` foundation: runner, errors, validation, testkit, `repo`, `status`, `refs`, `log`, `graph`, `diff`, `stage`. New modules follow "Adding a domain module" in ARCHITECTURE.md.
 - git-core domains `branch`, `remote`, `sync` (fetch, pull, push, ls-remote), `clone`, `tag`, `stash`, `reset`, `file_ops`, `ignore`. Backend only.
 - git-core domains `worktree`, `submodule`, `subtree`, `lfs`, `bisect`, `reflog`, `blame`, `search`, `files`, `history`, `diff` tools. Backend only.
+- git-core domains `commit`, `merge`, `rebase`, `pick`, `conflict`, `outcome`. Backend only. No editor needed from the host: see `message.rs`.
 - git-core domains `patch`, `bundle`, `notes`, `replace`, `sparse`, `config`, `hooks`, `maint`, `plumbing`, `interop`. Backend only.
 - `crates/forge`: GitHub, GitLab, Gitea/Forgejo clients. 93 tests against mocked servers.
 
 ## In progress
 - `src-tauri` glue and undo journal (branch `agent/tauri-glue`).
-- git-core `commit`, `merge`, `rebase`, `pick`, `conflict`: `agent/core-integrate`.
+- UI components on real types with mock data: diff viewer (`agent/ui-diff`), graph and history (`agent/ui-history`), conflict editor (`agent/ui-conflict`).
 - REWRITE domain: `agent/core-rewrite`.
 - Next: connect the UI to the real commands (replace `src/ipc/types.ts` by `src/bindings`, settings and tabs from the backend instead of localStorage), then one frontend feature per domain.
 
@@ -39,6 +40,8 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 
 - Run the Rust tests on Ubuntu too when touching optional components: Fedora lacks `git daemon` and `git subtree`, which hid two bugs.
 - `svn`, `p4`, `cvsimport`, `instaweb` were never run for real.
+- Rebase: use `RebaseState.done`/`todo` for progress, not git's step count. Rewording inside a rebase does not run the `commit-msg` hook. The watcher must ignore the temporary `jsi-git-plan-*` worktrees.
+- Conflicts: `mark_unresolved` only works before the operation ends. LFS files can only be resolved by side.
 - Subtree: `squash` must match the way the directory was added; the UI should remember or detect it.
 - `reflog::lost_commits` also lists commits held only by restore points; filter them in the UI or mark them.
 - `diagnose` with repository content may put secrets in the zip: the UI must warn.
