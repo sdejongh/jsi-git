@@ -80,6 +80,8 @@ export interface RepoSeed {
   /** Side branches open at once. */
   width?: number;
   missing?: boolean;
+  /** What Undo offers to revert. */
+  lastOperation?: string;
 }
 
 const seeds: RepoSeed[] = [
@@ -91,6 +93,7 @@ const seeds: RepoSeed[] = [
     ahead: 2,
     behind: 3,
     commits: 2400,
+    lastOperation: "reset",
     files: [
       file("src/middleware/rate_limit.rs", "modified", null),
       file("src/middleware/mod.rs", "modified", null),
@@ -118,6 +121,13 @@ const seeds: RepoSeed[] = [
       conflicted("package.json"),
       file("src/pages/Invoices.tsx", "modified", null),
       file("src/lib/money.ts", "added", null),
+      { ...file("src/lib/currency.ts", "renamed", null), originalPath: "src/lib/devise.ts" },
+      file("public/logo.png", null, "modified"),
+      file("public/app.min.js", null, "modified"),
+      file("scripts/deploy.sh", null, "modified"),
+      file("vendor/charts", null, "modified"),
+      file("legacy/print.css", null, "modified"),
+      untracked("fixtures/events.sql"),
     ],
   },
   {
@@ -148,6 +158,7 @@ const seeds: RepoSeed[] = [
       step: 3,
       total: 8,
     },
+    files: [conflicted("src/shaders/water.wgsl"), conflicted("src/render/pipeline.ts")],
   },
   {
     name: "dotfiles",
@@ -180,6 +191,44 @@ const seeds: RepoSeed[] = [
     branch: "main",
     commits: 100_000,
     width: 14,
+  },
+  // One conflict of each kind, described in src/features/conflicts/mockData.ts.
+  {
+    name: "wayfinder",
+    folder: "/home/robin/projects/wayfinder",
+    group: "oss",
+    branch: "main",
+    operation: { kind: "merge", commits: ["develop"] },
+    files: [
+      ...[
+        "src/map/Viewport.ts",
+        "src/map/layers.ts",
+        "docs/offline.md",
+        "src/legacy/tiles.ts",
+        "src/util/geo.ts",
+        "src/geo/distance.ts",
+        "src/lib/geography.ts",
+        "src/ui/SidePanel.tsx",
+        "assets/marker.png",
+        "assets/world.mbtiles",
+        "config/current",
+        "vendor/proj",
+        "data/cities.json",
+        // A name that is not UTF-8, as git-core escapes it.
+        "docs/r\u0000e9sum\u0000e9.txt",
+      ].map((path) => conflicted(path)),
+      file("src/map/Tile.ts", "modified", null),
+    ],
+  },
+  // A stash that did not apply cleanly: conflicts, but no operation to continue.
+  {
+    name: "field-notes",
+    folder: "/home/robin/Documents/field-notes",
+    group: null,
+    branch: "main",
+    commits: 60,
+    files: [conflicted("notes/ideas.md")],
+    lastOperation: "stashApply",
   },
 ];
 
@@ -379,7 +428,7 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
         stash(1, 7, "On develop: local TLS setup", 190),
       ];
     },
-    undo: i === 0 ? [undoEntry("reset", "a81f0c2", hoursAgo(1))] : [],
+    undo: seed.lastOperation ? [undoEntry(seed.lastOperation, null, hoursAgo(1))] : [],
     redo: [],
     reverted: [],
   };
@@ -387,7 +436,8 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
 
 export function createMockState(): MockState {
   const repos = new Map<string, MockRepo>();
-  seeds.forEach((seed, i) => {
+  // Copies, because handlers change what they find here.
+  structuredClone(seeds).forEach((seed, i) => {
     const repo: RegisteredRepo = {
       id: `repo-${i + 1}`,
       name: seed.name,

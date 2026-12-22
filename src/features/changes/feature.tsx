@@ -15,4 +15,9 @@ export default defineFeature({
       emptyDetail: ChooseFile,
     },
   ],
+  shortcutNotes: [
+    { id: "diff.nextBlock", binding: "n", title: "diff:shortcuts.nextBlock" },
+    { id: "diff.previousBlock", binding: "p", title: "diff:shortcuts.previousBlock" },
+    { id: "diff.reveal", binding: "e", title: "diff:shortcuts.reveal" },
+  ],
 });

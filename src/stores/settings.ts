@@ -79,6 +79,9 @@ const writer = createWriter(async () => {
   if (!writer.isBusy()) useSettings.setState(flat(settings));
 });
 
+/** Resolves once every change was saved. */
+export const settingsSaved = () => writer.write(async () => {});
+
 /** Reads the settings, and follows the changes made elsewhere. Called once, before rendering. */
 export async function loadSettings(): Promise<void> {
   subscribe("settings:changed", (settings) => {

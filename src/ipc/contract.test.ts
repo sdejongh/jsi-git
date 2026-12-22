@@ -1,6 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mockCommands } from "@/ipc/mock";
+import shell from "@/locales/en/shell.json";
 
 /**
  * The interface and the backend are only joined at run time, by names. These tests compare both sources:
@@ -8,7 +9,7 @@ import { mockCommands } from "@/ipc/mock";
  */
 
 /** Called by views that are ahead of the backend. Remove a name once its command is registered. */
-const pending = ["history_file", "history_lines", "history_signatures", "history_shortlog"];
+const pending: string[] = [];
 
 interface Parameter {
   name: string;
@@ -128,6 +129,27 @@ function calls(): Call[] {
   );
 }
 
+/** The names of the restore points, which the interface translates. */
+function undoNames(): string[] {
+  const names = new Set<string>();
+  for (const file of globSync("src-tauri/src/commands/**/*.rs")) {
+    const source = readFileSync(file, "utf8").replace(/\/\/.*$/gm, "");
+    // Several files have a helper that makes the request from the name.
+    const helpers = [...source.matchAll(/\bfn (\w+)\([^{;]*->[^{;]*SnapshotRequest/g)].map(
+      (match) => match[1],
+    );
+    const makers = new RegExp(
+      `(?<!fn )\\b(?:SnapshotRequest::\\w+|${helpers.join("|") || "none"})(?=\\()`,
+      "g",
+    );
+    for (const match of source.matchAll(makers)) {
+      const args = split(inside(source, match.index + match[0].length));
+      for (const arg of args) if (/^"[a-z][A-Za-z]*"$/.test(arg)) names.add(arg.slice(1, -1));
+    }
+  }
+  return [...names].sort();
+}
+
 describe("contract with the backend", () => {
   const registered = registeredCommands();
   const made = calls();
@@ -173,6 +195,14 @@ describe("contract with the backend", () => {
     expect([...new Set(made.map(({ command }) => command))].filter((name) => !mocked.includes(name))).toEqual(
       [],
     );
+  });
+
+  it("translates the name of every operation that can be undone", () => {
+    const names = undoNames();
+    expect(names).toEqual(
+      expect.arrayContaining(["mergeAbort", "notesSet", "pull", "stashPop", "svnRebase"]),
+    );
+    expect(names.filter((name) => !(name in shell.undo.operations))).toEqual([]);
   });
 
   it("does not keep a command pending once it is registered", () => {

@@ -26,7 +26,7 @@ import {
   playProgress,
 } from "./core";
 import { createMockRepo, createMockState, type MockRepo, type MockState, undoEntry } from "./data";
-import { hunksOf } from "./history";
+import { createDiff, createSides, type DiffRequest } from "./diffs";
 
 interface MockOptions {
   settings?: SettingsPatch;
@@ -449,18 +449,14 @@ export const baseHandlers: MockHandlers = {
     const { summary, files } = mockRepo(repoId);
     return { branch: summary.branch, stashCount: summary.stashCount, files };
   },
-  diff_file: ({ path, target }: { path: string; target: { type: string } }) => ({
-    path,
-    originalPath: null,
-    change: "modified",
-    oldMode: "100644",
-    newMode: "100644",
-    oldOid: null,
-    newOid: null,
-    content: { type: "text", hunks: hunksOf(target.type, path) },
-    fingerprint: `${target.type}:${path}`,
-    canSelectLines: true,
-  }),
+  diff_file: ({ repoId, target, path, options }: Repo & DiffRequest) => {
+    logCommand(repoId, ["diff", ...(target.type === "staged" ? ["--cached"] : []), "--", path], {
+      durationMs: 11,
+      isInternal: true,
+    });
+    return createDiff({ target, path, options });
+  },
+  diff_sides: ({ path }: { path: string }) => createSides(path),
 
   branch_list: ({ repoId }: Repo) => mockRepo(repoId).branches,
   branch_switch: asOperation("branch_switch", switchBranch),
@@ -509,7 +505,11 @@ export const baseHandlers: MockHandlers = {
 
   undo_state: ({ repoId }: Repo) => {
     const { undo, redo, reverted } = mockRepo(repoId);
-    return { undo: undo[0] ?? null, redo: redo[0] ?? null, entries: [...undo, ...redo, ...reverted] };
+    return {
+      undo: undo[0] ?? null,
+      redo: redo[0] ?? null,
+      entries: [...undo, ...redo, ...reverted].sort((a, b) => b.createdAt - a.createdAt),
+    };
   },
   undo_undo: asOperation("undo_undo", revert("undo")),
   undo_redo: asOperation("undo_redo", revert("redo")),

@@ -395,6 +395,8 @@ pub struct Job<'a> {
     op_id: Option<OpId>,
     editor: Option<EditorPlan>,
     undoable: Option<SnapshotRequest>,
+    /// Restore points in other worktrees, or in submodules.
+    elsewhere: Vec<(PathBuf, SnapshotRequest)>,
     audience: Audience,
 }
 
@@ -413,6 +415,7 @@ impl<'a> Job<'a> {
             op_id: None,
             editor: None,
             undoable: None,
+            elsewhere: Vec::new(),
             audience: Audience::User,
         }
     }
@@ -433,6 +436,13 @@ impl<'a> Job<'a> {
     /// Takes a restore point first, and refuses to run if it cannot.
     pub fn undoable(mut self, request: SnapshotRequest) -> Self {
         self.undoable = Some(request);
+        self
+    }
+
+    /// Also takes a restore point in other worktrees or submodules that the operation changes.
+    /// Each one is undone from the repository it belongs to.
+    pub fn undoable_in(mut self, places: Vec<(PathBuf, SnapshotRequest)>) -> Self {
+        self.elsewhere = places;
         self
     }
 
@@ -484,6 +494,7 @@ impl<'a> Job<'a> {
             op_id,
             editor,
             undoable,
+            elsewhere,
             audience,
         } = self;
         let (git, target) = match repo_id {
@@ -527,21 +538,32 @@ impl<'a> Job<'a> {
                 let variables = session.env().into_iter();
                 let git = variables.fold(git, |git, (key, value)| git.with_env(key, value));
                 let internal = git.with_observer(observer(true));
-                let restore_point = match undoable {
-                    Some(request) => match undo::snapshot(&internal, request).await {
-                        Ok(id) => Some(id),
-                        Err(error) => return Err(error.into()),
-                    },
-                    None => None,
-                };
+                let mut restore_points = Vec::new();
+                let here = undoable.map(|request| (internal.clone(), request));
+                let there = elsewhere
+                    .into_iter()
+                    .map(|(directory, request)| (internal.at(directory), request));
+                for (place, request) in here.into_iter().chain(there) {
+                    match undo::snapshot(&place, request).await {
+                        Ok(id) => restore_points.push((place, id)),
+                        Err(error) => {
+                            // Nothing ran: the other ones record nothing.
+                            for (place, id) in restore_points {
+                                let _ = undo::discard(&place, &id).await;
+                            }
+                            return Err(error.into());
+                        }
+                    }
+                }
                 let result = operation(git.clone()).await;
-                if let Some(id) = restore_point {
+                let is_useless = result.as_ref().is_ok_and(|value| !is_needed(value));
+                for (place, id) in restore_points {
                     // Also after a failure or a cancellation, which can leave changes. If this
                     // fails, the restore point stays, marked as unfinished.
-                    let internal = internal.with_cancel(CancellationToken::new());
-                    let _ = match result.as_ref().is_ok_and(|value| !is_needed(value)) {
-                        true => undo::discard(&internal, &id).await,
-                        false => undo::finish(&internal, &id).await.map(|_| ()),
+                    let place = place.with_cancel(CancellationToken::new());
+                    let _ = match is_useless {
+                        true => undo::discard(&place, &id).await,
+                        false => undo::finish(&place, &id).await.map(|_| ()),
                     };
                 }
                 session.finish(result).await

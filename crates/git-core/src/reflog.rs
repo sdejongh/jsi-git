@@ -126,7 +126,7 @@ pub struct LostCommit {
 
 /// The commits that neither a ref nor the HEAD of a worktree leads to, latest first: those of
 /// deleted branches, amended and rebased commits, dropped stashes. Restore points of the
-/// application do not count as references.
+/// application do not count as references, and their own commits are not listed.
 ///
 /// Looks at every object of the repository: long on a large one, so give a cancellable handle.
 pub async fn lost_commits(git: &Git, limit: u32) -> Result<Vec<LostCommit>> {
@@ -191,9 +191,8 @@ pub async fn lost_commits(git: &Git, limit: u32) -> Result<Vec<LostCommit>> {
         .args([
             "-z",
             "--date-order",
-            "--format=%H%x00%P%x00%aN%x00%ct%x00%s",
+            "--format=%H%x00%P%x00%aN%x00%ct%x00%s%x00%ce",
         ])
-        .arg(format!("--max-count={limit}"))
         .arg("--stdin")
         .stdin(input)
         .run()
@@ -202,7 +201,7 @@ pub async fn lost_commits(git: &Git, limit: u32) -> Result<Vec<LostCommit>> {
     let mut commits = Vec::new();
     while let Some(oid) = fields.maybe_next() {
         let oid = text::lossy(oid);
-        commits.push(LostCommit {
+        let commit = LostCommit {
             in_reflog: logged.contains(oid.as_str()),
             oid,
             parents: fields
@@ -214,7 +213,13 @@ pub async fn lost_commits(git: &Git, limit: u32) -> Result<Vec<LostCommit>> {
             time: fields.next_str()?.parse().unwrap_or(0),
             subject: text::lossy(fields.next()?),
             is_tip: false,
-        });
+        };
+        // Restore points, those already deleted included, and the commit of rebase planning.
+        let committer = fields.next()?;
+        if !matches!(committer, b"jsi-git@localhost" | b"jsi-git") && commits.len() < limit as usize
+        {
+            commits.push(commit);
+        }
     }
     let parents: HashSet<String> = commits.iter().flat_map(|c| c.parents.clone()).collect();
     for commit in &mut commits {

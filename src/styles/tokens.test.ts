@@ -61,6 +61,15 @@ const textPairs: [string, string][] = [
     [s, `${s}-soft`] as [string, string],
     ["fg", `${s}-soft`] as [string, string],
   ]),
+  ["fg", "accent-soft"],
+  ["fg", "added-strong"],
+  ["fg", "removed-strong"],
+  // Code in a diff, whose lines and words have their own backgrounds.
+  ...["keyword", "string", "number", "function", "type", "property", "meta", "comment"].flatMap((token) =>
+    ["surface", "added-soft", "added-strong", "removed-soft", "removed-strong"].map(
+      (s) => [`syn-${token}`, s] as [string, string],
+    ),
+  ),
 ];
 const graphicPairs: [string, string][] = [
   ["line-control", "surface"],

@@ -159,3 +159,18 @@ async fn bare_and_empty_repositories() {
     assert_eq!(found[1].branch.as_deref(), Some("start"));
     assert_eq!(found[1].head, None);
 }
+
+#[tokio::test]
+async fn the_worktrees_of_rebase_plans_are_hidden() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    repo.run(&[
+        "worktree",
+        "add",
+        "--quiet",
+        "--detach",
+        ".git/jsi-git-plan-1-0",
+    ]);
+    assert_eq!(list(&repo.git().await).await.unwrap().len(), 1);
+}

@@ -35,6 +35,15 @@ async fn highest_count(app: &App, ids: &[&RepoId], is_write: bool) -> usize {
     let highest: Arc<AtomicUsize> = Arc::default();
     let mut tasks = Vec::new();
     for id in ids {
+        // The first use of a repository starts git, which is slow on Windows: the others could end
+        // before it begins.
+        app.state
+            .read(id, "test")
+            .run(|_| async { Ok(()) })
+            .await
+            .unwrap();
+    }
+    for id in ids {
         for _ in 0..12 {
             let (state, id) = (app.state.clone(), (*id).clone());
             let (current, highest) = (current.clone(), highest.clone());

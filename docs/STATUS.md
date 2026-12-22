@@ -7,19 +7,24 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - CI and release workflows, contributor docs. The Rust workspace passes on Windows (first run, 2026-12-22). The release workflow has never run.
 - UI foundation: shell, three modes, two themes, two languages, design system, feature manifests ("Adding a feature" in ARCHITECTURE.md), mock backend for the browser. Not connected to the real backend yet (`agent/ui-connect`).
 - UI graph and history view (100,000 commits), on mock data.
+- UI conflict resolution `src/features/conflicts`: file list, text editor, non-text cases, banner for merge/rebase/cherry-pick/revert/am. On mock data.
+- UI diff viewer `src/components/diff`: unified/split, word level, syntax colours, line selection, images. On mock data.
 - `crates/git-core` foundation: runner, errors, validation, testkit, `repo`, `status`, `refs`, `log`, `graph`, `diff`, `stage`. New modules follow "Adding a domain module" in ARCHITECTURE.md.
 - git-core domains `branch`, `remote`, `sync` (fetch, pull, push, ls-remote), `clone`, `tag`, `stash`, `reset`, `file_ops`, `ignore`. Backend only.
 - git-core domains `worktree`, `submodule`, `subtree`, `lfs`, `bisect`, `reflog`, `blame`, `search`, `files`, `history`, `diff` tools. Backend only.
 - git-core domains `commit`, `merge`, `rebase`, `pick`, `conflict`, `outcome`. Backend only. No editor needed from the host: see `message.rs`.
 - git-core domains `patch`, `bundle`, `notes`, `replace`, `sparse`, `config`, `hooks`, `maint`, `plumbing`, `interop`. Backend only.
 - git-core domain `rewrite`: own engine, `filter-repo` deliberately not used (it ends with `reset --hard`). Needs an independent review before the UI exposes it.
-- `src-tauri`: registry, settings, operations, watcher, askpass, editor mode, keyring, undo journal (`git-core::undo`), and commands for app, repo, status, diff, history, stage, branch, tag, remote, stash, reset, files, console, undo.
+- `src-tauri`: registry, settings, operations, watcher, askpass, editor mode, keyring, undo journal (`git-core::undo`), and commands for every git-core domain (347). Those that lose something for good fail with `confirmationRequired` without `confirmed: true`.
 - `crates/forge`: GitHub, GitLab, Gitea/Forgejo clients. 93 tests against mocked servers.
 
 ## In progress
-- Tauri commands for the remaining git-core domains (`agent/tauri-commands`).
-- UI components on real types with mock data: diff viewer (`agent/ui-diff`), conflict editor (`agent/ui-conflict`).
-- Next: connect the UI to the real commands (replace `src/ipc/types.ts` by `src/bindings`, settings and tabs from the backend instead of localStorage), then one frontend feature per domain.
+- Connect the UI to the real commands, settings and tabs from the backend, prompts, end-to-end tests (`agent/ui-connect`).
+- Staging and commit (`agent/ui-commit`).
+- Branches, merge, remotes, stash, tags (`agent/ui-refs`).
+- Compatibility with git 2.40 to 2.56 (`agent/git-compat`).
+- Independent review of the `rewrite` engine (`agent/rewrite-review`).
+- Next: one frontend feature for each remaining domain, forge commands and UI, settings.
 
 ## Plan
 | Phase | Content |
@@ -34,7 +39,6 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - `forge` was never run against a real server, and full listings (files, commits, comments) stop silently after 50 pages: the UI must be told about the truncation.
 - `forge`: a remote using an SSH host alias is not resolved to its real host.
 - `forge`: GitHub thread resolution needs the GraphQL API, not implemented.
-- `git-core`: nothing tested on git 2.40, the stated minimum.
 - `git-core`: signing tested with SSH keys only, not GPG or X.509. Several rarely used fetch and clone options (shallow variants, sparse, bare) have no test.
 - `git-core`: a renamed stash moves to the top of the list; the UI should say so.
 - `git-core`: partial staging is refused for symlinks, submodules, type changes and diffs over 2 MiB; the UI must offer whole-file actions there.
@@ -45,10 +49,16 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - Rebase: use `RebaseState.done`/`todo` for progress, not git's step count. Rewording inside a rebase does not run the `commit-msg` hook. The watcher must ignore the temporary `jsi-git-plan-*` worktrees.
 - Conflicts: `mark_unresolved` only works before the operation ends. LFS files can only be resolved by side.
 - Subtree: `squash` must match the way the directory was added; the UI should remember or detect it.
-- `reflog::lost_commits` also lists commits held only by restore points; filter them in the UI or mark them.
+- `reflog::lost_commits` leaves out the application's own commits, but lists user commits held only by a restore point as lost.
 - `diagnose` with repository content may put secrets in the zip: the UI must warn.
 - git versions: outputs change between releases (2.56 broke bisect detection, and hung CI, whose runners always have the latest git). With 2.56.1 one merge test fails; with 2.40.0, the stated minimum, 43 of 744 fail, undo and rebase included. Being fixed in `agent/git-compat`.
+- Undo: each continue, skip or abort step has its own restore point, so Undo reverts the last step only. After a rewrite touching several worktrees, or `worktree_add` resetting a branch, undo (or remove) the other worktrees first, or it fails with `branchCheckedOut`. Restore points do not record symbolic refs other than HEAD.
+- `worktree_remove` without force deletes ignored files (such as `.env`) without asking, and scheduling maintenance needs no confirmation: the UI must warn in both cases.
+- `lfs_migrate` with `everything` passes each ref as an argument: may exceed the command line limit of Windows with very many refs.
 - Single instance needs D-Bus on Linux; without it two apps write the same config files. Installers were never built.
+- Conflicts: no syntax colours; LFS files look like other binaries; unsaved choices are lost on restart; the cherry-pick, revert and `am` banners were never looked at nor tested. The `am` banner is registered as `am`, the bindings say `applyMailbox`. Undoing a stash conflict relies on journal names (`conflict*`, `stashApply`, `stashPop`).
+- Frontend tests time out when the machine is overloaded (clone, history filter, background colouring): run them again alone before looking for a bug.
+- Diff viewer: fast scrolling of 100,000 lines in split view without wrapping drops frames, more so in WebKitGTK; measure again on an idle machine. One blank grid seen once in WebKitGTK. Images need the `diff_sides` command.
 - History: a `refs` change reloads every loaded page; keep `LogCursor` in the host for repositories with thousands of refs.
 - `npm run e2e` is a placeholder, so the e2e CI job fails until it is written.
 - UI: at 1024 px wide, Compact truncates commit titles and the Visual drawer covers part of the graph.
