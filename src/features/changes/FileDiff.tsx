@@ -30,7 +30,7 @@ function SelectedFile({ repoId, area, path }: { repoId: string; area: string; pa
   const file: FileToCompare = {
     target: { type: area === "staged" ? "staged" : "unstaged" },
     path,
-    originalPath: status?.find((entry) => entry.path === path)?.origPath ?? null,
+    originalPath: status?.files.find((file) => file.path === path)?.originalPath ?? null,
   };
   const { data, error, isPending, refetch } = useRepoQuery(
     repoId,

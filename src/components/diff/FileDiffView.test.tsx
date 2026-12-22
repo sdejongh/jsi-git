@@ -13,7 +13,7 @@ const patch = "@@ -11,4 +11,4 @@ fn main\n a\n-b\n-c\n+B\n+C\n d\n@@ -40,4 +40,4
 const mock = (path: string, options: DiffOptions = {}) =>
   createDiff({ path, options, target: { type: "unstaged" } });
 
-afterEach(() => useSettings.setState({ diff: defaultDiffPreferences }));
+afterEach(() => useSettings.getState().setDiff(defaultDiffPreferences));
 
 let showInHost: (next: FileDiff) => void;
 
@@ -374,7 +374,7 @@ it("remembers the view options", async () => {
   await userEvent.click(screen.getByRole("button", { name: "View options" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Wrap long lines" }));
   expect(useSettings.getState().diff).toMatchObject({ view: "split", wrap: false });
-  expect(JSON.parse(localStorage.getItem("settings") ?? "{}").state.diff.view).toBe("split");
+  expect(useSettings.getState().views.diff).toMatchObject({ view: "split" });
 });
 
 it("speaks French", async () => {

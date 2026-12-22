@@ -1,16 +1,16 @@
 import { SquareTerminal } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { CommandText, formatCommand } from "@/components/CommandPreview";
+import { CommandText } from "@/components/CommandPreview";
 import { useAppInfo } from "@/ipc/app";
-import type { RepoSummary } from "@/ipc/types";
+import type { Repository } from "@/ipc/types";
 import { useOperations, useRunningOperation } from "@/stores/operations";
 import { useUi } from "@/stores/ui";
 
 /** Compact only: one line for what other modes show in larger places. */
-export function StatusBar({ repo }: { repo: RepoSummary | null }) {
+export function StatusBar({ repo }: { repo: Repository | null }) {
   const { t } = useTranslation("shell");
   const running = useRunningOperation(repo?.id ?? null);
-  const last = useOperations((state) => state.commands[0]);
+  const last = useOperations((state) => state.commands.find((command) => !command.isInternal));
   const activityOpen = useUi((state) => state.activityOpen);
   const set = useUi((state) => state.set);
   const { data: info } = useAppInfo();
@@ -29,7 +29,7 @@ export function StatusBar({ repo }: { repo: RepoSummary | null }) {
             `${running.title}${running.percent === null ? "" : ` ${running.percent}%`}`
           ) : last ? (
             <code>
-              <CommandText command={formatCommand(...last.args)} />
+              <CommandText command={last.record.command} />
             </code>
           ) : (
             t("activity.title")
@@ -38,7 +38,7 @@ export function StatusBar({ repo }: { repo: RepoSummary | null }) {
       </button>
       <div className="ml-auto flex shrink-0 items-center gap-3">
         {repo && <span className="max-w-64 truncate max-[1100px]:hidden">{repo.path}</span>}
-        {info && <span>git {info.gitVersion}</span>}
+        {info?.git.type === "found" && <span>git {info.git.version}</span>}
       </div>
     </footer>
   );

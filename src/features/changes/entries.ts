@@ -1,4 +1,4 @@
-import type { ChangeKind, StatusEntry } from "@/ipc/types";
+import type { ChangeKind, FileStatus } from "@/ipc/types";
 
 export type Area = "conflicted" | "staged" | "unstaged";
 
@@ -6,25 +6,28 @@ export type Area = "conflicted" | "staged" | "unstaged";
 export interface ChangeRow {
   key: string;
   area: Area;
-  kind: ChangeKind;
-  entry: StatusEntry;
+  /** Null for an untracked file. */
+  kind: ChangeKind | null;
+  entry: FileStatus;
 }
 
 const areaOrder: Area[] = ["conflicted", "staged", "unstaged"];
 
-export function toRows(entries: readonly StatusEntry[]): ChangeRow[] {
-  const row = (area: Area, kind: ChangeKind, entry: StatusEntry): ChangeRow => ({
+export function toRows(files: readonly FileStatus[]): ChangeRow[] {
+  const row = (area: Area, kind: ChangeKind | null, entry: FileStatus): ChangeRow => ({
     key: `${area}:${entry.path}`,
     area,
     kind,
     entry,
   });
-  return entries
+  return files
     .flatMap((entry) => {
-      if (entry.conflicted) return [row("conflicted", "modified", entry)];
+      if (entry.kind === "ignored") return [];
+      if (entry.kind === "conflicted") return [row("conflicted", "unmerged", entry)];
+      if (entry.kind === "untracked") return [row("unstaged", null, entry)];
       return [
-        ...(entry.index ? [row("staged", entry.index, entry)] : []),
-        ...(entry.worktree ? [row("unstaged", entry.worktree, entry)] : []),
+        ...(entry.staged ? [row("staged", entry.staged, entry)] : []),
+        ...(entry.unstaged ? [row("unstaged", entry.unstaged, entry)] : []),
       ];
     })
     .sort(

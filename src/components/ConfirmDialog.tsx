@@ -13,6 +13,8 @@ export interface ConfirmDestructiveOptions {
   description: string;
   /** Exactly what will be lost: commits, files, branches. */
   losses: readonly { key: string; label: ReactNode; detail?: ReactNode }[];
+  /** Replaces "These items will be lost" above the list. */
+  lossesTitle?: string;
   /** Repeats the action, such as "Force push". Never "OK". */
   confirmLabel: string;
   /** The git command that will run. */
@@ -33,6 +35,7 @@ function ConfirmDialog({
   title,
   description,
   losses,
+  lossesTitle,
   confirmLabel,
   command,
   acknowledge,
@@ -65,7 +68,7 @@ function ConfirmDialog({
       {losses.length > 0 && (
         <section className="rounded-control border border-danger/35 bg-removed-soft">
           <h3 className="px-3.5 pt-2.5 pb-1 font-semibold text-removed text-sm">
-            {t("willBeLost", { count: losses.length })}
+            {lossesTitle ?? t("willBeLost", { count: losses.length })}
           </h3>
           <ul className="max-h-52 overflow-auto px-3.5 pb-2.5">
             {losses.map(({ key, label, detail }) => (

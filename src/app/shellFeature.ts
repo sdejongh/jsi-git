@@ -2,6 +2,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Contrast,
+  GitBranch,
   Info,
   Keyboard,
   Languages,
@@ -18,12 +19,15 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { redoOperation, undoOperation } from "@/extensions/actions";
 import { type AppCommand, defineFeature } from "@/extensions/types";
+import { redoOperation, undoOperation } from "@/extensions/undo";
 import { type Mode, useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 import { useWorkspace } from "@/stores/workspace";
-import { runFetch, runPull, runPush } from "./header/useSync";
+import { pullThenPush, runFetch, runPull, runPush } from "./header/useSync";
+import { ProblemReporter } from "./ProblemReporter";
+import { PromptHost } from "./prompts/PromptHost";
+import { GitPanel } from "./settings/GitPanel";
 import { AboutPanel, AppearancePanel, LanguagePanel, ShortcutsPanel } from "./settings/panels";
 import { fetchAll } from "./sidebar/bulk";
 
@@ -183,6 +187,21 @@ export const shellFeature = defineFeature({
       run: () => useUi.getState().set({ cheatSheetOpen: true }),
     },
   ],
+  errorFixes: [
+    {
+      id: "shell.pullThenPush",
+      kind: "nonFastForward",
+      title: "shell:sync.pullThenPush",
+      run: (_, { repo }) => pullThenPush(repo),
+    },
+    {
+      id: "shell.fetchAfterLease",
+      kind: "leaseRejected",
+      title: "shell:sync.fetch",
+      run: (_, { repo }) => runFetch(repo),
+    },
+  ],
+  background: [PromptHost, ProblemReporter],
   settings: [
     { id: "appearance", title: "settings:appearance", icon: Palette, order: 10, component: AppearancePanel },
     {
@@ -199,6 +218,7 @@ export const shellFeature = defineFeature({
       order: 30,
       component: ShortcutsPanel,
     },
+    { id: "git", title: "settings:git.label", icon: GitBranch, order: 40, component: GitPanel },
     { id: "about", title: "settings:about.label", icon: Info, order: 1000, component: AboutPanel },
   ],
 });

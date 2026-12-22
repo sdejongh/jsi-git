@@ -5,7 +5,7 @@ import { getRegistry } from "@/extensions/registry";
 import type { ListDetailView, RepoContext, ViewContribution } from "@/extensions/types";
 import type { I18nKey } from "@/i18n";
 import { usesMock } from "@/ipc/client";
-import type { RepoSummary } from "@/ipc/types";
+import type { Repository } from "@/ipc/types";
 import { type Mode, useSettings } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
 import { coreViews } from "./coreViews";
@@ -67,7 +67,7 @@ export function resolveViewId(chosen: string | null, mode: Mode): string {
   return views.some((view) => view.id === start) ? start : (views[0]?.id ?? start);
 }
 
-export function useNavigation(repo: RepoSummary) {
+export function useNavigation(repo: Repository) {
   const mode = useSettings((state) => state.mode);
   const chosen = useWorkspace((state) => state.repos[repo.id]?.viewId ?? null);
   return useMemo(() => {

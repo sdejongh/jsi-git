@@ -4,16 +4,16 @@ import { IconButton } from "@/components/Button";
 import { cn } from "@/components/cn";
 import { Kbd } from "@/components/Kbd";
 import { Menu } from "@/components/Menu";
-import { redoOperation, undoOperation } from "@/extensions/actions";
 import { targetMenuEntries } from "@/extensions/targets";
+import { redoOperation, undoLabel, undoOperation } from "@/extensions/undo";
 import { useUndoState } from "@/ipc/operation";
-import type { RepoSummary } from "@/ipc/types";
+import type { Repository } from "@/ipc/types";
 import { useRunningOperation } from "@/stores/operations";
 import { useUi } from "@/stores/ui";
 
 type Tone = "ghost" | "chrome";
 
-export function UndoButtons({ repo, tone = "ghost" }: { repo: RepoSummary; tone?: Tone }) {
+export function UndoButtons({ repo, tone = "ghost" }: { repo: Repository; tone?: Tone }) {
   const { t } = useTranslation("shell");
   const { data } = useUndoState(repo.id);
   return (
@@ -21,7 +21,7 @@ export function UndoButtons({ repo, tone = "ghost" }: { repo: RepoSummary; tone?
       <IconButton
         icon={Undo2}
         variant={tone}
-        label={data?.undo ? t("undo.undoAction", { action: data.undo.label }) : t("undo.nothing")}
+        label={data?.undo ? t("undo.undoAction", { action: undoLabel(data.undo) }) : t("undo.nothing")}
         shortcut={data?.undo ? "mod+z" : undefined}
         disabled={!data?.undo}
         onClick={() => void undoOperation(repo.id)}
@@ -30,7 +30,7 @@ export function UndoButtons({ repo, tone = "ghost" }: { repo: RepoSummary; tone?
         <IconButton
           icon={Redo2}
           variant={tone}
-          label={t("undo.redoAction", { action: data.redo.label })}
+          label={t("undo.redoAction", { action: undoLabel(data.redo) })}
           shortcut="mod+shift+z"
           onClick={() => void redoOperation(repo.id)}
         />
@@ -39,7 +39,7 @@ export function UndoButtons({ repo, tone = "ghost" }: { repo: RepoSummary; tone?
   );
 }
 
-export function RepoMenuButton({ repo, tone = "ghost" }: { repo: RepoSummary; tone?: Tone }) {
+export function RepoMenuButton({ repo, tone = "ghost" }: { repo: Repository; tone?: Tone }) {
   const { t } = useTranslation("shell");
   return (
     <Menu
@@ -90,7 +90,7 @@ export function PaletteButton({ tone = "ghost", className }: { tone?: Tone; clas
 }
 
 /** A thin line at the bottom of the header while something runs in this repository. */
-export function HeaderProgress({ repo }: { repo: RepoSummary }) {
+export function HeaderProgress({ repo }: { repo: Repository }) {
   const operation = useRunningOperation(repo.id);
   if (!operation) return null;
   return (

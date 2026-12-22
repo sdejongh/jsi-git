@@ -112,9 +112,7 @@ export function CommitGraph({
       if (commits.length > 0) return targetMenuEntries("commit", { repoId, commits });
       const [only] = selected;
       if (selected.length !== 1 || only?.kind !== "stash") return [];
-      const { index, oid, message, time } = only.stash;
-      const stash = { index, sha: oid, message, createdAt: new Date(time * 1000).toISOString() };
-      return targetMenuEntries("stash", { repoId, stash });
+      return targetMenuEntries("stash", { repoId, stash: only.stash });
     },
     [repoId],
   );
@@ -225,7 +223,7 @@ const Row = memo(function Row({ item, ...props }: RowProps) {
       )}
       {layout.dateWidth > 0 && (
         <span className="shrink-0 overflow-hidden pl-2" style={{ width: layout.dateWidth }}>
-          <RelativeTime value={new Date(time * 1000).toISOString()} short className="text-sm text-subtle" />
+          <RelativeTime value={time * 1000} short className="text-sm text-subtle" />
         </span>
       )}
       {layout.hashWidth > 0 && (

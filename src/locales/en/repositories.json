@@ -7,7 +7,19 @@
     "description": "Adds a project that is already on this computer. Its files are not moved.",
     "folderHelp": "The project folder, the one that contains .git.",
     "running": "Opening the repository",
-    "submit": "Open"
+    "submit": "Open",
+    "opened": "{{name}} is in the list",
+    "scan": "Look for repositories in the subfolders",
+    "scanHelp": "To add several projects at once.",
+    "scanning": "Searching…",
+    "found_one": "{{count}} repository found",
+    "found_other": "{{count}} repositories found",
+    "nothing": "No repository in this folder.",
+    "known": "Already in the list",
+    "submitMany_one": "Add {{count}} repository",
+    "submitMany_other": "Add {{count}} repositories",
+    "added_one": "{{count}} repository added",
+    "added_other": "{{count}} repositories added"
   },
   "clone": {
     "title": "Clone a repository",
@@ -19,7 +31,19 @@
     "running": "Cloning {{name}}",
     "submit": "Clone",
     "url": "Address",
-    "urlHelp": "Copy it from the project’s page. HTTPS and SSH both work."
+    "urlHelp": "Copy it from the project’s page. HTTPS and SSH both work.",
+    "branch": "Branch",
+    "branchHelp": "Leave it empty for the main branch.",
+    "history": "History",
+    "full": "Complete",
+    "fullHelp": "Everything is here, even offline.",
+    "blobless": "Download old contents when needed",
+    "bloblessHelp": "All commits, much faster for a large project. Looking at old files needs the server.",
+    "shallow": "Latest commit only",
+    "shallowHelp": "The quickest, without the past of the project.",
+    "singleBranch": "This branch only",
+    "submodules": "Include submodules",
+    "submodulesHelp": "The other repositories that this project contains."
   },
   "create": {
     "title": "Create a repository",
@@ -33,5 +57,8 @@
     "parent": "Where to put it",
     "running": "Creating {{name}}",
     "submit": "Create"
-  }
+  },
+  "group": "Group",
+  "noGroup": "No group",
+  "options": "More options"
 }

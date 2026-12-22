@@ -48,5 +48,32 @@
     "label": "Tips",
     "help": "Show again the tips you have closed. They appear in Guided mode.",
     "reset": "Show tips again"
+  },
+  "git": {
+    "label": "Git",
+    "program": "Git program",
+    "path": "Location",
+    "used": "In use: git {{version}}, {{path}}",
+    "automatic": "Found automatically",
+    "apply": "Apply"
+  },
+  "fetch": {
+    "label": "Automatic fetch",
+    "help": "Looks for new commits on the remotes. Your files and branches do not change.",
+    "automatic": "Fetch open repositories regularly",
+    "interval": "Every",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "prune": "Forget remote branches that were deleted",
+    "pruneHelp": "Your local branches are kept."
+  },
+  "credentials": {
+    "label": "Saved sign-ins",
+    "help": "Kept in the keyring of your system. Only the names are shown here.",
+    "none": "Nothing is saved.",
+    "forget": "Forget",
+    "username": "User name",
+    "password": "Password",
+    "passphrase": "SSH key"
   }
 }

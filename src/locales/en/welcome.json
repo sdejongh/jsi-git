@@ -17,5 +17,22 @@
     "help": "Start following a new project with git."
   },
   "continue": "Continue with my repositories",
-  "skip": "Skip for now"
+  "skip": "Skip for now",
+  "git": {
+    "title": "Git is missing",
+    "oldTitle": "Your version of git is too old",
+    "brokenTitle": "Git does not start",
+    "help": "JSI Git is an interface to the git program, which was not found on this computer.",
+    "oldHelp": "JSI Git relies on recent features of git. Update it, then check again.",
+    "installIt": "Install git",
+    "updateIt": "Update git",
+    "linux": "Run the command for your system in a terminal.",
+    "windows": "Download Git for Windows and run the installer. The suggested options are fine.",
+    "macos": "Download git and follow the instructions.",
+    "download": "Open the download page",
+    "path": "Git is somewhere else?",
+    "pathHelp": "Leave it empty to look in the usual places.",
+    "check": "Check again",
+    "stillMissing": "Still no usable git. If you have just installed it, restart JSI Git."
+  }
 }

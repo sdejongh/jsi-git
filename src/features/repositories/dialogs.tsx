@@ -1,31 +1,34 @@
-import { FolderOpen } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRight, FolderOpen } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { CloneOptions } from "@/bindings/CloneOptions";
 import {
   Button,
   Checkbox,
   CommandPreview,
   Dialog,
+  ErrorState,
   Explain,
   Field,
   formatCommand,
   Input,
+  Select,
   useDialogHandle,
 } from "@/components";
 import { runOperation } from "@/extensions";
 import { pickDirectory } from "@/ipc/app";
-import { appKey, queryClient } from "@/ipc/queries";
-import { addRepository, cloneRepository, createRepository } from "@/ipc/repo";
-import type { RepoSummary } from "@/ipc/types";
+import { appKey } from "@/ipc/queries";
+import { addRepository, cloneRepository, createRepository, scanFolder, useRegistry } from "@/ipc/repo";
+import type { RepoId } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
 
-/** Refreshes the sidebar and opens the new repository in a tab. */
-async function show(repo: RepoSummary | undefined): Promise<void> {
-  if (!repo) return;
-  await queryClient.invalidateQueries({ queryKey: appKey("registry") });
+/** Opens the new repository in a tab. */
+function show(repoId: RepoId | undefined): void {
+  if (!repoId) return;
   useSettings.getState().set({ onboarded: true });
-  useWorkspace.getState().openTab(repo.id);
+  useWorkspace.getState().openTab(repoId);
 }
 
 /** "https://host/team/project.git" and "git@host:team/project.git" both give "project". */
@@ -100,55 +103,191 @@ function FormDialog({ title, description, submitLabel, ready, onSubmit, children
   );
 }
 
+/** Where the new repositories go in the sidebar. Absent as long as there is no group. */
+function GroupField({ value, onChange }: { value: string; onChange: (groupId: string) => void }) {
+  const { t } = useTranslation("repositories");
+  const { groups } = useRegistry().data;
+  if (groups.length === 0) return null;
+  return (
+    <Field label={t("group")}>
+      <Select
+        className="max-w-60"
+        value={value}
+        onValueChange={onChange}
+        options={[
+          { value: noGroup, label: t("noGroup") },
+          ...groups.map(({ id, name }) => ({ value: id, label: name })),
+        ]}
+      />
+    </Field>
+  );
+}
+// Radix does not accept an empty value.
+const noGroup = "none";
+const groupIdOf = (value: string) => (value === noGroup ? null : value);
+
+/** The repositories of the subfolders, with a box for each. Those of the list are already checked. */
+function ScanResults({
+  query,
+  excluded,
+  onChange,
+}: {
+  query: ReturnType<typeof useScan>;
+  excluded: readonly string[];
+  onChange: (excluded: string[]) => void;
+}) {
+  const { t } = useTranslation("repositories");
+  const { found, known, error, isFetching } = query;
+  if (error) return <ErrorState error={error} />;
+  if (isFetching) return <p className="ml-7 text-muted">{t("add.scanning")}</p>;
+  if (found.length === 0) return <p className="ml-7 text-muted">{t("add.nothing")}</p>;
+  return (
+    <section className="rounded-control border border-line bg-sunken">
+      <h3 className="px-3 pt-2 font-medium text-muted text-sm">{t("add.found", { count: found.length })}</h3>
+      <ul className="flex max-h-56 flex-col gap-1.5 overflow-auto px-3 py-2">
+        {found.map((path) => (
+          <li key={path}>
+            <Checkbox
+              label={<span className="break-all font-mono text-sm">{path}</span>}
+              help={known.has(path) ? t("add.known") : undefined}
+              disabled={known.has(path)}
+              checked={known.has(path) || !excluded.includes(path)}
+              onCheckedChange={(checked) =>
+                onChange(checked ? excluded.filter((item) => item !== path) : [...excluded, path])
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Deep enough for "projects/client/repository", without reading a whole disk. */
+const scanDepth = 4;
+
+function useScan(path: string, enabled: boolean) {
+  const query = useQuery({
+    queryKey: appKey("scan", path),
+    queryFn: () => scanFolder(path, scanDepth),
+    enabled: enabled && path !== "",
+    // The disk may have changed since the last time.
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const { repositories } = useRegistry().data;
+  return {
+    found: query.data ?? [],
+    known: new Set(repositories.map((repo) => repo.path)),
+    error: query.error,
+    isFetching: query.isFetching,
+  };
+}
+
 export function AddDialog() {
   const { t } = useTranslation("repositories");
   const [path, setPath] = useState("");
+  const [scan, setScan] = useState(false);
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const [group, setGroup] = useState(noGroup);
+  const folder = path.trim();
+  const query = useScan(folder, scan);
+  const chosen = query.found.filter((item) => !query.known.has(item) && !excluded.includes(item));
+  const groupId = groupIdOf(group);
+  const addOne = async () =>
+    show(
+      await runOperation({
+        repoId: null,
+        title: t("add.running"),
+        run: () => addRepository(folder, groupId),
+      }),
+    );
+  const addMany = async () => {
+    await runOperation({
+      repoId: null,
+      title: t("add.running"),
+      run: async () => {
+        for (const item of chosen) await addRepository(item, groupId);
+      },
+      success: t("add.added", { count: chosen.length }),
+    });
+    useSettings.getState().set({ onboarded: true });
+  };
   return (
     <FormDialog
       title={t("add.title")}
       description={t("add.description")}
-      submitLabel={t("add.submit")}
-      ready={path.trim() !== ""}
-      onSubmit={async () => {
-        await show(
-          await runOperation({
-            repoId: null,
-            title: t("add.running"),
-            run: () => addRepository(path.trim()),
-          }),
-        );
-      }}
+      submitLabel={scan ? t("add.submitMany", { count: chosen.length }) : t("add.submit")}
+      ready={scan ? chosen.length > 0 : folder !== ""}
+      onSubmit={scan ? addMany : addOne}
     >
-      <Field label={t("folder")} help={t("add.folderHelp")}>
+      <Field label={t("folder")} help={scan ? undefined : t("add.folderHelp")}>
         <FolderInput value={path} onChange={setPath} />
       </Field>
+      <Checkbox checked={scan} onCheckedChange={setScan} label={t("add.scan")} help={t("add.scanHelp")} />
+      {scan && folder !== "" && <ScanResults query={query} excluded={excluded} onChange={setExcluded} />}
+      <GroupField value={group} onChange={setGroup} />
     </FormDialog>
   );
 }
+
+type HistoryChoice = "full" | "blobless" | "shallow";
+const historyOptions: Record<HistoryChoice, CloneOptions> = {
+  full: {},
+  blobless: { filter: { type: "noBlobs" } },
+  shallow: { depth: 1 },
+};
+const historyFlags: Record<HistoryChoice, string | null> = {
+  full: null,
+  blobless: "--filter=blob:none",
+  shallow: "--depth=1",
+};
 
 export function CloneDialog() {
   const { t } = useTranslation("repositories");
   const [url, setUrl] = useState("");
   const [folder, setFolder] = useState("");
+  const [group, setGroup] = useState(noGroup);
+  const [branch, setBranch] = useState("");
+  const [history, setHistory] = useState<HistoryChoice>("full");
+  const [singleBranch, setSingleBranch] = useState(false);
+  const [submodules, setSubmodules] = useState(false);
   const name = nameFromUrl(url);
   const target = folder && name ? joinPath(folder, name) : "";
+  const command = (address: string, path: string | null) =>
+    formatCommand(
+      "clone",
+      branch.trim() && `--branch=${branch.trim()}`,
+      historyFlags[history],
+      singleBranch && "--single-branch",
+      submodules && "--recurse-submodules",
+      address,
+      path,
+    );
+  const options: CloneOptions = {
+    ...historyOptions[history],
+    ...(branch.trim() ? { branch: branch.trim() } : {}),
+    singleBranch,
+    recurseSubmodules: submodules,
+  };
   return (
     <FormDialog
       title={t("clone.title")}
       description={t("clone.description")}
       submitLabel={t("clone.submit")}
       ready={target !== ""}
-      onSubmit={async () => {
-        await show(
+      onSubmit={async () =>
+        show(
           await runOperation({
             repoId: null,
             title: t("clone.running", { name }),
-            command: formatCommand("clone", url.trim(), target),
-            run: (opId) => cloneRepository({ url: url.trim(), path: target, opId }),
+            command: command(url.trim(), target),
+            run: (opId) =>
+              cloneRepository({ url: url.trim(), path: target, options, groupId: groupIdOf(group), opId }),
             success: t("clone.done", { name }),
           }),
-        );
-      }}
+        )
+      }
     >
       <Field label={t("clone.url")} help={t("clone.urlHelp")}>
         <Input
@@ -165,8 +304,46 @@ export function CloneDialog() {
       >
         <FolderInput value={folder} onChange={setFolder} />
       </Field>
+      <GroupField value={group} onChange={setGroup} />
+      <details className="group">
+        <summary className="flex cursor-default items-center gap-1.5 font-medium text-muted hover:text-fg">
+          <ChevronRight className="size-icon transition-transform group-open:rotate-90" aria-hidden />
+          {t("options")}
+        </summary>
+        <div className="mt-4 flex flex-col gap-5 compact:mt-2 compact:gap-3">
+          <Field label={t("clone.history")} help={t(`clone.${history}Help`)}>
+            <Select<HistoryChoice>
+              value={history}
+              onValueChange={setHistory}
+              options={(["full", "blobless", "shallow"] as const).map((value) => ({
+                value,
+                label: t(`clone.${value}`),
+              }))}
+            />
+          </Field>
+          <Field label={t("clone.branch")} help={t("clone.branchHelp")}>
+            <Input
+              mono
+              className="max-w-60"
+              value={branch}
+              onChange={(event) => setBranch(event.target.value)}
+            />
+          </Field>
+          <Checkbox
+            checked={singleBranch}
+            onCheckedChange={setSingleBranch}
+            label={t("clone.singleBranch")}
+          />
+          <Checkbox
+            checked={submodules}
+            onCheckedChange={setSubmodules}
+            label={t("clone.submodules")}
+            help={t("clone.submodulesHelp")}
+          />
+        </div>
+      </details>
       <CommandPreview
-        command={formatCommand("clone", url.trim() || "https://example.org/team/project.git", target || null)}
+        command={command(url.trim() || "https://example.org/team/project.git", target || null)}
       />
     </FormDialog>
   );
@@ -178,6 +355,7 @@ export function CreateDialog() {
   const [name, setName] = useState("");
   const [branch, setBranch] = useState("main");
   const [bare, setBare] = useState(false);
+  const [group, setGroup] = useState(noGroup);
   const path = folder && name.trim() ? joinPath(folder, name.trim()) : "";
   return (
     <FormDialog
@@ -186,12 +364,13 @@ export function CreateDialog() {
       submitLabel={t("create.submit")}
       ready={path !== "" && branch.trim() !== ""}
       onSubmit={async () => {
-        await show(
+        show(
           await runOperation({
             repoId: null,
             title: t("create.running", { name }),
             command: formatCommand("init", bare && "--bare", `--initial-branch=${branch}`, path),
-            run: () => createRepository({ path, initialBranch: branch.trim(), bare }),
+            run: () =>
+              createRepository({ path, initialBranch: branch.trim(), bare, groupId: groupIdOf(group) }),
             success: t("create.done", { name }),
           }),
         );
@@ -206,6 +385,7 @@ export function CreateDialog() {
       <Field label={t("create.branch")}>
         <Input mono className="max-w-60" value={branch} onChange={(event) => setBranch(event.target.value)} />
       </Field>
+      <GroupField value={group} onChange={setGroup} />
       <div>
         <Checkbox
           checked={bare}

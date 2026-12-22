@@ -11,8 +11,8 @@ import type { RebaseState } from "@/bindings/RebaseState";
 import type { RegionChoice } from "@/bindings/RegionChoice";
 import type { RepoPath } from "@/bindings/RepoPath";
 import { changed, logCommand, type MockHandlers, mockError, mockRepo, pause, playProgress } from "@/ipc/mock";
-import type { MockRepo } from "@/ipc/mock/data";
-import type { OperationState, RepoId } from "@/ipc/types";
+import { conflicted, type MockRepo, undoEntry } from "@/ipc/mock/data";
+import type { RepoId } from "@/ipc/types";
 import { billing, everyKind, type Fixture, shaders, shadersLater, stashed, writeRegions } from "./mockData";
 import { choiceText, compose, findMarkers, type TextContent, toPieces } from "./model/regions";
 
@@ -48,10 +48,10 @@ function stateOf(repoId: RepoId): State {
       open: new Map(),
       initial: new Map(),
       rerere: { isEnabled: true, autoUpdate: false, forgotten: new Set() },
-      isStashApplied: repo.summary.name === "field-notes",
+      isStashApplied: repo.repo.name === "field-notes",
     };
     states.set(repo, state);
-    if (repo.summary.conflicts > 0) load(state, fixtures[repo.summary.name]?.() ?? []);
+    if (repo.summary.conflicts > 0) load(state, fixtures[repo.repo.name]?.() ?? []);
   }
   return state;
 }
@@ -84,22 +84,19 @@ function textOf(repoId: RepoId, path: RepoPath, fingerprint: string): { entry: E
 function sync(repoId: RepoId, resolved: readonly RepoPath[] = [], deleted: readonly RepoPath[] = []): void {
   const repo = mockRepo(repoId);
   const { open } = stateOf(repoId);
-  for (const item of repo.status) {
-    if (open.has(item.path)) Object.assign(item, { conflicted: true, index: null, worktree: "modified" });
+  for (const item of repo.files) {
+    if (open.has(item.path)) Object.assign(item, conflicted(item.path));
     else if (resolved.includes(item.path)) {
-      const index = deleted.includes(item.path) ? "deleted" : "modified";
-      Object.assign(item, { conflicted: false, index, worktree: null });
+      const staged = deleted.includes(item.path) ? "deleted" : "modified";
+      Object.assign(item, { kind: "tracked", conflict: null, staged, unstaged: null });
     }
   }
   for (const path of open.keys()) {
-    if (repo.status.some((item) => item.path === path)) continue;
-    const empty = { origPath: null, index: null, additions: null, deletions: null };
-    repo.status.push({ ...empty, path, worktree: "modified", conflicted: true });
+    if (!repo.files.some((item) => item.path === path)) repo.files.push(conflicted(path));
   }
   const { summary } = repo;
   summary.conflicts = open.size;
-  summary.changes = repo.status.length;
-  if (summary.operation) summary.operation.conflicts = open.size;
+  summary.changes = repo.files.length;
   changed(repoId, "status", "operation");
 }
 
@@ -107,8 +104,7 @@ function settle(repoId: RepoId, paths: RepoPath[], label: string, side?: Conflic
   const { open } = stateOf(repoId);
   const deleted = side === undefined ? [] : paths.filter((path) => !open.get(path)?.file[side]);
   for (const path of paths) open.delete(path);
-  const id = `conflict-${Date.now()}-${Math.random()}`;
-  mockRepo(repoId).undo.unshift({ id, label, createdAt: new Date().toISOString() });
+  mockRepo(repoId).undo.unshift(undoEntry("conflictResolve", label));
   sync(repoId, paths, deleted);
 }
 
@@ -150,35 +146,17 @@ function rewrite(entry: Entry, content: TextContent, worktree: string): void {
 
 /* ------------------------------------------------------------- operations */
 
-const kinds = { am: "applyMailbox" } as const;
-const kindOf = (operation: OperationState): Operation["kind"] =>
-  operation.kind === "am" ? kinds.am : operation.kind;
-
-const shaOf = (repo: MockRepo, name: string | null) =>
-  repo.branches.find((branch) => branch.name === name)?.sha ?? null;
-
 function operationsOf(repoId: RepoId): Operation[] {
   const repo = mockRepo(repoId);
-  const { operation } = repo.summary;
-  if (!operation) return [];
-  const isRebase = operation.kind === "rebase";
-  const source = shaOf(repo, operation.source);
-  const applied = isRebase ? rebaseStateOf(repoId)?.commit : source;
-  return [
-    {
-      kind: kindOf(operation),
-      commits: applied ? [applied] : [],
-      branch: isRebase ? operation.target : null,
-      onto: isRebase ? source : null,
-      step: operation.step,
-      total: operation.total,
-    },
-  ];
+  const applied = rebaseStateOf(repoId)?.commit;
+  return repo.summary.operations.map((operation) =>
+    applied ? { ...operation, commits: [applied] } : operation,
+  );
 }
 
 function rebaseStateOf(repoId: RepoId): RebaseState | null {
   const repo = mockRepo(repoId);
-  const { operation, headSha } = repo.summary;
+  const operation = repo.summary.operations[0];
   if (operation?.kind !== "rebase") return null;
   const step = operation.step ?? 1;
   const total = operation.total ?? 1;
@@ -191,9 +169,9 @@ function rebaseStateOf(repoId: RepoId): RebaseState | null {
   });
   const steps = rows.map((row) => ({ type: "pick" as const, commit: row.oid }));
   return {
-    branch: operation.target,
-    onto: shaOf(repo, operation.source),
-    originalHead: headSha,
+    branch: operation.branch,
+    onto: operation.onto,
+    originalHead: repo.summary.branch.oid,
     reason: "conflicts",
     conflicts: [...stateOf(repoId).open.keys()],
     commit: rows[step - 1]?.oid ?? null,
@@ -205,31 +183,38 @@ function rebaseStateOf(repoId: RepoId): RebaseState | null {
   };
 }
 
-const gitNames = { merge: "merge", rebase: "rebase", cherryPick: "cherry-pick", revert: "revert", am: "am" };
+const gitNames = {
+  merge: "merge",
+  rebase: "rebase",
+  cherryPick: "cherry-pick",
+  revert: "revert",
+  applyMailbox: "am",
+};
 
 function finish(repoId: RepoId, label: string): void {
   const repo = mockRepo(repoId);
+  const operation = repo.summary.operations[0];
   load(stateOf(repoId), []);
-  repo.status = repo.status.filter((item) => item.worktree === "untracked");
-  Object.assign(repo.summary, { operation: null, conflicts: 0, changes: repo.status.length });
-  const id = `u-${Date.now()}`;
-  repo.undo.unshift({ id, label, createdAt: new Date().toISOString() });
+  repo.files = repo.files.filter((item) => item.kind === "untracked");
+  Object.assign(repo.summary, { operations: [], conflicts: 0, changes: repo.files.length });
+  if (operation?.kind === "rebase") repo.summary.branch.name = operation.branch;
+  repo.undo.unshift(undoEntry("other", label));
   changed(repoId, "status", "operation", "refs");
 }
 
 /** Goes on, and stops once more in the rebase, to show what a second stop looks like. */
 async function advance(repoId: RepoId, action: "continue" | "skip"): Promise<OperationResult> {
   const { summary } = mockRepo(repoId);
-  const { operation } = summary;
+  const operation = summary.operations[0];
   if (!operation) throw mockError("invalidInput", "No operation in progress");
   if (action === "continue" && summary.conflicts > 0) throw unmerged();
   await pause(300);
   const git = operation.kind === "bisect" ? "bisect" : gitNames[operation.kind];
-  logCommand(repoId, [git, `--${action}`], 180);
+  logCommand(repoId, [git, `--${action}`], { durationMs: 180 });
   if (operation.kind === "rebase" && (operation.step ?? 1) < 6) {
     operation.step = 6;
     const files = shadersLater();
-    mockRepo(repoId).status = [];
+    mockRepo(repoId).files = [];
     load(stateOf(repoId), files);
     sync(repoId);
     changed(repoId, "refs");
@@ -241,10 +226,10 @@ async function advance(repoId: RepoId, action: "continue" | "skip"): Promise<Ope
       autostashConflict: false,
     };
   }
-  if (operation.kind === "merge") summary.ahead += 1;
-  finish(repoId, `${operation.kind} ${operation.source ?? ""}`);
+  if (operation.kind === "merge") summary.branch.ahead += 1;
+  finish(repoId, `${operation.kind} ${operation.branch ?? ""}`);
   return {
-    outcome: { type: "completed", head: summary.headSha ?? "" },
+    outcome: { type: "completed", head: summary.branch.oid ?? "" },
     output: "",
     autostashConflict: false,
   };
@@ -265,14 +250,12 @@ const forwardPatches =
 const leave =
   (action: "abort" | "quit") =>
   async ({ repoId }: { repoId: RepoId }) => {
-    const { operation } = mockRepo(repoId).summary;
+    const operation = mockRepo(repoId).summary.operations[0];
     if (!operation) return;
     await pause(200);
-    logCommand(
-      repoId,
-      [operation.kind === "bisect" ? "bisect" : gitNames[operation.kind], `--${action}`],
-      70,
-    );
+    logCommand(repoId, [operation.kind === "bisect" ? "bisect" : gitNames[operation.kind], `--${action}`], {
+      durationMs: 70,
+    });
     finish(repoId, `${operation.kind} --${action}`);
   };
 
@@ -309,7 +292,7 @@ export const mockHandlers: MockHandlers = {
   }) => {
     for (const path of paths) entryOf(repoId, path);
     await pause(120);
-    logCommand(repoId, ["checkout", `--${side}`, "--", ...paths], 12);
+    logCommand(repoId, ["checkout", `--${side}`, "--", ...paths], { durationMs: 12 });
     settle(repoId, paths, `Resolve ${paths.length} files`, side);
   },
   conflict_resolve_regions: ({
@@ -382,7 +365,7 @@ export const mockHandlers: MockHandlers = {
   conflict_restore: async ({ repoId, paths }: { repoId: RepoId; paths: RepoPath[] }) => {
     const { open, initial } = stateOf(repoId);
     await pause(120);
-    logCommand(repoId, ["checkout", "--merge", "--", ...paths], 14);
+    logCommand(repoId, ["checkout", "--merge", "--", ...paths], { durationMs: 14 });
     for (const path of paths) {
       const fixture = initial.get(path);
       if (!fixture) throw mockError("invalidInput", `${path} was not in conflict`);
@@ -434,9 +417,14 @@ export const mockHandlers: MockHandlers = {
   operation_list: ({ repoId }: { repoId: RepoId }) => operationsOf(repoId),
   rebase_state: ({ repoId }: { repoId: RepoId }) => rebaseStateOf(repoId),
   commit_prepared_message: ({ repoId }: { repoId: RepoId }) => {
-    const { operation } = mockRepo(repoId).summary;
+    const { summary, branches } = mockRepo(repoId);
+    const operation = summary.operations[0];
     if (operation?.kind !== "merge") return null;
-    return { message: `Merge branch '${operation.source}' into ${operation.target}`, source: "merge" };
+    const merged = branches.local.find(({ tip }) => tip.oid === operation.commits[0]);
+    return {
+      message: `Merge branch '${merged?.name ?? operation.commits[0]}' into ${summary.branch.name}`,
+      source: "merge",
+    };
   },
   merge_continue: forward("continue"),
   merge_abort: leave("abort"),
@@ -456,17 +444,12 @@ export const mockHandlers: MockHandlers = {
 
   undo_state: ({ repoId }: { repoId: RepoId }) => {
     const { undo, redo } = mockRepo(repoId);
-    const entries = undo.map(({ id }) => ({
-      id,
-      operation: id.startsWith("conflict") ? "conflictResolve" : "other",
-      reverts: null,
-    }));
+    const entries = [...undo];
     if (stateOf(repoId).isStashApplied) {
-      const index = entries.findIndex((item) => item.operation === "other");
+      const index = entries.findIndex((item) => !item.operation.startsWith("conflict"));
       entries.splice(index === -1 ? entries.length : index, 0, {
+        ...undoEntry("stashApply", null),
         id: "stash",
-        operation: "stashApply",
-        reverts: null,
       });
     }
     return { undo: undo[0] ?? null, redo: redo[0] ?? null, entries };

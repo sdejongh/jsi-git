@@ -10,18 +10,19 @@
   "cleanGuidance": "Modifiez un fichier dans votre éditeur habituel et il apparaîtra ici.",
   "kind": {
     "added": "Ajouté",
-    "conflicted": "En conflit",
     "copied": "Copié",
     "deleted": "Supprimé",
     "modified": "Modifié",
     "renamed": "Renommé",
     "typeChanged": "Type modifié",
-    "untracked": "Nouveau, pas encore suivi"
+    "untracked": "Nouveau, pas encore suivi",
+    "unmerged": "En conflit"
   },
   "several_one": "{{count}} fichier sélectionné",
   "several_many": "{{count}} fichiers sélectionnés",
   "several_other": "{{count}} fichiers sélectionnés",
   "noDifference": "Plus aucune différence dans ce fichier",
   "choose": "Aucun fichier sélectionné",
-  "chooseGuidance": "Cliquez sur un fichier pour voir ce qui a changé."
+  "chooseGuidance": "Cliquez sur un fichier pour voir ce qui a changé.",
+  "noText": "Pas de texte à comparer"
 }

@@ -1,10 +1,17 @@
 <!doctype html>
-<html lang="en" data-mode="guided" data-theme="light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JSI Git</title>
+    <style>
+      /* Until the settings are read. The application already gave its theme to the window. */
+      :root {
+        color-scheme: light dark;
+        background: light-dark(oklch(0.967 0.005 215), oklch(0.2 0.014 225));
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

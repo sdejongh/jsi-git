@@ -1,13 +1,9 @@
 {
   "title": "Informations du dépôt",
-  "description": "L’emplacement du dépôt, ses dépôts distants et l’identité utilisée pour vos commits.",
+  "description": "L’emplacement du dépôt, ce qu’il suit et ses dépôts distants.",
   "branchCopied": "{{name}} copié",
-  "commits": "Commits",
   "copyBranch": "Copier le nom de la branche",
-  "defaultBranch": "Branche par défaut",
   "format": "Format des objets",
-  "identity": "Identité",
-  "identityHelp": "Enregistrée comme auteur de vos commits dans ce dépôt.",
   "none": "Aucun",
   "openFolder": "Ouvrir le dossier",
   "openTerminal": "Ouvrir dans un terminal",
@@ -17,5 +13,7 @@
     "title": "Historique partiel",
     "help": "Ce dépôt a été cloné sans ses commits les plus anciens."
   },
-  "size": "Taille de l’historique"
+  "gitDir": "Données de git",
+  "branch": "Branche actuelle",
+  "upstream": "Suit"
 }

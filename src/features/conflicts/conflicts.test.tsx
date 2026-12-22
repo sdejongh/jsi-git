@@ -193,7 +193,7 @@ describe("other kinds of files", () => {
 
   it("sends a name that is not UTF-8 back as it came", async () => {
     const read = vi.fn((_: { path: string }) => {
-      throw mockError("Unknown", "stop here");
+      throw mockError("unknown", "stop here");
     });
     override("conflict_read", read);
     await show("repo-11");

@@ -1,38 +1,214 @@
 {
-  "AuthFailed": {
-    "title": "The server refused the sign-in",
-    "help": "The token, password or SSH key was not accepted. Check the account used for this server, then try again."
+  "alreadyExists": {
+    "help": "Choose another name or another place.",
+    "title": "This already exists"
   },
-  "Cancelled": {
-    "title": "Cancelled",
-    "help": "The operation was stopped before it finished."
+  "authFailed": {
+    "help": "The token, password or SSH key was not accepted. Check the account used for this server, then try again.",
+    "title": "The server refused the sign-in"
   },
-  "Conflict": {
-    "title": "Some files are in conflict",
-    "help": "Both sides changed the same lines. Choose what to keep in each file, then continue."
+  "branchCheckedOut": {
+    "help": "It is checked out here or in another worktree.",
+    "title": "This branch is in use"
   },
-  "DirtyWorktree": {
-    "title": "Your changes are in the way",
-    "help": "This would overwrite files you have changed. Commit them or put them in a stash first."
+  "branchNotMerged": {
+    "help": "Deleting it would lose them.",
+    "title": "This branch has commits that are nowhere else"
   },
-  "HookFailed": {
-    "title": "A hook stopped the operation",
-    "help": "A script of this repository ran a check that failed. Its message is in the activity panel."
+  "cancelled": {
+    "help": "The operation was stopped before it finished.",
+    "title": "Cancelled"
   },
-  "LockHeld": {
-    "title": "Another git process is running",
-    "help": "Git locks the repository while it works. Wait for the other program to finish, then try again."
+  "confirmationRequired": {
+    "help": "The command can lose work, so nothing was done.",
+    "title": "This needs your confirmation"
   },
-  "NonFastForward": {
-    "title": "The remote has commits you don’t have",
-    "help": "Pull to bring them in, then push again. Nothing was sent."
+  "conflict": {
+    "help": "Both sides changed the same lines. Choose what to keep in each file, then continue.",
+    "title": "Some files are in conflict"
   },
-  "NotARepository": {
-    "title": "This folder is not a git repository",
-    "help": "It may have been moved, renamed or deleted, or its drive may be disconnected."
+  "corruptRepository": {
+    "help": "Some data of git is missing or unreadable. Make a copy of the folder before any repair.",
+    "title": "The repository is damaged"
   },
-  "Unknown": {
-    "title": "Git reported an error",
-    "help": "This is the message from git. The full command is in the activity panel."
+  "directoryNotFound": {
+    "help": "It may have been moved, renamed or deleted, or its drive may be disconnected.",
+    "title": "The folder does not exist"
+  },
+  "dirtyWorktree": {
+    "help": "This would overwrite files you have changed. Commit them or put them in a stash first.",
+    "title": "Your changes are in the way"
+  },
+  "diskFull": {
+    "help": "Free some space, then try again.",
+    "title": "The disk is full"
+  },
+  "divergentBranches": {
+    "help": "Choose how to combine them: a merge or a rebase.",
+    "title": "Both sides have new commits"
+  },
+  "duplicateOperation": {
+    "help": "Wait for it to finish.",
+    "title": "This operation is already running"
+  },
+  "gitNotFound": {
+    "help": "Install git, or give its location in Settings.",
+    "title": "Git was not found"
+  },
+  "gitTooOld": {
+    "help": "Update git to use this feature.",
+    "title": "This version of git is too old"
+  },
+  "hookFailed": {
+    "help": "A script of this repository ran a check that failed. Its message is in the activity panel.",
+    "title": "A hook stopped the operation"
+  },
+  "hostKeyVerification": {
+    "help": "Its SSH key is not trusted, or it changed. If it changed without notice, do not connect.",
+    "title": "The server could not be verified"
+  },
+  "identityMissing": {
+    "help": "Commits carry a name and an email address. Set them, then try again.",
+    "title": "Git does not know who you are"
+  },
+  "invalidInput": {
+    "help": "Correct it as explained below, then try again.",
+    "title": "This value is not accepted"
+  },
+  "invalidSettings": {
+    "help": "The previous value was kept.",
+    "title": "This setting is not valid"
+  },
+  "io": {
+    "help": "The message of the system is below.",
+    "title": "A file could not be read or written"
+  },
+  "keyringUnavailable": {
+    "help": "No keyring is available. They are kept until you close the application.",
+    "title": "Passwords cannot be saved on this system"
+  },
+  "leaseRejected": {
+    "help": "The branch on the server is not the one you last saw. Fetch, look at the new commits, then decide.",
+    "title": "Someone else pushed in the meantime"
+  },
+  "lockHeld": {
+    "help": "Git locks the repository while it works. Wait for the other program to finish, then try again.",
+    "title": "Another git process is running"
+  },
+  "mainlineRequired": {
+    "help": "Say which parent to compare it with.",
+    "title": "This is a merge commit"
+  },
+  "network": {
+    "help": "Check your connection, or the VPN or proxy if there is one.",
+    "title": "The server could not be reached"
+  },
+  "noOperationInProgress": {
+    "help": "It was probably finished in another program.",
+    "title": "There is no operation in progress"
+  },
+  "noUpstream": {
+    "help": "Publish it first, or choose the branch it follows.",
+    "title": "This branch does not follow a remote branch"
+  },
+  "nonFastForward": {
+    "help": "Pull to bring them in, then push again. Nothing was sent.",
+    "title": "The remote has commits you don’t have"
+  },
+  "notARepository": {
+    "help": "Choose the folder that contains .git, or look for repositories in the subfolders.",
+    "title": "This folder is not a git repository"
+  },
+  "notRegistered": {
+    "help": "Add it again to work with it.",
+    "title": "This repository is no longer in the list"
+  },
+  "nothingToCommit": {
+    "help": "Stage a change first.",
+    "title": "There is nothing to commit"
+  },
+  "nothingToUndo": {
+    "help": "Everything was undone already.",
+    "title": "There is nothing to undo"
+  },
+  "operationInProgress": {
+    "help": "Continue or abort the merge, rebase or other operation in progress first.",
+    "title": "Another operation is not finished"
+  },
+  "parse": {
+    "help": "This is a defect of JSI Git. Please report it with the message below.",
+    "title": "The answer of git was not understood"
+  },
+  "patchFailed": {
+    "help": "The files have changed since it was made.",
+    "title": "The patch does not apply"
+  },
+  "pathNotFound": {
+    "help": "It may have been renamed or deleted in this version.",
+    "title": "This file does not exist here"
+  },
+  "permissionDenied": {
+    "help": "You do not have the rights to read or write one of the files.",
+    "title": "Access denied"
+  },
+  "promptClosed": {
+    "help": "The operation that needed the answer is over.",
+    "title": "This question is no longer asked"
+  },
+  "remoteNotFound": {
+    "help": "Check its address, and that your account may see it.",
+    "title": "The remote repository was not found"
+  },
+  "remoteRejected": {
+    "help": "A rule of the server forbids it, such as a protected branch. Its message is below.",
+    "title": "The server refused the push"
+  },
+  "revisionNotFound": {
+    "help": "It may have been deleted, or a fetch may be needed.",
+    "title": "This commit or branch does not exist"
+  },
+  "shuttingDown": {
+    "help": "Nothing more can start.",
+    "title": "The application is closing"
+  },
+  "signingFailed": {
+    "help": "Check the signing key and the program that uses it.",
+    "title": "The signature failed"
+  },
+  "staleDiff": {
+    "help": "What was on screen is out of date. Look at it again, then retry.",
+    "title": "The file changed in the meantime"
+  },
+  "storage": {
+    "help": "The change will be lost when you close the application.",
+    "title": "The settings could not be saved"
+  },
+  "toolFailed": {
+    "help": "Check its command in Settings.",
+    "title": "The program did not start"
+  },
+  "toolNotFound": {
+    "help": "Install it, or choose another one in Settings.",
+    "title": "This program was not found"
+  },
+  "unknown": {
+    "help": "This is the message from git. The full command is in the activity panel.",
+    "title": "Git reported an error"
+  },
+  "unmergedFiles": {
+    "help": "Resolve them before you go on.",
+    "title": "Some files are still in conflict"
+  },
+  "unrelatedHistories": {
+    "help": "The two sides do not share any commit. Check that it is the right repository.",
+    "title": "These histories have nothing in common"
+  },
+  "unsafeRepository": {
+    "help": "Git refuses to work in it for your safety. The message below gives the command that trusts this folder.",
+    "title": "This repository belongs to another user"
+  },
+  "unsupported": {
+    "help": "Your version of git or this repository does not allow it.",
+    "title": "This is not supported"
   }
 }

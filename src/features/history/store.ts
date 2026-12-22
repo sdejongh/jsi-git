@@ -1,40 +1,34 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 import type { RepoId } from "@/ipc/types";
+import { useViewPreference } from "@/stores/settings";
 import { useWorkspace } from "@/stores/workspace";
 import { type Filters, noFilters } from "./query";
 
 export const viewId = "history";
 
+/** Filters and searches belong to the session: they are not saved. */
 interface HistoryState {
   filters: Record<RepoId, Filters>;
   /** The commit the list should scroll to, loading pages until it is there. */
   reveal: Record<RepoId, string | undefined>;
-  fileLayout: "list" | "tree";
   setFilters: (repoId: RepoId, values: Partial<Filters>) => void;
   clearFilters: (repoId: RepoId) => void;
   setReveal: (repoId: RepoId, oid: string | undefined) => void;
-  setFileLayout: (layout: "list" | "tree") => void;
 }
 
-export const useHistory = create<HistoryState>()(
-  persist(
-    (set) => ({
-      filters: {},
-      reveal: {},
-      fileLayout: "list",
-      setFilters: (repoId, values) =>
-        set(({ filters }) => ({
-          filters: { ...filters, [repoId]: { ...(filters[repoId] ?? noFilters), ...values } },
-        })),
-      clearFilters: (repoId) => set(({ filters }) => ({ filters: { ...filters, [repoId]: noFilters } })),
-      setReveal: (repoId, oid) => set(({ reveal }) => ({ reveal: { ...reveal, [repoId]: oid } })),
-      setFileLayout: (fileLayout) => set({ fileLayout }),
-    }),
-    // Filters and searches belong to the session; only the preference is kept.
-    { name: "history", version: 1, partialize: ({ fileLayout }) => ({ fileLayout }) },
-  ),
-);
+export const useHistory = create<HistoryState>()((set) => ({
+  filters: {},
+  reveal: {},
+  setFilters: (repoId, values) =>
+    set(({ filters }) => ({
+      filters: { ...filters, [repoId]: { ...(filters[repoId] ?? noFilters), ...values } },
+    })),
+  clearFilters: (repoId) => set(({ filters }) => ({ filters: { ...filters, [repoId]: noFilters } })),
+  setReveal: (repoId, oid) => set(({ reveal }) => ({ reveal: { ...reveal, [repoId]: oid } })),
+}));
+
+/** Whether the files of a commit show as a list or as a tree. */
+export const useFileLayout = () => useViewPreference<"list" | "tree">("history.fileLayout", "list");
 
 export const useFilters = (repoId: RepoId) => useHistory((state) => state.filters[repoId] ?? noFilters);
 

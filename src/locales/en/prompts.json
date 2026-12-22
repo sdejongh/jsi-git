@@ -1,0 +1,106 @@
+{
+  "askedBy": "Asked by:",
+  "aServer": "the server",
+  "original": "Original message",
+  "show": "Show what is typed",
+  "hide": "Hide what is typed",
+  "refused": "That was not accepted. Try again.",
+  "username": {
+    "title": "Sign in to {{host}}",
+    "why": "{{host}} wants to know who you are before it gives access to this repository.",
+    "label": "User name",
+    "help": "The name of your account on this server.",
+    "submit": "Continue"
+  },
+  "password": {
+    "title": "Password for {{host}}",
+    "why": "{{host}} needs it to check your account. It is sent to this server only.",
+    "label": "Password or access token",
+    "help": "GitHub, and GitLab with two-factor sign-in, accept only an access token here. Create one in the settings of your account.",
+    "submit": "Sign in"
+  },
+  "passwordFor": {
+    "why": "{{host}} needs it to check the account {{username}}. It is sent to this server only."
+  },
+  "passphrase": {
+    "title": "Passphrase of your SSH key",
+    "why": "Your key is protected. The passphrase unlocks it on this computer and is not sent anywhere.",
+    "label": "Passphrase",
+    "help": "The one you chose when you created the key.",
+    "submit": "Unlock"
+  },
+  "oneTimeCode": {
+    "title": "Verification code for {{host}}",
+    "why": "{{host}} asks for a second proof of your identity.",
+    "label": "Code",
+    "help": "Look in your authentication app or your messages. The code is used only once.",
+    "submit": "Verify"
+  },
+  "other": {
+    "title": "Git has a question",
+    "why": "A program started by git needs an answer to go on. Its question is below.",
+    "label": "Answer",
+    "help": "It is hidden, because it may be a secret.",
+    "submit": "Answer"
+  },
+  "hostKey": {
+    "title": "Do you trust {{host}}?",
+    "why": "It is the first time you connect to this server with SSH. Someone could pretend to be it.",
+    "fingerprint": "Fingerprint of its key",
+    "check": "Compare it with the one the server publishes, for example in the documentation of GitHub or GitLab. If you accept, it is remembered.",
+    "accept": "It is the right one, connect",
+    "refuse": "Do not connect"
+  },
+  "confirm": {
+    "title": "Confirm",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "notice": {
+    "title": "Waiting for you"
+  },
+  "remember": {
+    "label": "Remember it",
+    "no": "No",
+    "session": "Until I close JSI Git",
+    "keyring": "On this computer",
+    "noHelp": "It will be asked again next time.",
+    "sessionHelp": "It stays in memory and is never written to the disk.",
+    "keyringHelp": "It is stored in the protected keyring of your system.",
+    "noKeyring": "No keyring is available on this system, so nothing can be saved for later."
+  },
+  "editor": {
+    "cancel": "Cancel the operation",
+    "comments": "Lines that start with # are explanations from git and are left out.",
+    "commitMessage": {
+      "title": "Commit message",
+      "help": "Git needs a message to finish. The first line is the title.",
+      "submit": "Use this message"
+    },
+    "tagMessage": {
+      "title": "Tag message",
+      "help": "It describes what the tag marks, such as a release.",
+      "submit": "Use this message"
+    },
+    "rebaseTodo": {
+      "title": "Steps of the rebase",
+      "help": "Git applies these lines from top to bottom.",
+      "submit": "Start"
+    },
+    "branchDescription": {
+      "title": "Description of the branch",
+      "help": "It is kept in this repository only.",
+      "submit": "Save"
+    },
+    "note": {
+      "title": "Note",
+      "help": "It is attached to the commit without changing it.",
+      "submit": "Save"
+    },
+    "other": {
+      "title": "Edit this text",
+      "help": "Git asks you to check or complete this file before it goes on.",
+      "submit": "Save and continue"
+    }
+  }
+}
