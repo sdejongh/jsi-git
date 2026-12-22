@@ -28,7 +28,8 @@ const FIRST_SLICE_MS = 12;
 /** Work done at a time afterwards, below the length of a frame. */
 const SLICE_MS = 6;
 
-const highlighter = tagHighlighter([
+/** The same colours for the code editors. */
+export const highlighter = tagHighlighter([
   { tag: tags.comment, class: "tok-comment" },
   { tag: [tags.keyword, tags.self, tags.tagName, tags.operatorKeyword], class: "tok-keyword" },
   {

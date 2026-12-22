@@ -10,6 +10,7 @@ export {
   askMock,
   asOperation,
   changed,
+  emitMock,
   logCommand,
   type MockHandler,
   type MockHandlers,
@@ -18,6 +19,7 @@ export {
   overrideMock,
   pause,
   playProgress,
+  untilCancelled,
 } from "./core";
 export { undoEntry } from "./data";
 export { configureMock, mockRepo, resetMockState, updateSummary } from "./handlers";

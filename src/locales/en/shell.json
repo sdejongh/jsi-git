@@ -304,6 +304,8 @@
       "notesPrune": "Prune notes",
       "notesRemove": "Remove note",
       "notesSet": "Edit note",
+      "p4Rebase": "Rebase on Perforce",
+      "p4Submit": "Send to Perforce",
       "patchApply": "Apply a patch",
       "pickAbort": "Abort the cherry-pick or revert",
       "pickContinue": "Continue the cherry-pick or revert",

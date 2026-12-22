@@ -53,5 +53,12 @@
       "unmerged": "En conflit"
     }
   },
-  "moreOptions": "Plus d’options"
+  "moreOptions": "Plus d’options",
+  "chooseFolder": "Dossier…",
+  "editor": {
+    "save": "Enregistrer",
+    "discard": "Abandonner mes modifications",
+    "unsaved": "Pas encore enregistré",
+    "notText": "Ce fichier n’est pas du texte simple : il ne peut qu’être lu ici"
+  }
 }
