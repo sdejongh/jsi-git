@@ -2,11 +2,11 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag for the draft release, for example v0.1.0'
+        description: "Tag for the draft release, for example v0.1.0"
         required: true
         type: string
 

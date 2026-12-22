@@ -130,7 +130,16 @@ describe("runOperation", () => {
     });
     expect(result).toBe(42);
     expect(await screen.findByText("Branch reset")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    const button = screen.getByRole("button", { name: "Undo" });
+    // Radix ignores clicks in the toast area until the first toast has registered, one render later.
+    await vi.waitFor(
+      () => expect(button.closest("[role=region]")).not.toHaveStyle({ pointerEvents: "none" }),
+      {
+        timeout: 100,
+        interval: 1,
+      },
+    );
+    await userEvent.click(button);
     await vi.waitFor(() => expect(undo).toHaveBeenCalled());
   });
 

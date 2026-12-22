@@ -20,7 +20,7 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "tauri": "tauri",
     "i18n:fix": "node scripts/fix-french-typography.mjs",
-    "bindings": "node scripts/not-available.mjs bindings",
+    "bindings": "node scripts/bindings.mjs",
     "e2e": "node scripts/not-available.mjs e2e"
   },
   "dependencies": {
