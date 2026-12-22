@@ -2170,7 +2170,30 @@ async fn tags_of_files_are_announced_because_they_are_not_filtered() {
         filter: remove(&["secret"]),
     };
     let plan = planned(&repo, &rewrite, &options).await;
-    assert_eq!(plan.retained_refs, ["refs/tags/directory", "refs/tags/file"]);
+    assert_eq!(
+        plan.retained_refs,
+        ["refs/tags/directory", "refs/tags/file"]
+    );
     let plan = planned(&repo, &reword("main", "new"), &options).await;
     assert!(plan.retained_refs.is_empty());
+}
+
+#[tokio::test]
+async fn a_merge_that_loses_its_first_parent_is_compared_with_the_other() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    let side = repo.commit_file("b", "1", "side");
+    // Merged without its changes.
+    let merge = raw_commit(&repo, &tree(&repo, &root), &[&root, &side], 1, b"\nmerge\n");
+    repo.run(&["reset", "--quiet", "--hard", &merge]);
+    let options = RewriteOptions {
+        emptied: Some(EmptiedCommits::Drop),
+        ..RewriteOptions::default()
+    };
+    let rewrite = Rewrite::DropCommit { commit: rev(&root) };
+    let outcome = rewrite_with(&repo, &rewrite, &options).await;
+    assert_eq!(outcome.commits.len(), 3);
+    assert!(files(&repo, "main").is_empty());
+    assert_eq!(files(&repo, "main~1"), ["b"]);
 }

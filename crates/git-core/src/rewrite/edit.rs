@@ -302,7 +302,7 @@ impl Replay<'_> {
                 Some(new) => Arc::new(diff_trees(self.objects, tree, *new).await?),
                 None => self.carry(position, &old_parents).await?,
             };
-            if parents.len() < 2 && self.is_emptied(position, &changes).await? {
+            if parents.len() < 2 && self.is_emptied(position, &changes, parents.first()).await? {
                 self.rewritten.emptied.push(oid);
                 if emptied == EmptiedCommits::Drop {
                     self.places.insert(oid, Place { parents, changes });
@@ -482,11 +482,22 @@ impl Replay<'_> {
         Ok(result)
     }
 
-    /// Whether a commit that changed something has now the same tree as its only parent.
-    async fn is_emptied(&mut self, position: usize, changes: &Changes) -> Result<bool> {
+    /// Whether a commit that changed something, or merged, has now the same tree as `remaining`, its
+    /// only parent.
+    async fn is_emptied(
+        &mut self,
+        position: usize,
+        changes: &Changes,
+        remaining: Option<&Parent>,
+    ) -> Result<bool> {
         let oid = self.order[position];
         let parents = self.commits[&oid].parents()?;
-        let Some(parent) = parents.first() else {
+        // Not the first of a merge if that one is gone.
+        let found = parents
+            .iter()
+            .find(|parent| self.place(parent).parents.first() == remaining)
+            .copied();
+        let Some(parent) = &found else {
             // Only the oldest commit can be a root.
             let empty = self.objects.empty_tree()?;
             let tree = self.tree(&oid)?;
@@ -497,7 +508,7 @@ impl Replay<'_> {
             return Ok(tree == empty);
         };
         let moved = self.place(parent).changes;
-        if moved.is_empty() && changes.is_empty() {
+        if moved.is_empty() && changes.is_empty() && parents.len() == 1 {
             return Ok(false);
         }
         self.load_diffs(position).await?;
