@@ -697,6 +697,7 @@ pub fn edit(
                     .trim_ascii_start()
                     .to_vec();
                 commit.author = [format!("{name} <{email}> ").as_bytes(), &date].concat();
+                commit.author.truncate(commit.author.trim_ascii_end().len());
             }
             if let Some(date) = author_date {
                 commit.author = with_date(&commit.author, date);
