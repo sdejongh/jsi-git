@@ -153,6 +153,6 @@
   "aside": {
     "waiting": "Vos modifications non commitées sont mises de côté. Elles reviennent à la fin de la recherche.",
     "restored": "Vos modifications non commitées sont rétablies",
-    "kept": "Vos modifications n'ont pas pu être rétablies proprement. Elles sont conservées dans un stash."
+    "kept": "Vos modifications n’ont pas pu être rétablies proprement. Elles sont conservées dans un stash."
   }
 }
