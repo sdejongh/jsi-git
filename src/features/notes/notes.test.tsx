@@ -60,7 +60,7 @@ describe("changing notes", () => {
   });
 });
 
-it("asks for a decision when two lists disagree, then finishes the merge", async () => {
+it("asks for a decision when two lists disagree, before the merge can end", async () => {
   await renderApp({ viewId: "notes" });
   await act(async () => void (await mergeInto(repoId, usual, "refs/notes/review", "manual")));
   expect((await screen.findAllByText("1 note needs your decision")).length).toBeGreaterThan(0);

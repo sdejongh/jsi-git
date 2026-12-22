@@ -63,7 +63,7 @@ it("never turns on a schedule without saying what it changes", async () => {
   await renderApp({ viewId: "maintenance" });
   await userEvent.click(await screen.findByRole("tab", { name: "Automatic and speed" }));
   await userEvent.click(await screen.findByRole("button", { name: "Turn on…" }));
-  expect(await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"))).toHaveTextContent(
+  expect(await screen.findByRole("dialog")).toHaveTextContent(
     "A scheduled task is added to your user account",
   );
   expect(calls).not.toHaveBeenCalled();
