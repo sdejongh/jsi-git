@@ -1,0 +1,155 @@
+{
+  "title": "Find a regression",
+  "cancel": "Cancel",
+  "starting": "Starting the search",
+  "marking": "Recording your answer",
+  "stopping": "Ending the search",
+  "intro": {
+    "title": "Which commit broke it?",
+    "text": "Give one version that has the problem and an older one that did not. Git picks a commit halfway, you try it and answer, and each answer halves what is left. A thousand commits take about ten tries. Your branch is left as it is."
+  },
+  "start": {
+    "bad": "Broken version",
+    "badHelp": "A commit where the problem happens. HEAD is where you are now.",
+    "good": "Working version",
+    "goodHelp": "An older one, without the problem: a release tag is a good choice.",
+    "later": "Choose later",
+    "advanced": "Other options",
+    "badTerm": "Word for the broken ones",
+    "goodTerm": "Word for the working ones",
+    "paths": "Only commits that change",
+    "pathsHelp": "One file or folder per line.",
+    "firstParent": "Do not look inside merged branches",
+    "noCheckout": "Do not change the files (BISECT_HEAD only)",
+    "go": "Start searching",
+    "setAside": "Set my uncommitted changes aside and bring them back at the end"
+  },
+  "terms": {
+    "both": "Give both words or none.",
+    "characters": "Letters, digits, - and _ only.",
+    "same": "The two words must differ."
+  },
+  "current": {
+    "checkedOut": "Try this version, now in your working tree",
+    "head": "Commit to test (BISECT_HEAD)",
+    "ask": "Does the problem happen here?",
+    "askCustom": "Is this one {{good}} or {{bad}}?"
+  },
+  "verdict": {
+    "good": "It works",
+    "bad": "It is broken",
+    "skip": "Cannot tell",
+    "custom": "It is {{term}}"
+  },
+  "verdictName": {
+    "good": "{{term}}",
+    "bad": "{{term}}",
+    "skip": "skipped"
+  },
+  "remaining_one": "{{count}} commit left to examine.",
+  "remaining_other": "{{count}} commits left to examine.",
+  "stepsLeft_one": "About {{count}} test left.",
+  "stepsLeft_other": "About {{count}} tests left.",
+  "limitedTo": "Only commits changing: {{paths}}",
+  "waiting": {
+    "bad": "Now choose a version that has the problem.",
+    "good": "Now choose an older version without the problem.",
+    "choose": "Choose a commit",
+    "confirm": "Use this one"
+  },
+  "inconclusive": "The commits that are left were all skipped: the problem came with one of these.",
+  "candidates": {
+    "title_one": "{{count}} commit still suspected",
+    "title_other": "{{count}} commits still suspected",
+    "label": "Suspected commits"
+  },
+  "found": {
+    "label": "The problem appeared with this commit",
+    "see": "See the commit",
+    "revert": "Revert it…",
+    "branch": "Create a branch here…",
+    "next": "Read what it changes, undo it with a revert, or start a branch from it to fix it. Ending the search brings you back where you were."
+  },
+  "revert": {
+    "title": "Revert “{{subject}}”?",
+    "description": "The search ends, you return to your branch, and a new commit undoes this one. You can undo this.",
+    "confirm": "End the search and revert",
+    "running": "Reverting",
+    "done": "Commit reverted",
+    "nothing": "Nothing to revert"
+  },
+  "branch": {
+    "title": "Create a branch at this commit",
+    "description": "The branch starts at {{hash}}. You stay where you are.",
+    "name": "Branch name",
+    "confirm": "Create the branch",
+    "running": "Creating {{name}}",
+    "done": "Branch {{name}} created"
+  },
+  "stop": {
+    "button": "End the search",
+    "finish": "Go back to where I was",
+    "title": "End the search?",
+    "confirm": "End the search"
+  },
+  "forget": {
+    "description": "Your answers so far are forgotten. Copy the log first to resume later."
+  },
+  "replay": {
+    "resume": "Resume from a log",
+    "paste": "Log of an earlier search",
+    "title": "Replace this search?",
+    "confirm": "Replay the log",
+    "running": "Replaying the log"
+  },
+  "run": {
+    "title": "Let a command answer",
+    "command": "Command that tests a version",
+    "help": "Exit code 0 means it works, 125 cannot tell, any other code up to 127 broken.",
+    "go": "Run automatically…",
+    "cancel": "Stop the command",
+    "output": "Output of the command",
+    "running": "Searching automatically",
+    "warningTitle": "Run this command on old versions?",
+    "warning": "It runs in a shell, with your rights, once per version tested, against older code and its scripts. Only run what you trust.",
+    "acknowledge": "I trust this command and this repository",
+    "confirm": "Run the command"
+  },
+  "log": {
+    "title": "Log of the search",
+    "label": "Log",
+    "help": "To correct a wrong answer, delete its line and replay.",
+    "copy": "Copy",
+    "copied": "Log copied",
+    "replay": "Replay this log"
+  },
+  "banner": {
+    "title": "Searching for the commit that broke it",
+    "found": "The commit that broke it was found",
+    "inconclusive": "The search cannot narrow it further",
+    "open": "Open the search"
+  },
+  "command": {
+    "open": "Find the commit that introduced a problem",
+    "good": "Search: this version works",
+    "bad": "Search: this version is broken",
+    "skip": "Search: cannot tell for this version",
+    "stop": "End the search for a regression"
+  },
+  "menu": {
+    "from": {
+      "bad": "Find a regression: this one is broken…",
+      "good": "Find a regression: this one works…"
+    },
+    "mark": {
+      "good": "Search: mark as working",
+      "bad": "Search: mark as broken",
+      "skip": "Search: skip"
+    }
+  },
+  "aside": {
+    "waiting": "Your uncommitted changes are set aside. They come back when you end the search.",
+    "restored": "Your uncommitted changes are back",
+    "kept": "Your changes could not be put back cleanly. They are kept in a stash."
+  }
+}

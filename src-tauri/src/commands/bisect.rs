@@ -1,7 +1,9 @@
 //! Finding the commit that introduced a change.
 
 use git_core::{
-    bisect::{self, BisectRunResult, BisectStartOptions, BisectState, BisectVerdict},
+    bisect::{
+        self, BisectResetResult, BisectRunResult, BisectStartOptions, BisectState, BisectVerdict,
+    },
     validate::Revision,
 };
 
@@ -65,7 +67,7 @@ pub async fn bisect_reset(
     repo_id: RepoId,
     revision: Option<Revision>,
     op_id: Option<OpId>,
-) -> AppResult<()> {
+) -> AppResult<BisectResetResult> {
     state
         .write(&repo_id, "bisect_reset")
         .op(op_id)

@@ -1,0 +1,128 @@
+{
+  "title": "Files",
+  "version": "Version shown",
+  "worktree": "Working tree",
+  "atRevision": "As of {{revision}}",
+  "filter": "Filter by name",
+  "tree": "Files and folders",
+  "results": "Matching files",
+  "loading": "Reading…",
+  "readingHistory": "Reading the last changes…",
+  "searchContents": "Search in the files",
+  "empty": "No file here",
+  "emptyHelp": "This version of the project holds no file yet.",
+  "filtering": {
+    "found_one": "{{count}} file found.",
+    "found_other": "{{count}} files found.",
+    "partial_one": "{{count}} file found. The project is too large to be listed in full.",
+    "partial_other": "{{count}} files found. The project is too large to be listed in full.",
+    "none": "No name matches"
+  },
+  "kind": {
+    "directory": "Folder",
+    "file": "File",
+    "executable": "Executable file",
+    "symlink": "Symbolic link",
+    "submodule": "Submodule"
+  },
+  "mark": {
+    "added": "New file, not committed",
+    "modified": "Changed since the last commit",
+    "renamed": "Renamed",
+    "untracked": "Not tracked by git",
+    "conflicted": "In conflict"
+  },
+  "choose": "Choose a file",
+  "chooseHelp": "Its content appears here.",
+  "chooseGuidance": "Use the arrows to move in the tree, Right to open a folder and Left to close it.",
+  "missing": "Not in this version",
+  "missingHelp": "This path does not exist in: {{revision}}.",
+  "folder": "A folder",
+  "folderHelp": "Choose one of its files. A right click on the folder exports it.",
+  "submodule": "A submodule",
+  "submoduleHelp": "Another repository included here, at commit {{oid}}.",
+  "breadcrumbs": "Path of the file",
+  "root": "Project",
+  "blame": "Blame",
+  "copyPath": "Copy the path",
+  "openEditor": "Open in the editor",
+  "moreActions": "More actions",
+  "lineCount_one": "{{count}} line",
+  "lineCount_other": "{{count}} lines",
+  "tooLarge": "Too large to show",
+  "tooLargeHelp": "This file is {{size}}.",
+  "readAnyway": "Read it anyway",
+  "binary": "Not a text file",
+  "binaryHelp": "Its content ({{type}}) cannot be shown as lines.",
+  "lossy": "Some characters are not valid UTF-8 and are replaced",
+  "lfs": "This is a Git LFS pointer",
+  "lfsHelp": "The real content is stored by LFS; this text only names it.",
+  "symlink": "Symbolic link",
+  "symlinkHelp": "The text below is the place it points to.",
+  "emptyFile": "This file is empty",
+  "display": "How to show it",
+  "image": "Image",
+  "source": "Source",
+  "imageOf": "Image of {{name}}",
+  "contentOf": "Content of {{path}}",
+  "attributes": {
+    "title": "Attributes (advanced)",
+    "none": "No attribute applies to this file."
+  },
+  "menu": {
+    "show": "Show in Files",
+    "compare": "Compare with another version…",
+    "save": "Save this version as…",
+    "restore": "Restore this version…",
+    "browse": "Browse the files of this commit",
+    "openFolder": "Open the folder",
+    "closeFolder": "Close the folder",
+    "exportFolder": "Export this folder…"
+  },
+  "destination": {
+    "file": "Save to",
+    "fileHelp": "Choose or type a full path",
+    "pick": "Save as",
+    "choose": "Choose…"
+  },
+  "cancel": "Cancel",
+  "save": {
+    "title": "Save this version as",
+    "description": "{{path}} as of {{revision}} is written to a new file. Your project does not change.",
+    "confirm": "Save the file",
+    "running": "Saving {{name}}",
+    "done": "File saved",
+    "filters": "Convert as a checkout would",
+    "filtersHelp": "Applies line endings and Git LFS. This runs the filter programs of your git configuration."
+  },
+  "replace": {
+    "title": "Replace the existing file?",
+    "description": "A file with this name is already there. Git keeps no copy of it: this cannot be undone.",
+    "confirm": "Replace the file"
+  },
+  "export": {
+    "title": "Export the project as an archive",
+    "folderTitle": "Export the folder {{folder}}",
+    "description": "The files of a commit, without the history. Changes you have not committed are left out.",
+    "format": "Format",
+    "prefix": "Folder inside the archive",
+    "prefixHelp": "Puts everything in this folder, such as project-1.0.",
+    "confirm": "Create the archive",
+    "running": "Creating the archive",
+    "done": "Archive created"
+  },
+  "restore": {
+    "title": "Restore this version?",
+    "description": "{{path}} in your working tree becomes what it was at {{revision}}. You can undo this.",
+    "confirm": "Restore the file",
+    "running": "Restoring {{path}}",
+    "done": "{{path}} restored from {{revision}}"
+  },
+  "compare": {
+    "title": "Compare {{path}}",
+    "from": "From",
+    "to": "to",
+    "worktree": "Working tree",
+    "same": "Both versions are identical"
+  }
+}

@@ -14,6 +14,7 @@ import {
 } from "@/components";
 import { CommitGraph } from "@/components/graph";
 import type { ViewProps } from "@/extensions";
+import { type HistorySearch, useIncomingParams } from "@/extensions/links";
 import { useBranches, useTags } from "@/ipc/branch";
 import { useLog, useLogStashes } from "@/ipc/history";
 import { useViewSelection } from "@/stores/workspace";
@@ -59,6 +60,13 @@ export default function HistoryList({ repoId, viewId, params }: ViewProps) {
   const loadMore = useCallback(() => {
     if (hasMore && !isFetchingNextPage) void fetchNextPage();
   }, [hasMore, isFetchingNextPage, fetchNextPage]);
+
+  // Another view asks to search the history: see @/extensions/links.
+  useIncomingParams(repoId, viewId, params, ({ search }) => {
+    if (!search) return;
+    clearFilters(repoId);
+    useHistory.getState().setFilters(repoId, search as HistorySearch);
+  });
 
   const handle = useRef<ListHandle>(null);
   const target = useHistory((state) => state.reveal[repoId]);

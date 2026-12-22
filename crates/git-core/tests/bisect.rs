@@ -163,3 +163,62 @@ fn terms_are_checked() {
         assert!(BisectTerm::new(bad).is_err(), "{bad}");
     }
 }
+
+#[tokio::test]
+async fn changes_not_committed_are_set_aside_and_come_back() {
+    let sandbox = Sandbox::new();
+    let (repo, commits) = history(&sandbox);
+    let git = repo.git().await;
+    repo.write("dir é/n", "staged");
+    repo.run(&["add", "--", "dir é/n"]);
+    repo.write("value", "edited");
+
+    let error = start(&git, &ends(&commits)).await.unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::DirtyWorktree);
+    assert_eq!(state(&git).await.unwrap(), None);
+    assert_eq!(repo.read("value"), b"edited");
+
+    let options = BisectStartOptions {
+        set_aside: true,
+        ..ends(&commits)
+    };
+    let found = start(&git, &options).await.unwrap();
+    assert!(found.set_aside);
+    assert_eq!(repo.read("value"), b"fine");
+
+    let ended = reset(&git, None).await.unwrap();
+    assert!(ended.restored && !ended.kept_in_stash);
+    assert_eq!(repo.read("value"), b"edited");
+    assert_eq!(repo.read("dir é/n"), b"staged");
+    assert_eq!(
+        repo.run(&["diff", "--cached", "--name-only", "-z"]),
+        "dir é/n\0"
+    );
+    assert_eq!(repo.run(&["diff", "--name-only", "-z"]), "value\0");
+    assert_eq!(repo.run(&["branch", "--show-current"]).trim(), "main");
+    assert_eq!(repo.run(&["stash", "list"]).trim(), "");
+}
+
+#[tokio::test]
+async fn an_ignored_file_that_old_versions_tracked_is_not_overwritten() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let first = repo.commit_file("local.conf", "from the repository", "c1");
+    repo.commit_file("value", "a", "c2");
+    repo.run(&["rm", "--quiet", "--", "local.conf"]);
+    repo.commit_file(".gitignore", "local.conf\n", "c3");
+    let last = repo.commit_file("value", "b", "c4");
+    repo.write("local.conf", "only copy");
+    let git = repo.git().await;
+
+    let options = BisectStartOptions {
+        bad: Some(revision(&last)),
+        good: vec![revision(&first)],
+        ..BisectStartOptions::default()
+    };
+    let error = start(&git, &options).await.unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::DirtyWorktree);
+    assert!(error.message.contains("local.conf"), "{}", error.message);
+    assert_eq!(repo.read("local.conf"), b"only copy");
+    assert_eq!(state(&git).await.unwrap(), None);
+}
