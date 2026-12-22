@@ -1,0 +1,358 @@
+{
+  "title": "Réglages de git",
+  "description": "Le comportement de git : qui vous êtes, comment vous recevez les changements, et tout ce que contiennent ses fichiers de réglages.",
+  "commands": {
+    "everyday": "Ouvrir les réglages de git",
+    "profiles": "Choisir l’identité de ce dépôt",
+    "aliases": "Modifier les alias de commandes",
+    "all": "Modifier tous les réglages de git",
+    "mailmap": "Modifier le mailmap (noms des auteurs)"
+  },
+  "tabs": {
+    "label": "Réglages de git",
+    "everyday": "Courants",
+    "profiles": "Identités",
+    "aliases": "Alias",
+    "attributes": "Règles de fichiers",
+    "mailmap": "Auteurs",
+    "all": "Tous les réglages"
+  },
+  "panel": {
+    "title": "Identité et git",
+    "help": "Ces choix valent pour tous vos dépôts, dans cette application et dans un terminal. Un dépôt peut avoir les siens : ouvrez-le, puis Outils, Réglages de git.",
+    "noGit": "Git est introuvable : ses réglages ne peuvent pas être lus"
+  },
+  "scope": {
+    "label": "S’applique à",
+    "local": "Ce dépôt",
+    "localNamed": "{{name}} seulement",
+    "global": "Tous mes dépôts",
+    "localHelp": "Écrit dans ce dépôt seulement. Ce n’est pas partagé avec les autres.",
+    "globalHelp": "Utilisé partout, sauf dans un dépôt qui a son propre choix.",
+    "name": {
+      "system": "Cet ordinateur",
+      "global": "Tous mes dépôts",
+      "local": "Ce dépôt",
+      "worktree": "Ce worktree"
+    },
+    "short": {
+      "system": "ordinateur",
+      "global": "utilisateur",
+      "local": "dépôt",
+      "worktree": "worktree"
+    }
+  },
+  "group": {
+    "identity": {
+      "title": "Qui vous êtes",
+      "help": "Écrit dans chacun de vos commits. Tous ceux qui les reçoivent le voient."
+    },
+    "signing": {
+      "title": "Signature",
+      "help": "Prouve que les commits viennent de vous, avec une clé que vous seul possédez."
+    },
+    "sync": {
+      "title": "Recevoir et envoyer",
+      "help": "Ce que font pull, fetch et push quand rien d’autre n’est demandé."
+    },
+    "files": {
+      "title": "Fichiers",
+      "help": "Les fins de ligne, et les fichiers que vous ne voulez jamais dans un commit."
+    },
+    "conflicts": {
+      "title": "Conflits",
+      "help": "Quand deux changements touchent les mêmes lignes."
+    },
+    "start": {
+      "title": "Nouveaux dépôts",
+      "help": "Lu à la création d’un dépôt."
+    }
+  },
+  "everyday": {
+    "user_name": {
+      "label": "Votre nom",
+      "help": "Tel que les autres doivent le lire."
+    },
+    "user_email": {
+      "label": "Votre adresse e-mail",
+      "help": "Les plateformes d’hébergement s’en servent pour vous reconnaître."
+    },
+    "commit_gpgSign": {
+      "label": "Signer chaque commit",
+      "help": "Demande une clé, plus bas."
+    },
+    "gpg_format": {
+      "label": "Type de clé",
+      "help": "SSH est le plus simple : la clé qui vous connecte peut aussi signer.",
+      "openpgp": "GPG",
+      "ssh": "SSH",
+      "x509": "Certificat X.509"
+    },
+    "user_signingKey": {
+      "label": "Clé de signature",
+      "help": "L’id d’une clé GPG, ou le chemin d’une clé SSH publique. Jamais la clé privée."
+    },
+    "tag_gpgSign": {
+      "label": "Signer chaque tag",
+      "help": "Les tags avec un message sont signés comme les commits."
+    },
+    "pull_rebase": {
+      "label": "Quand les autres et vous avez de nouveaux commits",
+      "help": "Ce que pull fait des vôtres.",
+      "false": "Fusionner les deux",
+      "true": "Placer les miens après les leurs (rebase)",
+      "merges": "Rebase, en gardant mes fusions"
+    },
+    "rebase_autoStash": {
+      "label": "Mettre les changements de côté pendant un rebase",
+      "help": "Les changements sans commit sont mis de côté (stash) avant, puis remis après."
+    },
+    "fetch_prune": {
+      "label": "Oublier les branches distantes supprimées",
+      "help": "Fetch retire les branches qui n’existent plus sur le serveur. Les vôtres ne sont pas touchées."
+    },
+    "push_autoSetupRemote": {
+      "label": "Relier les nouvelles branches lors du push",
+      "help": "Le premier push d’une branche la crée sur le serveur et la suit."
+    },
+    "push_followTags": {
+      "label": "Envoyer les tags avec leurs commits",
+      "help": "Seulement les tags avec un message."
+    },
+    "core_autocrlf": {
+      "label": "Fins de ligne",
+      "help": "Windows et Linux ne terminent pas les lignes de la même façon. Les règles de fichiers du projet, s’il y en a, passent avant.",
+      "input": "Toujours enregistrer des fins Linux",
+      "true": "Fins Windows ici, Linux dans les commits",
+      "false": "Laisser les fichiers tels quels"
+    },
+    "core_excludesFile": {
+      "label": "Votre propre fichier d’exclusions",
+      "help": "Une liste de fichiers à ignorer partout, comme ceux de votre éditeur."
+    },
+    "merge_conflictStyle": {
+      "label": "Ce que montre un conflit",
+      "help": "Dans les fichiers, entre les marques de conflit.",
+      "merge": "Les deux côtés",
+      "diff3": "Les deux côtés et l’original",
+      "zdiff3": "Pareil, sans les lignes communes"
+    },
+    "rerere_enabled": {
+      "label": "Retenir comment les conflits ont été résolus",
+      "help": "Le même conflit est alors résolu tout seul la fois suivante."
+    },
+    "init_defaultBranch": {
+      "label": "Nom de la première branche",
+      "help": "La plupart des plateformes l’appellent main."
+    }
+  },
+  "yes": "Oui",
+  "no": "Non",
+  "notSet": "Non défini",
+  "byDefault": "{{value}} (par défaut)",
+  "inherited": {
+    "system": "{{value}} (cet ordinateur)",
+    "global": "{{value}} (tous mes dépôts)",
+    "local": "{{value}} (ce dépôt)",
+    "worktree": "{{value}} (ce worktree)"
+  },
+  "hidden": {
+    "system": "Cet ordinateur utilise « {{value}} » à la place.",
+    "global": "Vos réglages personnels utilisent « {{value}} » à la place.",
+    "local": "Ce dépôt utilise « {{value}} » à la place.",
+    "worktree": "Ce worktree utilise « {{value}} » à la place."
+  },
+  "wrongEmail": "Saisissez une adresse, comme robin@example.org",
+  "required": "À remplir",
+  "reset": "{{name}} : revenir à « {{value}} »",
+  "save": "Enregistrer",
+  "saveNamed": "Enregistrer : {{name}}",
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "remove": "Retirer",
+  "replace": "Remplacer",
+  "saving": "Enregistrement des réglages de git",
+  "saved": "Enregistré : {{name}}",
+  "removed": "Retiré : {{name}}",
+  "undoing": "Retour aux réglages précédents",
+  "undone": "Les réglages précédents sont de retour",
+  "confirm": {
+    "help": "L’application ne pourra pas le faire revenir : notez d’abord ce dont vous avez besoin.",
+    "list": "Ce qui sera perdu",
+    "remove": "Retirer {{name}} ?",
+    "replace": "Remplacer {{name}} ?"
+  },
+  "program": {
+    "title": "Git exécutera ceci comme un programme",
+    "help": "Enregistrez-le seulement si vous savez d’où il vient."
+  },
+  "profiles": {
+    "title": "Vos identités",
+    "help": "Gardez-en une pour le travail et une pour le reste, puis choisissez pour chaque dépôt.",
+    "none": "Plusieurs identités ?",
+    "noneHelp": "Gardez ici une adresse professionnelle et une personnelle, puis donnez la bonne à chaque dépôt en un clic.",
+    "add": "Ajouter une identité",
+    "new": "Nouvelle identité",
+    "edit": "Modifier une identité",
+    "label": "Nom dans cette liste",
+    "labelHelp": "Pour vous seul, comme « Travail ».",
+    "current": "Dans {{name}}, l’auteur des commits est",
+    "noName": "Aucun nom",
+    "noEmail": "aucune adresse",
+    "fromHere": "Ce dépôt a sa propre identité.",
+    "signedHere": "Votre identité habituelle, avec une signature propre à ce dépôt.",
+    "fromUser": "Celle que vous utilisez dans tous vos dépôts.",
+    "fromNowhere": "Git a besoin d’un nom et d’une adresse avant le premier commit.",
+    "useUser": "Utiliser mon identité habituelle",
+    "backToUser": "{{name}} utilise de nouveau votre identité habituelle",
+    "keep": "La garder dans ma liste",
+    "used": "Utilisée ici",
+    "signs": "Signe les commits",
+    "use": "Utiliser ici",
+    "useNamed": "Utiliser « {{name}} » dans ce dépôt",
+    "editNamed": "Modifier « {{name}} »",
+    "deleteNamed": "Retirer « {{name}} » de la liste",
+    "deleted": "« {{name}} » retirée de la liste",
+    "applied": "{{name}} utilise maintenant l’identité « {{label}} »"
+  },
+  "aliases": {
+    "none": "Aucun alias",
+    "help": "Un alias est un nom court pour une longue commande : avec « lg », vous tapez git lg dans un terminal au lieu de la commande entière.",
+    "add": "Ajouter un alias",
+    "edit": "Modifier l’alias « {{name}} »",
+    "remove": "Retirer l’alias « {{name}} »",
+    "shell": "Lance un programme",
+    "name": "Nom court",
+    "nameHelp": "Lettres, chiffres et traits d’union. Le nom d’une commande de git existante serait sans effet.",
+    "wrongName": "Commencez par une lettre, puis lettres, chiffres et traits d’union",
+    "command": "Commande",
+    "commandHelp": "Ce qui suit « git ». Commencez par ! pour lancer un autre programme."
+  },
+  "attributes": {
+    "help": "Chaque ligne désigne des fichiers et dit comment git les traite. La dernière ligne qui correspond l’emporte.",
+    "where": "Règles à modifier",
+    "worktree": "Projet",
+    "info": "Ici seulement",
+    "global": "Tous mes dépôts",
+    "worktreeHelp": ".gitattributes : enregistré avec le projet, pour tout le monde.",
+    "infoHelp": "Gardé dans ce dépôt, sur cet ordinateur, jamais partagé.",
+    "globalHelp": "Vos propres règles, sur cet ordinateur.",
+    "directory": "Dossier (la racine si vide)",
+    "editor": "Règles de fichiers",
+    "saved": "Règles de fichiers enregistrées",
+    "confirm": "Remplacer ce fichier de règles ?",
+    "confirmHelp": "Il est en dehors du projet : Annuler ne peut pas ramener le texte précédent.",
+    "lost": "Lignes qui disparaissent",
+    "addRule": "Ajouter une règle",
+    "insert": "Ajouter la ligne",
+    "pattern": "Fichiers",
+    "patternHelp": "Un nom, *.png pour une extension, docs/** pour un dossier.",
+    "wrongPattern": "Indiquez quels fichiers, sans « ! » au début",
+    "rule": "Ce que git doit faire",
+    "rules": {
+      "text": "Reconnaître les textes et enregistrer des fins Linux",
+      "lf": "Toujours utiliser des fins de ligne Linux",
+      "crlf": "Toujours utiliser des fins de ligne Windows",
+      "binary": "Binaire : ne jamais comparer ni fusionner",
+      "noDiff": "Ne pas montrer les différences",
+      "ours": "En cas de conflit, utiliser le programme de fusion nommé « ours »",
+      "union": "En cas de conflit, garder les lignes des deux côtés",
+      "noExport": "Laisser hors des archives",
+      "generated": "Généré : masqué dans les revues par certaines plateformes"
+    }
+  },
+  "mailmap": {
+    "where": ".mailmap : enregistré avec le projet. Les commits ne changent pas, seulement les noms affichés.",
+    "help": "Quand quelqu’un a utilisé plusieurs noms ou adresses, ce fichier dit qu’il s’agit de la même personne.",
+    "editor": "Auteurs qui sont la même personne",
+    "saved": "Liste des auteurs enregistrée",
+    "add": "Ajouter une personne",
+    "addHelp": "Les commits faits avec l’ancienne adresse sont alors affichés avec le bon nom et la bonne adresse.",
+    "oldEmail": "Adresse dans les commits",
+    "oldName": "Nom dans les commits",
+    "email": "Bonne adresse",
+    "name": "Bon nom",
+    "check": "Vérifier une personne",
+    "checkSaved": "Les modifications que vous n’avez pas enregistrées ne sont pas prises en compte.",
+    "search": "Vérifier",
+    "contact": "Nom et adresse",
+    "contactHelp": "Comme dans un commit : Nom <adresse>.",
+    "same": "Affiché tel quel :",
+    "known": "Affiché ainsi :"
+  },
+  "all": {
+    "search": "Chercher un réglage ou une valeur",
+    "filter": "Afficher",
+    "filters": {
+      "all": "Tout",
+      "local": "Ce dépôt",
+      "global": "Tous mes dépôts",
+      "system": "Cet ordinateur",
+      "worktree": "Ce worktree",
+      "includes": "Fichiers inclus"
+    },
+    "list": "Réglages de git",
+    "noMatch": "Aucun réglage ne correspond",
+    "choose": "Choisissez un réglage",
+    "guidance": "Vous verrez chacune de ses valeurs, et le fichier qui la contient. Les réglages courants sont expliqués dans le premier onglet.",
+    "more": "Autres actions",
+    "addValue": "Ajouter une valeur",
+    "values_one": "Valeur",
+    "values_many": "{{count}} valeurs",
+    "values_other": "{{count}} valeurs",
+    "order": "Dans l’ordre où git les lit. La plupart des réglages prennent la dernière ; quelques-uns, comme les adresses, les prennent toutes.",
+    "last": "Lue en dernier",
+    "masked": "Contient un secret, masqué",
+    "program": "Lance un programme",
+    "edit": "Modifier « {{value}} »",
+    "remove": "Retirer « {{value}} »"
+  },
+  "add": {
+    "open": "Ajouter",
+    "title": "Ajouter un réglage",
+    "submit": "Ajouter",
+    "key": "Nom",
+    "keyHelp": "Comme dans la documentation de git, par exemple core.editor.",
+    "value": "Valeur",
+    "keepOthers_one": "Garder la valeur qu’il a déjà",
+    "keepOthers_many": "Garder les {{count}} valeurs qu’il a déjà",
+    "keepOthers_other": "Garder les {{count}} valeurs qu’il a déjà",
+    "keepOthersHelp": "Décochez pour mettre celle-ci à la place.",
+    "wrong": {
+      "section": "Commencez par une section et un point, comme core.",
+      "name": "Après le dernier point : une lettre, puis lettres, chiffres et traits d’union"
+    }
+  },
+  "edit": {
+    "title": "Modifier {{name}}",
+    "masked": "La valeur actuelle contient un secret : elle n’est pas affichée. Ce que vous saisissez la remplace."
+  },
+  "include": {
+    "title": "Inclure un autre fichier",
+    "help": "Git lit aussi les réglages écrits dans ce fichier.",
+    "submit": "Inclure",
+    "done": "Le fichier est inclus",
+    "file": "Fichier de réglages",
+    "when": "Quand le lire",
+    "always": "Toujours",
+    "alwaysHelp": "Pour chaque dépôt concerné.",
+    "gitdir": "Dans certains dossiers",
+    "gitdirHelp": "Par exemple une autre identité pour tout ce qui est dans ~/travail.",
+    "gitdirPattern": "Dossier",
+    "onbranch": "Sur certaines branches",
+    "onbranchHelp": "Tant que la branche actuelle correspond.",
+    "onbranchPattern": "Branche"
+  },
+  "section": {
+    "rename": "Renommer",
+    "renameTitle": "Renommer la section {{name}}",
+    "renameNamed": "Renommer la section {{name}}…",
+    "name": "Nouveau nom",
+    "nameHelp": "Tous les réglages de la section dans ce fichier suivent.",
+    "renamed": "La section s’appelle maintenant {{name}}",
+    "remove": "Retirer la section",
+    "removeNamed": "Retirer la section {{name}}…",
+    "removed": "Section {{name}} retirée",
+    "confirm": "Retirer la section {{name}} ?"
+  }
+}

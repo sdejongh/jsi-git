@@ -1,16 +1,15 @@
 import type { Commit } from "@/bindings/Commit";
 import type { CommitOptions } from "@/bindings/CommitOptions";
 import type { CommitResult } from "@/bindings/CommitResult";
-import type { ConfigTarget } from "@/bindings/ConfigTarget";
 import type { DiffHunk } from "@/bindings/DiffHunk";
 import type { FileChange } from "@/bindings/FileChange";
 import type { FixupKind } from "@/bindings/FixupKind";
 import type { GitIdentity } from "@/bindings/GitIdentity";
-import type { IdentityProfile } from "@/bindings/IdentityProfile";
 import type { IdentityValue } from "@/bindings/IdentityValue";
 import type { MessageTemplate } from "@/bindings/MessageTemplate";
 import type { SigningConfig } from "@/bindings/SigningConfig";
-import { changed, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
+import { logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
+import { settingValue } from "@/ipc/mock/config";
 import { bodyOf, createOid, createRandom, filesOf, hunksOf, recordCommit } from "@/ipc/mock/history";
 import { restorePoint, setCommits, sync, takeStaged } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
@@ -24,38 +23,18 @@ const nameOf = (repoId: RepoId) => mockRepo(repoId).repo.name;
 /* ---------------------------------------------------------------- identity */
 
 type Repo = ReturnType<typeof mockRepo>;
-interface Identity {
-  global: IdentityProfile;
-  local: IdentityProfile;
-}
-const identities = new WeakMap<Repo, Identity>();
-function identityOf(repoId: RepoId): Identity {
-  const repo = mockRepo(repoId);
-  let own = identities.get(repo);
-  if (!own) {
-    const isUnknown = repo.repo.name === "dotfiles";
-    own = {
-      global: isUnknown ? {} : { name: "Robin Mercier", email: "robin@example.org" },
-      local: repo.repo.name === "harbor-api" ? { signingKey: "~/.ssh/id_ed25519.pub" } : {},
-    };
-    identities.set(repo, own);
-  }
-  return own;
-}
-
 function identity(repoId: RepoId): GitIdentity {
-  const { global, local } = identityOf(repoId);
-  const read = (key: keyof IdentityProfile): IdentityValue | null => {
-    if (local[key] !== undefined) return { value: String(local[key]), scope: "local" };
-    return global[key] === undefined ? null : { value: String(global[key]), scope: "global" };
+  const read = (key: string): IdentityValue | null => {
+    const setting = settingValue(repoId, key);
+    return setting ? { value: setting.value, scope: setting.scope } : null;
   };
   return {
-    name: read("name"),
-    email: read("email"),
-    signingKey: read("signingKey"),
-    signingFormat: read("signingFormat"),
-    signCommits: read("signCommits"),
-    signTags: read("signTags"),
+    name: read("user.name"),
+    email: read("user.email"),
+    signingKey: read("user.signingkey"),
+    signingFormat: read("gpg.format"),
+    signCommits: read("commit.gpgsign"),
+    signTags: read("tag.gpgsign"),
   };
 }
 
@@ -240,37 +219,4 @@ export const mockHandlers: MockHandlers = {
   },
   commit_signing_config: ({ repoId }: { repoId: RepoId }) => signingConfig(repoId),
   config_identity: ({ repoId }: { repoId: RepoId }) => identity(repoId),
-  config_set: ({
-    repoId,
-    target,
-    key,
-    value,
-  }: {
-    repoId: RepoId;
-    target: ConfigTarget;
-    key: string;
-    value: string;
-  }) => {
-    const own = identityOf(repoId)[target.type === "global" ? "global" : "local"];
-    if (key === "user.name") own.name = value;
-    if (key === "user.email") own.email = value;
-    logCommand(repoId, ["config", `--${target.type}`, key, value], { durationMs: 8 });
-    changed(repoId, "config");
-  },
-  config_set_identity: ({
-    repoId,
-    target,
-    profile,
-  }: {
-    repoId: RepoId;
-    target: ConfigTarget;
-    profile: IdentityProfile;
-  }) => {
-    const own = identityOf(repoId);
-    own[target.type === "global" ? "global" : "local"] = profile;
-    logCommand(repoId, ["config", "set", `--${target.type}`, "user.name", profile.name ?? ""], {
-      durationMs: 8,
-    });
-    changed(repoId, "config");
-  },
 };
