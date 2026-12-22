@@ -7,7 +7,7 @@
   },
   "title": "Déplacer {{branch}} vers ce commit",
   "target": "Commit",
-  "targetHelp": "Un commit, une branche, un tag, ou HEAD~1 pour l'avant-dernier.",
+  "targetHelp": "Un commit, une branche, un tag, ou HEAD~1 pour l’avant-dernier.",
   "unknown": "Aucun commit ne porte ce nom",
   "choose": "Que faire de mes fichiers",
   "rare": "Deux variantes prudentes de hard",
@@ -26,11 +26,11 @@
     },
     "keep": {
       "title": "Comme dans ce commit, en gardant mes modifications",
-      "help": "Refuse de s'exécuter plutôt que de perdre une modification."
+      "help": "Refuse de s’exécuter plutôt que de perdre une modification."
     },
     "merge": {
-      "title": "Comme dans ce commit, en gardant ce qui n'est pas indexé",
-      "help": "Fait pour sortir d'une fusion mal engagée. Ce qui est indexé disparaît."
+      "title": "Comme dans ce commit, en gardant ce qui n’est pas indexé",
+      "help": "Fait pour sortir d’une fusion mal engagée. Ce qui est indexé disparaît."
     }
   },
   "places": "Ce que deviennent les trois emplacements",
@@ -47,11 +47,11 @@
     "merged": "mis à jour"
   },
   "staged": {
-    "soft": "Ils restent, et le travail des commits laissés derrière s'y ajoute.",
-    "mixed": "Plus rien n'est indexé.",
-    "hard": "Plus rien n'est indexé.",
-    "keep": "Plus rien n'est indexé.",
-    "merge": "Plus rien n'est indexé."
+    "soft": "Ils restent, et le travail des commits laissés derrière s’y ajoute.",
+    "mixed": "Plus rien n’est indexé.",
+    "hard": "Plus rien n’est indexé.",
+    "keep": "Plus rien n’est indexé.",
+    "merge": "Plus rien n’est indexé."
   },
   "files": {
     "soft": "Pas une ligne ne change.",
@@ -69,7 +69,7 @@
   "arriving_one": "{{count}} commit rejoint la branche.",
   "arriving_many": "{{count}} commits rejoignent la branche.",
   "arriving_other": "{{count}} commits rejoignent la branche.",
-  "nothingLeaves": "La branche est déjà sur ce commit : seuls les fichiers peuvent changer.",
+  "nothingLeaves": "La branche est déjà sur ce commit : seuls les fichiers peuvent changer.",
   "more_one": "et {{count}} autre",
   "more_many": "et {{count}} autres",
   "more_other": "et {{count}} autres",
@@ -90,9 +90,9 @@
     "merge_many": "{{count}} fichiers changent de contenu",
     "merge_other": "{{count}} fichiers changent de contenu"
   },
-  "blocked_one": "Git refusera : ce fichier a des modifications qui seraient perdues",
-  "blocked_many": "Git refusera : ces fichiers ont des modifications qui seraient perdues",
-  "blocked_other": "Git refusera : ces fichiers ont des modifications qui seraient perdues",
+  "blocked_one": "Git refusera : ce fichier a des modifications qui seraient perdues",
+  "blocked_many": "Git refusera : ces fichiers ont des modifications qui seraient perdues",
+  "blocked_other": "Git refusera : ces fichiers ont des modifications qui seraient perdues",
   "published": {
     "title_one": "{{count}} de ces commits est déjà sur un serveur",
     "title_many": "{{count}} de ces commits sont déjà sur un serveur",

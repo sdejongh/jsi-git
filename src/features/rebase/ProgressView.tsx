@@ -28,6 +28,8 @@ const noActions: RowActions = {
   onRemove: () => undefined,
 };
 
+const noItems: readonly PlanItem[] = [];
+
 /** Kept apart from a plan that was not started. */
 const todoKey = (repoId: string) => `todo:${repoId}`;
 
@@ -68,7 +70,8 @@ export function ProgressView({ repo, state }: { repo: Repository; state: RebaseS
   const all = useMemo<readonly PlanItem[]>(() => [...done, ...items], [done, items]);
   const { result, problems, isChecking } = usePlan(repo.id, {
     items: all,
-    initial: all,
+    // Its order was accepted when it started.
+    initial: noItems,
     commits,
     head: null,
     base: null,
