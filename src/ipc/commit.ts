@@ -46,3 +46,8 @@ export const useSigningConfig = (repoId: RepoId) =>
   useRepoQuery(repoId, "config", ["signing"], () => getSigningConfig(repoId));
 export const useIdentity = (repoId: RepoId) =>
   useRepoQuery(repoId, "config", ["identity"], () => getIdentity(repoId));
+/** Previous messages of the branch, to start from one. */
+export const useRecentMessages = (repoId: RepoId, count: number, onlyMine: boolean) =>
+  useRepoQuery(repoId, "refs", ["recentMessages", count, onlyMine], () =>
+    getRecentMessages(repoId, count, onlyMine),
+  );

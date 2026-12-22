@@ -1,0 +1,251 @@
+{
+  "title": "Commit",
+  "cancel": "Annuler",
+  "resolve": "Résoudre",
+  "shortcut": "Ctrl+Entrée",
+  "leaveAim": "Revenir à un nouveau commit",
+  "summary": "Résumé",
+  "summaryPlaceholder": "Que fait cette modification ?",
+  "summaryMissing": "Écrivez quelques mots sur ce qui a changé.",
+  "summaryLong": "{{count}} caractères : beaucoup d’outils couperont le résumé. Visez {{max}}, et mettez le reste en dessous.",
+  "description": "Description",
+  "descriptionPlaceholder": "Pourquoi, et ce qu’il faut en savoir (facultatif)",
+  "note": "Note (facultatif)",
+  "stagedCount_one": "{{count}} fichier prêt à valider",
+  "stagedCount_many": "{{count}} fichiers prêts à valider",
+  "stagedCount_other": "{{count}} fichiers prêts à valider",
+  "action": {
+    "commit_one": "Valider {{count}} fichier",
+    "commit_many": "Valider {{count}} fichiers",
+    "commit_other": "Valider {{count}} fichiers",
+    "commitAll_one": "Tout valider ({{count}} fichier)",
+    "commitAll_many": "Tout valider ({{count}} fichiers)",
+    "commitAll_other": "Tout valider ({{count}} fichiers)",
+    "empty": "Créer un commit vide",
+    "amend_one": "Remplacer le commit, avec {{count}} fichier de plus",
+    "amend_many": "Remplacer le commit, avec {{count}} fichiers de plus",
+    "amend_other": "Remplacer le commit, avec {{count}} fichiers de plus",
+    "amendMessage": "Remplacer le message",
+    "correct": "Enregistrer la correction",
+    "finish": "Terminer et valider",
+    "andPush": "{{action}} et pousser",
+    "only": "Valider",
+    "push": "Valider et pousser",
+    "alwaysPush": "Toujours pousser après avoir validé",
+    "more": "Autres façons de valider"
+  },
+  "hint": {
+    "conflicts_one": "{{count}} fichier encore en conflit",
+    "conflicts_many": "{{count}} fichiers encore en conflit",
+    "conflicts_other": "{{count}} fichiers encore en conflit",
+    "nothing": "Indexez au moins un fichier pour valider.",
+    "commitAll": "Aucun fichier n’est coché : tout ira dans ce commit. Cochez des fichiers ci-dessus pour choisir.",
+    "amendMessage": "Seul le message change. Cochez des fichiers ci-dessus pour les ajouter aussi au commit.",
+    "correct": "Pour l’instant, la correction est un commit à part. Le prochain rebase interactif avec « autosquash » la fondra dans l’original."
+  },
+  "operation": {
+    "merge": "Ce commit termine la fusion. Git a préparé son message ; vous pouvez le modifier.",
+    "cherryPick": "Ce commit termine la reprise (cherry-pick), avec le message de l’original.",
+    "revert": "Ce commit en annule un précédent. Git a préparé son message ; vous pouvez le modifier.",
+    "rebase": "Un rebase est en cours.",
+    "am": "Des patchs sont en cours d’application.",
+    "bisect": "La recherche d’un bug est en cours.",
+    "aside": "Une opération est en cours. Pour la poursuivre, utilisez « Continuer » en haut. Valider ici ajoute un commit au milieu."
+  },
+  "amend": {
+    "title": "Vous modifiez le dernier commit",
+    "published": "Déjà poussé.",
+    "publishedHelp": "D’autres l’ont peut-être. Après la modification, il faudra le remplacer sur le dépôt distant (push forcé)."
+  },
+  "correct": {
+    "title": "Corriger un commit plus ancien",
+    "command": "Corriger un commit plus ancien…",
+    "action": "Préparer la correction",
+    "guidance": "Il manque quelque chose à un commit, mais d’autres l’ont suivi ? Enregistrez une correction maintenant : git la mettra à sa place lors du prochain rebase interactif.",
+    "how": "Quoi corriger",
+    "of": "Correction de",
+    "fixup": "Ajouter des modifications",
+    "fixupHelp": "Les modifications rejoignent le commit, dont le message reste le même (fixup).",
+    "squash": "Ajouter des modifications et une note",
+    "squashHelp": "Les modifications rejoignent le commit, et votre note s’ajoute à son message (squash).",
+    "rewrite": "Réécrire le message",
+    "rewriteHelp": "Le message est remplacé. Les fichiers indexés, s’il y en a, rejoignent aussi le commit (amend, reword).",
+    "filter": "Filtrer par résumé ou empreinte",
+    "commits": "Commits de cette branche",
+    "empty": "Aucun commit ne correspond"
+  },
+  "recent": {
+    "title": "Reprendre un message récent",
+    "filter": "Filtrer les messages",
+    "onlyMine": "Seulement les miens",
+    "empty": "Aucun message trouvé"
+  },
+  "person": {
+    "placeholder": "Nom ou adresse",
+    "suggestions": "Personnes de l’historique",
+    "none": "Personne trouvé. Pour quelqu’un d’autre, écrivez : Nom <adresse>"
+  },
+  "coAuthors": {
+    "label": "Coauteurs",
+    "add": "Ajouter un coauteur",
+    "remove": "Retirer {{name}}"
+  },
+  "active": {
+    "signoff": "Avec sign-off",
+    "signed": "Signé",
+    "unsigned": "Non signé",
+    "author": "Auteur : {{name}}",
+    "date": "Date modifiée",
+    "resetAuthor": "Auteur : moi",
+    "trailers": "Avec mentions finales",
+    "empty": "Peut être vide",
+    "noVerify": "Sans les hooks"
+  },
+  "options": {
+    "button": "Options",
+    "title": "Options du commit",
+    "active": "Options de ce commit",
+    "remove": "Désactiver : {{option}}",
+    "reset": "Réinitialiser",
+    "done": "Terminé",
+    "content": "Ce commit",
+    "signoff": "Ajouter un sign-off",
+    "signoffHelp": "Ajoute « Signed-off-by » avec votre nom : certains projets le demandent pour attester que vous pouvez partager ce travail.",
+    "empty": "Autoriser un commit vide",
+    "emptyHelp": "Valide même si aucun fichier ne change, par exemple pour relancer une compilation.",
+    "noVerify": "Ne pas lancer les hooks",
+    "noVerifyHelp": "Les vérifications que le dépôt lance avant chaque commit (pre-commit, commit-msg) ne sont pas exécutées cette fois."
+  },
+  "author": {
+    "title": "Auteur et dates",
+    "other": "Un autre auteur",
+    "help": "Si quelqu’un d’autre a écrit ces modifications. C’est toujours vous qui validez.",
+    "remove": "Retirer cet auteur",
+    "reset": "Me définir comme auteur, maintenant",
+    "resetHelp": "Sinon, l’auteur et la date de l’original sont conservés."
+  },
+  "date": {
+    "author": "Date du travail",
+    "authorHelp": "Dans le fuseau horaire de cet ordinateur.",
+    "committer": "Date du commit",
+    "committerHelp": "Utilisée par git pour trier l’historique.",
+    "now": "Définie automatiquement",
+    "change": "Modifier",
+    "choose": "Modifier : {{label}}",
+    "reset": "Revenir à la date automatique"
+  },
+  "trailers": {
+    "title": "Mentions finales",
+    "help": "Des lignes comme « Refs: #214 » à la fin du message, que des outils savent lire.",
+    "key": "Nom de la mention",
+    "value": "Valeur",
+    "add": "Ajouter une mention",
+    "remove": "Retirer cette mention",
+    "keyError": "Lettres, chiffres et tirets uniquement."
+  },
+  "signing": {
+    "title": "Signature",
+    "defaultOn": "Selon la configuration : signé avec {{format}}",
+    "defaultOff": "Selon la configuration : non signé",
+    "always": "Signer ce commit",
+    "never": "Ne pas signer ce commit",
+    "key": "Clé",
+    "keyHelp": "La clé configurée si le champ est vide.",
+    "using": "Clé {{format}} : {{key}}",
+    "guidance": "Une signature prouve que le commit vient bien de vous. Les services d’hébergement affichent alors « Vérifié ».",
+    "format": {
+      "openPgp": "GPG",
+      "x509": "X.509",
+      "ssh": "SSH"
+    },
+    "problem": {
+      "keyMissing": "Les commits doivent être signés, mais aucune clé n’est configurée.",
+      "keyMissingHelp": "Définissez user.signingKey dans les réglages de git, ou ne signez pas.",
+      "keyFileNotFound": "La clé qui signe les commits est introuvable.",
+      "keyFileNotFoundHelp": "Le fichier {{key}} n’existe pas sur cet ordinateur."
+    }
+  },
+  "identity": {
+    "title": "Qui valide ?",
+    "guidance": "Chaque commit porte le nom et l’adresse de son auteur. Toutes les personnes qui ont accès au dépôt peuvent les voir.",
+    "name": "Nom",
+    "nameError": "Écrivez le nom à afficher sur vos commits.",
+    "email": "Adresse e-mail",
+    "emailError": "Écrivez une adresse complète.",
+    "scope": "Utiliser cette identité pour",
+    "global": "Tous les dépôts",
+    "local": "Celui-ci seulement",
+    "save": "Enregistrer",
+    "saving": "Enregistrement de votre identité",
+    "saved": "Vos commits porteront le nom {{name}}"
+  },
+  "problem": {
+    "retry": "Réessayer",
+    "close": "Masquer ce message",
+    "copy": "Copier la sortie",
+    "skip": "Valider sans la vérification",
+    "skipHelp": "Ne lance pas les hooks pre-commit et commit-msg cette fois (--no-verify)",
+    "unsigned": "Valider sans signer",
+    "signingOptions": "Options de signature",
+    "empty": "Créer un commit vide",
+    "hook": {
+      "title": "Une vérification du dépôt a refusé le commit",
+      "help": "Rien n’a été validé et votre message est toujours là. Corrigez ce qui est signalé ci-dessous, indexez les fichiers que la vérification a corrigés elle-même, puis réessayez."
+    },
+    "signing": {
+      "title": "Le commit n’a pas pu être signé",
+      "help": "Rien n’a été validé. La clé est peut-être verrouillée, expirée ou absente : voici ce que dit le programme de signature."
+    },
+    "nothing": {
+      "title": "Il n’y a rien à valider",
+      "help": "Les fichiers indexés sont identiques au dernier commit."
+    },
+    "conflicts": {
+      "title": "Des fichiers sont encore en conflit",
+      "help": "Résolvez-les d’abord : le commit a besoin d’une seule version de chaque fichier."
+    },
+    "identity": {
+      "title": "Git ne sait pas qui vous êtes",
+      "help": "Chaque commit a besoin du nom et de l’adresse de son auteur."
+    }
+  },
+  "tool": {
+    "amend": "Modifier le dernier commit",
+    "correct": "Corriger un commit plus ancien…",
+    "correctThis": "Corriger ce commit…",
+    "coAuthors": "Ajouter des coauteurs",
+    "recent": "Reprendre un message récent…",
+    "template": "Repartir du modèle",
+    "wrap": "Couper les longues lignes à 72 caractères",
+    "clear": "Effacer le message",
+    "signoff": "Ajouter un sign-off",
+    "options": "Toutes les options…"
+  },
+  "command": {
+    "create": "Valider",
+    "createOther": "Valider, en poussant ou non",
+    "write": "Écrire le message du commit",
+    "empty": "Créer un commit vide"
+  },
+  "settings": {
+    "title": "Commits",
+    "nothingStaged": "Quand aucun fichier n’est indexé",
+    "nothingStagedHelp": "Ce que fait le bouton de validation.",
+    "wait": "Attendre un choix",
+    "commitAll": "Tout valider",
+    "guided": "Le mode Guidé propose toujours de tout valider, et le signale.",
+    "pushes": "Pousser après chaque commit",
+    "pushesHelp": "Ctrl+Maj+Entrée fait l’inverse : valider seulement.",
+    "signoff": "Ajouter un sign-off à tous mes commits"
+  },
+  "run": {
+    "commit": "Création du commit",
+    "amend": "Modification du dernier commit",
+    "correct": "Enregistrement de la correction"
+  },
+  "done": {
+    "commit": "Commit créé : {{summary}}",
+    "amend": "Dernier commit modifié : {{summary}}",
+    "correct": "Correction enregistrée"
+  }
+}

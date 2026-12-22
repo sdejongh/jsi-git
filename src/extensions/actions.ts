@@ -55,10 +55,14 @@ export async function executeCommand(command: CommandContribution, ctx = getAppC
   );
 }
 
-/** Runs another feature's command by id. Does nothing when that feature is absent. */
-export async function runCommand(id: string): Promise<void> {
+/**
+ * Runs another feature's command by id. Does nothing when that feature is absent. After waiting for
+ * something, give the repository: the user may have gone to another tab in the meantime.
+ */
+export async function runCommand(id: string, repoId?: RepoId): Promise<void> {
   const command = getRegistry().commands.find((item) => item.id === id);
-  if (command) await executeCommand(command);
+  const ctx = getAppContext();
+  if (command) await executeCommand(command, repoId ? { ...ctx, repo: findRepo(repoId) } : ctx);
 }
 
 export function hasCommand(id: string): boolean {

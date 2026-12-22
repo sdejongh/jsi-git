@@ -1,0 +1,246 @@
+{
+  "title": "Commit",
+  "cancel": "Cancel",
+  "resolve": "Resolve",
+  "shortcut": "Ctrl+Enter",
+  "leaveAim": "Go back to a new commit",
+  "summary": "Summary",
+  "summaryPlaceholder": "What does this change do?",
+  "summaryMissing": "Write a few words about what changed.",
+  "summaryLong": "{{count}} characters: many tools cut the summary. Aim for {{max}}, and put the rest below.",
+  "description": "Description",
+  "descriptionPlaceholder": "Why, and what to know about it (optional)",
+  "note": "Note (optional)",
+  "stagedCount_one": "{{count}} file ready to commit",
+  "stagedCount_other": "{{count}} files ready to commit",
+  "action": {
+    "commit_one": "Commit {{count}} file",
+    "commit_other": "Commit {{count}} files",
+    "commitAll_one": "Commit everything ({{count}} file)",
+    "commitAll_other": "Commit everything ({{count}} files)",
+    "empty": "Create an empty commit",
+    "amend_one": "Replace the commit, with {{count}} file more",
+    "amend_other": "Replace the commit, with {{count}} files more",
+    "amendMessage": "Replace the message",
+    "correct": "Save the correction",
+    "finish": "Finish and commit",
+    "andPush": "{{action}} and push",
+    "only": "Commit",
+    "push": "Commit and push",
+    "alwaysPush": "Always push after committing",
+    "more": "Other ways to commit"
+  },
+  "hint": {
+    "conflicts_one": "{{count}} file still in conflict",
+    "conflicts_other": "{{count}} files still in conflict",
+    "nothing": "Stage at least one file to commit.",
+    "commitAll": "No file is ticked, so everything goes in this commit. Tick files above to choose.",
+    "amendMessage": "Only the message changes. Tick files above to add them to the commit too.",
+    "correct": "The correction is a commit of its own for now. The next interactive rebase with autosquash melts it into the original."
+  },
+  "operation": {
+    "merge": "This commit ends the merge. Git prepared its message; you can change it.",
+    "cherryPick": "This commit ends the cherry-pick, with the message of the original.",
+    "revert": "This commit undoes a previous one. Git prepared its message; you can change it.",
+    "rebase": "A rebase is in progress.",
+    "am": "Patches are being applied.",
+    "bisect": "A search for a bug is in progress.",
+    "aside": "An operation is in progress. To go on with it, use “Continue” at the top. Committing here adds a commit in the middle."
+  },
+  "amend": {
+    "title": "You are changing the last commit",
+    "published": "Already pushed.",
+    "publishedHelp": "Others may have it. After the change, pushing will require replacing it on the remote (force push)."
+  },
+  "correct": {
+    "title": "Correct an older commit",
+    "command": "Correct an older commit…",
+    "action": "Prepare the correction",
+    "guidance": "Something is missing from a commit, but others came after it? Save a correction now: git puts it in its place during the next interactive rebase.",
+    "how": "What to correct",
+    "of": "Correction of",
+    "fixup": "Add changes",
+    "fixupHelp": "The changes go in the commit, whose message stays the same (fixup).",
+    "squash": "Add changes and a note",
+    "squashHelp": "The changes go in the commit, and your note is added to its message (squash).",
+    "rewrite": "Rewrite the message",
+    "rewriteHelp": "The message is replaced. Staged files, if any, go in the commit too (amend, reword).",
+    "filter": "Filter by summary or hash",
+    "commits": "Commits of this branch",
+    "empty": "No commit matches"
+  },
+  "recent": {
+    "title": "Reuse a recent message",
+    "filter": "Filter the messages",
+    "onlyMine": "Only mine",
+    "empty": "No message found"
+  },
+  "person": {
+    "placeholder": "Name or address",
+    "suggestions": "People from the history",
+    "none": "Nobody found. For someone new, write: Name <address>"
+  },
+  "coAuthors": {
+    "label": "Co-authors",
+    "add": "Add a co-author",
+    "remove": "Remove {{name}}"
+  },
+  "active": {
+    "signoff": "Signed off",
+    "signed": "Signed",
+    "unsigned": "Not signed",
+    "author": "Author: {{name}}",
+    "date": "Date changed",
+    "resetAuthor": "Author: me",
+    "trailers": "With trailers",
+    "empty": "May be empty",
+    "noVerify": "Hooks skipped"
+  },
+  "options": {
+    "button": "Options",
+    "title": "Commit options",
+    "active": "Options of this commit",
+    "remove": "Turn off: {{option}}",
+    "reset": "Reset",
+    "done": "Done",
+    "content": "This commit",
+    "signoff": "Sign off",
+    "signoffHelp": "Adds “Signed-off-by” with your name: some projects ask for it to certify that you may share this work.",
+    "empty": "Allow an empty commit",
+    "emptyHelp": "Commits even if no file changes, for example to start a build again.",
+    "noVerify": "Skip the hooks",
+    "noVerifyHelp": "The checks the repository runs before each commit (pre-commit, commit-msg) are not run this time."
+  },
+  "author": {
+    "title": "Author and dates",
+    "other": "Another author",
+    "help": "If somebody else wrote these changes. You remain the one who commits.",
+    "remove": "Remove this author",
+    "reset": "Make me the author, now",
+    "resetHelp": "Otherwise the author and the date of the original stay."
+  },
+  "date": {
+    "author": "Date of the work",
+    "authorHelp": "In the time zone of this computer.",
+    "committer": "Date of the commit",
+    "committerHelp": "Used by git to sort the history.",
+    "now": "Set automatically",
+    "change": "Change",
+    "choose": "Change: {{label}}",
+    "reset": "Back to automatic"
+  },
+  "trailers": {
+    "title": "Trailers",
+    "help": "Lines such as “Refs: #214” at the end of the message, that tools can read.",
+    "key": "Name of the trailer",
+    "value": "Value",
+    "add": "Add a trailer",
+    "remove": "Remove this trailer",
+    "keyError": "Letters, digits and hyphens only."
+  },
+  "signing": {
+    "title": "Signature",
+    "defaultOn": "As configured: signed with {{format}}",
+    "defaultOff": "As configured: not signed",
+    "always": "Sign this commit",
+    "never": "Do not sign this commit",
+    "key": "Key",
+    "keyHelp": "The configured key if left empty.",
+    "using": "{{format}} key: {{key}}",
+    "guidance": "A signature proves that the commit really comes from you. Hosting services show it as “Verified”.",
+    "format": {
+      "openPgp": "GPG",
+      "x509": "X.509",
+      "ssh": "SSH"
+    },
+    "problem": {
+      "keyMissing": "Commits must be signed, but no key is configured.",
+      "keyMissingHelp": "Set user.signingKey in the git settings, or do not sign.",
+      "keyFileNotFound": "The key that signs commits cannot be found.",
+      "keyFileNotFoundHelp": "The file {{key}} does not exist on this computer."
+    }
+  },
+  "identity": {
+    "title": "Who is committing?",
+    "guidance": "Every commit carries the name and the address of its author. Everyone who has access to the repository can see them.",
+    "name": "Name",
+    "nameError": "Write the name to show on your commits.",
+    "email": "Email address",
+    "emailError": "Write a complete address.",
+    "scope": "Use this identity for",
+    "global": "All repositories",
+    "local": "This one only",
+    "save": "Save",
+    "saving": "Saving your identity",
+    "saved": "Your commits will carry the name {{name}}"
+  },
+  "problem": {
+    "retry": "Try again",
+    "close": "Hide this message",
+    "copy": "Copy the output",
+    "skip": "Commit without the check",
+    "skipHelp": "Skips the pre-commit and commit-msg hooks this time (--no-verify)",
+    "unsigned": "Commit without signing",
+    "signingOptions": "Signature options",
+    "empty": "Create an empty commit",
+    "hook": {
+      "title": "A check of the repository refused the commit",
+      "help": "Nothing was committed and your message is still here. Fix what it says below, stage the files it corrected itself, then try again."
+    },
+    "signing": {
+      "title": "The commit could not be signed",
+      "help": "Nothing was committed. The key may be locked, expired or missing: here is what the signing program says."
+    },
+    "nothing": {
+      "title": "There is nothing to commit",
+      "help": "The staged files are identical to the last commit."
+    },
+    "conflicts": {
+      "title": "Some files are still in conflict",
+      "help": "Resolve them first: the commit needs one version of each file."
+    },
+    "identity": {
+      "title": "Git does not know who you are",
+      "help": "Every commit needs the name and the address of its author."
+    }
+  },
+  "tool": {
+    "amend": "Change the last commit",
+    "correct": "Correct an older commit…",
+    "correctThis": "Correct this commit…",
+    "coAuthors": "Add co-authors",
+    "recent": "Reuse a recent message…",
+    "template": "Start from the template again",
+    "wrap": "Cut long lines at 72 characters",
+    "clear": "Clear the message",
+    "signoff": "Sign off",
+    "options": "All options…"
+  },
+  "command": {
+    "create": "Commit",
+    "createOther": "Commit, and push or not",
+    "write": "Write the commit message",
+    "empty": "Create an empty commit"
+  },
+  "settings": {
+    "title": "Commits",
+    "nothingStaged": "When no file is staged",
+    "nothingStagedHelp": "What the commit button does.",
+    "wait": "Wait for a choice",
+    "commitAll": "Commit everything",
+    "guided": "The Guided mode always offers to commit everything, and says so.",
+    "pushes": "Push after each commit",
+    "pushesHelp": "Ctrl+Shift+Enter does the other one: commit only.",
+    "signoff": "Sign off all my commits"
+  },
+  "run": {
+    "commit": "Committing",
+    "amend": "Changing the last commit",
+    "correct": "Saving the correction"
+  },
+  "done": {
+    "commit": "Committed: {{summary}}",
+    "amend": "Last commit changed: {{summary}}",
+    "correct": "Correction saved"
+  }
+}
