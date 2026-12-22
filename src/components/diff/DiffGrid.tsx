@@ -177,6 +177,9 @@ export function DiffGrid(props: DiffGridProps) {
   /* ------------------------------------------------------------------- cursor */
 
   const cursorIndex = useMemo(() => findRow(rows, cursor.key), [rows, cursor.key]);
+  // The block that was there is done and none follows: the last one is the nearest that remains.
+  const lastBlock = cursor.key !== null && cursorIndex === -1 && rows.findLast((row) => row.type === "hunk");
+  if (lastBlock) setCursor({ ...cursor, key: lastBlock.key });
   const sideAt = (row: DiffRow | undefined): Side =>
     row?.type === "pair" && row[cursor.side] === null ? (cursor.side === "old" ? "new" : "old") : cursor.side;
   const lineAt = (row: DiffRow | undefined): number | null =>

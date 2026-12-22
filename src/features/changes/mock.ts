@@ -4,7 +4,6 @@ import type { RemoveOptions } from "@/bindings/RemoveOptions";
 import type { Status } from "@/bindings/Status";
 import type { StatusOptions } from "@/bindings/StatusOptions";
 import { changed, logCommand, type MockHandlers, mockRepo, pause } from "@/ipc/mock";
-import type { DiffRequest } from "@/ipc/mock/diffs";
 import {
   addRule,
   capture,
@@ -17,7 +16,6 @@ import {
   statusFiles,
   sync,
   treeOf,
-  worktreeDiff,
 } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 
@@ -54,14 +52,6 @@ export const mockHandlers: MockHandlers = {
       stashCount: stashes.length,
       files: statusFiles(repoId, options?.ignored),
     };
-  },
-  diff_file: ({ repoId, ...request }: { repoId: RepoId } & DiffRequest) => {
-    logCommand(
-      repoId,
-      ["diff", ...(request.target.type === "staged" ? ["--cached"] : []), "--", request.path],
-      11,
-    );
-    return worktreeDiff(repoId, request);
   },
 
   stage_paths: ({ repoId, paths }: OnPaths) => {
