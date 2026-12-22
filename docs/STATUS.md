@@ -12,6 +12,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - UI conflict resolution `src/features/conflicts`: file list, text editor, non-text cases, banner for merge/rebase/cherry-pick/revert/am.
 - UI staging and commit `src/features/{changes,commit}`: by file, block and line, commit form with drafts, hooks, signing, identity. Every commit can be undone.
 - UI branches, merge and rebase onto, remotes, stashes, tags `src/features/{branches,merge,remotes,stash,tags}`, with drag and drop in Visual mode. End-to-end tests in `e2e/refs.e2e.ts`.
+- UI rewriting of commits `src/features/{rebase,rebase-result,rewrite-commits,pick,reset,recovery,patches}`, on the plan logic of `src/sequencer`. End-to-end tests in `e2e/rewriting.e2e.ts`.
 - UI diff viewer `src/components/diff`: unified/split, word level, syntax colours, line selection, images.
 - `crates/git-core` foundation: runner, errors, validation, testkit, `repo`, `status`, `refs`, `log`, `graph`, `diff`, `stage`. New modules follow "Adding a domain module" in ARCHITECTURE.md.
 - git-core domains `branch`, `remote`, `sync` (fetch, pull, push, ls-remote), `clone`, `tag`, `stash`, `reset`, `file_ops`, `ignore`. Backend only.
@@ -23,10 +24,10 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - `crates/forge`: GitHub, GitLab, Gitea/Forgejo clients. 93 tests against mocked servers.
 
 ## In progress
-- Interactive rebase, cherry-pick, revert, reset, reflog, patches (`agent/ui-rebase`).
-- Files, blame, search, bisect (`agent/ui-files`): written on mock data only, to adapt to the real contract and test in the application.
-- Integration order, each step tried in the real application: rebase, then files.
-- Next: one frontend feature for each remaining domain, forge commands and UI, settings.
+- Files, blame, search, bisect (`agent/ui-files`): being moved from mock data to the real backend.
+- Worktrees, submodules, subtree, LFS, sparse checkout, bundles (`agent/ui-trees`).
+- Configuration, hooks, maintenance, notes, replace, plumbing, interop (`agent/ui-admin`).
+- Next: rewrite of history (see its conditions below), forge commands and UI, then phase 4.
 
 ## Plan
 | Phase | Content |
@@ -67,6 +68,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - Not tested in the real application: host key, passphrase, one-time code and editor prompts, the native folder picker, and everything on Windows. The application once failed to close after the "cancel a clone" test; never reproduced.
 - Rewrite, conditions for the UI: one restore point per affected worktree, the others undone first; offer a forced Undo and the removal of stale `.lock` files after a crash; show `skipped_paths`, `retained_refs` and `removed_paths` before confirming; say what is not cleaned (stashes, notes, remote refs, LFS objects, names, emails, paths, binary and UTF-16 files, alternates and `.keep` packs), and that replacing by nothing can join both sides into the secret again. Paths are case-sensitive on Windows too. Only run with git 2.54.
 - Undo refuses or leaves a stray file when a path is a submodule in one version and a file in the other.
+- Rebase and patches: splitting works by whole files (lines through Changes); no comparison after a rebase from the very first commit; e-mail, IMAP, quilt import, pull request message and "Copy as a patch" never tried in the real application. No command returns the text of a patch: the UI runs `git show` through `console_run`.
 - Refs, missing in the backend: a lease for `tag_push` and `tag_delete_remote` (the UI uses `remote_push`), a fast-forward command, a fetch dry run, a partial stash apply, a restore point for `stash_push`, the configuration in the undo of `remote_remove`, `merge_preview` against another branch than HEAD. No screen for `remote_push_mirror`, `stash_export` and `stash_import`.
 - UI: at 1024 px wide, Compact truncates commit titles and the Visual drawer covers part of the graph.
 
