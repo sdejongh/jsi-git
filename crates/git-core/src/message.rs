@@ -19,9 +19,10 @@ use crate::{
 };
 
 /// An editor that prints the file to edit, without its comments, and makes git give up. The comment
-/// character must be known: see [`crate::rebase::plan`].
+/// character must be known: see [`crate::rebase::plan`]. What it prints follows [`CAPTURE_TITLE`].
 pub(crate) const CAPTURE_EDITOR: &str =
-    r#"f() { git stripspace --strip-comments <"$1"; return 1; }; f"#;
+    r#"f() { echo jsi-git captured:; git stripspace --strip-comments <"$1"; return 1; }; f"#;
+pub(crate) const CAPTURE_TITLE: &str = "jsi-git captured:";
 
 /// The value of `GIT_EDITOR` or `GIT_SEQUENCE_EDITOR` that replaces the edited file by `content`.
 pub(crate) async fn editor_writing(git: &Git, content: &str) -> Result<String> {

@@ -116,7 +116,8 @@ pub async fn purge(git: &Git, old: &[Revision]) -> Result<PurgeOutcome> {
             .iter()
             .map(|name| crate::path::os_string_from_bytes(name.clone()))
             .collect();
-        // Fails after doing the rest if some refs have no reflog, as most tags.
+        // Fails after doing the rest if some refs have no reflog, as most tags. The first sentence is
+        // the one of git 2.54, the second is that of 2.47 and before.
         let output = git
             .write("reflog")
             .args(["expire", "--expire=never", "--expire-unreachable=now"])

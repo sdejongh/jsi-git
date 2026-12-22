@@ -103,6 +103,7 @@ pub async fn patterns(git: &Git) -> Result<Vec<LfsPattern>> {
     let mut excluded = false;
     let mut found = Vec::new();
     for line in text::lossy(&output.stdout).lines() {
+        // Written by Git LFS, not by git.
         if line.starts_with("Listing excluded") {
             excluded = true;
         }

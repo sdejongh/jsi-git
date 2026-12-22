@@ -417,6 +417,6 @@ pub async fn operations(git: &Git) -> Result<Vec<Operation>> {
     Ok(found)
 }
 
-fn is_object_id(text: &str) -> bool {
+pub(crate) fn is_object_id(text: &str) -> bool {
     matches!(text.len(), 40 | 64) && text.bytes().all(|byte| byte.is_ascii_hexdigit())
 }

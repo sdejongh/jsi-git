@@ -345,6 +345,7 @@ pub async fn apply(
             return Ok(ApplyOutcome::Conflicts);
         }
     }
+    // The exit code is the same if nothing could be applied. Same words from git 2.40 to 2.98.
     if options.reject && output.stderr.contains("Rejected hunk") {
         return Ok(ApplyOutcome::Rejected);
     }

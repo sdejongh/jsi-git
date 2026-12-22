@@ -107,7 +107,8 @@ pub async fn show(
     if output.success() {
         return Ok(Some(text::lossy(&output.stdout)));
     }
-    if output.stderr.contains("no note found") {
+    // The other failures have other codes.
+    if output.exit_code == Some(1) {
         return Ok(None);
     }
     Err(GitError::from_exit(

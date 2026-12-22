@@ -380,6 +380,7 @@ pub async fn daemon(
     let mut ready = Some((ready, info));
     let result = cmd
         .stream(b'\n', |event| {
+            // The only signal there is. Same words from git 2.40 to 2.98.
             if let StreamEvent::Stderr(line) = event
                 && text::lossy(line).contains("Ready to rumble")
                 && let Some((ready, info)) = ready.take()
