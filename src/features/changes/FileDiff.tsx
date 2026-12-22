@@ -16,6 +16,7 @@ import {
   Banner,
   Button,
   type ButtonProps,
+  cn,
   displayPath,
   EmptyState,
   ErrorState,
@@ -83,11 +84,15 @@ export default function FileDiff({ repoId, viewId }: ViewProps) {
   );
 }
 
-/** A button that keeps only its icon where the panel is narrow. */
-function HeaderButton({ label, ...props }: Omit<ButtonProps, "children" | "size"> & { label: string }) {
+/** A button that keeps only its icon where the panel is narrow, the main one last. */
+function HeaderButton({
+  label,
+  isMain = false,
+  ...props
+}: Omit<ButtonProps, "children" | "size"> & { label: string; isMain?: boolean }) {
   return (
     <Button size="sm" title={label} aria-label={label} {...props}>
-      <span className="hidden @min-[640px]:inline">{label}</span>
+      <span className={cn("hidden", isMain ? "@min-[600px]:inline" : "@min-[900px]:inline")}>{label}</span>
     </Button>
   );
 }
@@ -109,6 +114,7 @@ function FileActions({ repoId, row }: { repoId: RepoId; row: ChangeRow }) {
       )}
       {move && (
         <HeaderButton
+          isMain
           icon={icons[move]}
           label={t(`file.${move}`)}
           onClick={() => void moveRows(repoId, move, [row])}

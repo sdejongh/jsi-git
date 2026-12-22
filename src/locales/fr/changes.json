@@ -7,7 +7,6 @@
   "drop": "Déposez ici pour inclure dans le commit",
   "nothingStaged": "Rien pour l’instant",
   "noMatch": "Aucun fichier ne correspond à ce filtre",
-  "tip": "Cochez les fichiers qui vont ensemble, puis enregistrez-les dans un commit. Vous pouvez aussi choisir des blocs ou des lignes à l’intérieur d’un fichier.",
   "files_one": "{{count}} fichier",
   "files_many": "{{count}} fichiers",
   "files_other": "{{count}} fichiers",

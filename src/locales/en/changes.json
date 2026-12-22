@@ -7,7 +7,6 @@
   "drop": "Drop here to include in the commit",
   "nothingStaged": "Nothing yet",
   "noMatch": "No file matches this filter",
-  "tip": "Tick the files that go together, then save them as a commit. You can also choose blocks or lines inside a file.",
   "files_one": "{{count}} file",
   "files_other": "{{count}} files",
   "several_one": "{{count}} file selected",

@@ -83,36 +83,41 @@ function OpenForm({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
       aria-label={t("title")}
       className="@container max-h-[72%] shrink-0 overflow-y-auto border-line border-t bg-surface"
     >
-      <div className="flex flex-col gap-2 p-pad compact:gap-1.5 compact:py-2">
-        <AimBar repoId={repoId} form={form} />
-        {problem && <ProblemPanel repoId={repoId} problem={problem} form={form} />}
-        {plan.obstacle === "identity" && form.identity && (
-          <IdentityForm repoId={repoId} identity={form.identity} />
-        )}
-        {!isSilent && <MessageFields form={form} isMissing={isAsked && plan.obstacle === "summary"} />}
-        <CoAuthors repoId={repoId} form={form} />
-        <ActiveOptions form={form} />
-        {form.signingProblem && !problem && (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <ShieldAlert className="size-icon shrink-0 text-conflict" aria-hidden />
-            <span className="min-w-0 flex-1 basis-40 text-pretty">
-              {t(`signing.problem.${form.signingProblem}`)}
-            </span>
-            <Button size="sm" variant="ghost" onClick={() => update({ signing: { type: "never" } })}>
-              {t("problem.unsigned")}
-            </Button>
+      {/* Where there is room, the button goes on the side and leaves the height to the files. */}
+      <div className="flex flex-col gap-2 p-pad compact:gap-1.5 compact:py-2 @min-[900px]:flex-row @min-[900px]:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 empty:hidden compact:gap-1.5">
+          <AimBar repoId={repoId} form={form} />
+          {problem && <ProblemPanel repoId={repoId} problem={problem} form={form} />}
+          {plan.obstacle === "identity" && form.identity && (
+            <IdentityForm repoId={repoId} identity={form.identity} />
+          )}
+          {!isSilent && <MessageFields form={form} isMissing={isAsked && plan.obstacle === "summary"} />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-2 compact:gap-1.5 @min-[900px]:w-72 @min-[900px]:shrink-0">
+          <CoAuthors repoId={repoId} form={form} />
+          <ActiveOptions form={form} />
+          {form.signingProblem && !problem && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <ShieldAlert className="size-icon shrink-0 text-conflict" aria-hidden />
+              <span className="min-w-0 flex-1 basis-40 text-pretty">
+                {t(`signing.problem.${form.signingProblem}`)}
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => update({ signing: { type: "never" } })}>
+                {t("problem.unsigned")}
+              </Button>
+            </div>
+          )}
+          <Hint form={form} />
+          <div className="flex items-center gap-1 @min-[900px]:mt-auto">
+            <Tools repoId={repoId} form={form} />
+            <SendButton
+              form={form}
+              canPush={canPush}
+              pushes={pushesByDefault && canPush}
+              onSend={send}
+              repoId={repoId}
+            />
           </div>
-        )}
-        <Hint form={form} />
-        <div className="flex items-center gap-1">
-          <Tools repoId={repoId} form={form} />
-          <SendButton
-            form={form}
-            canPush={canPush}
-            pushes={pushesByDefault && canPush}
-            onSend={send}
-            repoId={repoId}
-          />
         </div>
       </div>
       <OptionsDrawer repoId={repoId} form={form} />
@@ -185,7 +190,8 @@ function MessageFields({ form, isMissing }: { form: CommitFormState; isMissing: 
   const lines = draft.description
     .split("\n")
     .reduce((sum, line) => sum + 1 + Math.floor(line.length / 60), 0);
-  const smallest = mode === "guided" ? 3 : 2;
+  // On a small screen, the files need the room more.
+  const smallest = mode === "guided" && window.innerHeight >= 800 ? 3 : 2;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter" || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
@@ -474,17 +480,20 @@ function SendButton({
   const label = t(`action.${action === "wait" ? "commit" : action}`, {
     count: action === "correct" ? count : Math.max(1, count),
   });
+  const full = pushes ? t("action.andPush", { action: label }) : label;
   return (
     <div className="ml-auto flex min-w-0">
       <Button
         variant="primary"
         disabled={isBlocked}
         loading={isBusy}
-        title={`${label} (${t("shortcut")})`}
+        title={`${full} (${t("shortcut")})`}
+        aria-label={full}
         onClick={() => onSend(pushes)}
         className={cn("min-w-0 shrink px-3", canPush && "rounded-r-none")}
       >
-        <span className="truncate">{pushes ? t("action.andPush", { action: label }) : label}</span>
+        <span className="truncate @max-[250px]:hidden">{full}</span>
+        <span className="hidden @max-[250px]:inline">{t("action.only")}</span>
       </Button>
       {canPush && (
         <Menu

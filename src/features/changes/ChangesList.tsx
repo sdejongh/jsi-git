@@ -15,7 +15,6 @@ import {
   CountBadge,
   EmptyState,
   ErrorState,
-  Explain,
   IconButton,
   Menu,
   openDialog,
@@ -187,11 +186,6 @@ export default function ChangesList({ repoId, viewId }: ViewProps) {
             }}
           />
         </div>
-      )}
-      {count > 0 && (
-        <Explain tipId="changes.staging" className="mx-pad mt-2.5 shrink-0">
-          {t("tip")}
-        </Explain>
       )}
       {isPending ? (
         <SkeletonRows />
