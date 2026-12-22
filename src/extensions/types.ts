@@ -91,6 +91,8 @@ interface CommandBase {
   danger?: boolean;
   /** Shows the command in the toolbar of Visual mode, in this order. */
   toolbar?: number;
+  /** One word for the toolbar, when the title is too long. */
+  toolbarTitle?: I18nKey;
 }
 
 export interface RepoCommand extends CommandBase {

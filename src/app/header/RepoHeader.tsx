@@ -251,7 +251,7 @@ export function VisualHeader({ repo }: { repo: Repository }) {
           <ToolbarButton
             key={command.id}
             icon={command.icon ?? RefreshCw}
-            label={t(command.title)}
+            label={t(command.toolbarTitle ?? command.title)}
             onClick={() => void executeCommand(command)}
           />
         ))}

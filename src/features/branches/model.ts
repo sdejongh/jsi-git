@@ -62,32 +62,30 @@ export function sortBranches(branches: readonly Branch[], sort: Sort): Branch[] 
   return [...branches].sort(compare[sort]);
 }
 
-/** Folders and branches at the same level keep the order of the list: a folder comes with its first branch. */
+/**
+ * Folders and branches at the same level keep the order of the list: a folder comes with its first branch.
+ * A folder with a single branch would only take a row more: the branch shows its whole path instead.
+ */
 function folders(branches: readonly Branch[], prefix: string, scope: string): TreeNode<BranchNode>[] {
-  const nodes: TreeNode<BranchNode>[] = [];
-  const known = new Map<string, Branch[]>();
+  const groups = new Map<string, Branch[]>();
   for (const branch of branches) {
     const rest = branch.shortName.slice(prefix.length);
     const slash = rest.indexOf("/");
-    if (slash === -1) {
-      nodes.push({ key: branch.fullName, data: { type: "branch", label: rest, branch } });
-      continue;
-    }
-    const name = rest.slice(0, slash);
-    const members = known.get(name);
-    if (members) {
-      members.push(branch);
-      continue;
-    }
-    const list = [branch];
-    known.set(name, list);
-    nodes.push({ key: `folder:${scope}${prefix}${name}`, data: { type: "folder", name, branches: list } });
+    const key = slash === -1 ? rest : rest.slice(0, slash + 1);
+    groups.set(key, [...(groups.get(key) ?? []), branch]);
   }
-  return nodes.map((node) =>
-    node.data.type === "folder"
-      ? { ...node, children: folders(node.data.branches, `${prefix}${node.data.name}/`, scope) }
-      : node,
-  );
+  return [...groups].map(([key, members]) => {
+    const [first] = members as [Branch];
+    if (members.length === 1) {
+      const label = first.shortName.slice(prefix.length);
+      return { key: first.fullName, data: { type: "branch", label, branch: first } };
+    }
+    return {
+      key: `folder:${scope}${prefix}${key}`,
+      data: { type: "folder", name: key.slice(0, -1), branches: members },
+      children: folders(members, `${prefix}${key}`, scope),
+    };
+  });
 }
 
 /** Local branches, then those of each remote. */

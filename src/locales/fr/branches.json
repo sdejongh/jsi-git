@@ -8,7 +8,6 @@
   "none": "Aucune branche ne correspond",
   "empty": "Pas encore de branche",
   "emptyHelp": "La première branche apparaît avec le premier commit.",
-  "tip": "Une branche est une ligne de travail à part. Double-cliquez sur l’une d’elles pour y passer, ou faites un clic droit pour tout le reste.",
   "count_one": "{{count}} branche",
   "count_many": "{{count}} branches",
   "count_other": "{{count}} branches",
@@ -116,7 +115,9 @@
       "taken": "Une branche porte déjà ce nom.",
       "folder": "{{name}} est déjà le dossier d’autres branches.",
       "parent": "Une branche porte le nom de ce dossier : il ne peut pas en contenir d’autres."
-    }
+    },
+    "command": "Nouvelle branche",
+    "toolbar": "Branche"
   },
   "rename": {
     "title": "Renommer {{name}}",

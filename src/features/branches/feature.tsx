@@ -44,7 +44,8 @@ export default defineFeature({
     {
       id: "branch.create",
       scope: "repo",
-      title: "branches:create.title",
+      title: "branches:create.command",
+      toolbarTitle: "branches:create.toolbar",
       keywords: ["branch", "branche", "checkout", "switch"],
       icon: GitBranchPlus,
       shortcut: "mod+shift+b",

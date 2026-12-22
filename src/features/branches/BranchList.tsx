@@ -22,7 +22,6 @@ import {
   cn,
   EmptyState,
   ErrorState,
-  Explain,
   IconButton,
   Menu,
   type MenuEntry,
@@ -179,9 +178,6 @@ export default function BranchList({ repoId, viewId, params }: ViewProps) {
           </button>
         </div>
       )}
-      <Explain tipId="branches.list" className="mx-pad mb-2">
-        {t("tip")}
-      </Explain>
       {error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !branches ? (
@@ -312,7 +308,7 @@ function BranchRow({
         (drop.ref as (node: HTMLElement | null) => void)(element);
       }}
       className={cn(
-        "flex h-full min-w-0 flex-1 items-center gap-2 rounded-control",
+        "@container flex h-full min-w-0 flex-1 items-center gap-2 rounded-control",
         drop.accepts && "outline-1 outline-line-control outline-dashed -outline-offset-2",
         drop.over && "bg-selected outline-2 outline-focus outline-solid",
         drag.dragging && "opacity-50",
@@ -362,6 +358,7 @@ function BranchRow({
             )}
           </span>
         )}
+        <span className="@2xl:block hidden w-[38cqw] truncate text-muted text-sm">{branch.tip.subject}</span>
         <RelativeTime value={branch.tip.time * 1000} short className="w-14 text-right text-sm text-subtle" />
       </span>
     </span>

@@ -8,7 +8,6 @@
   "none": "No branch matches",
   "empty": "No branch yet",
   "emptyHelp": "The first branch appears with the first commit.",
-  "tip": "A branch is a separate line of work. Double-click one to switch to it, right-click for everything else.",
   "count_one": "{{count}} branch",
   "count_other": "{{count}} branches",
   "commits_one": "{{count}} commit",
@@ -108,7 +107,9 @@
       "taken": "A branch already has this name.",
       "folder": "{{name}} is already the folder of other branches.",
       "parent": "A branch has the name of this folder, so it cannot contain others."
-    }
+    },
+    "command": "New branch",
+    "toolbar": "Branch"
   },
   "rename": {
     "title": "Rename {{name}}",
