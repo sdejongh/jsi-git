@@ -3,6 +3,7 @@ import type { AuthorStatistics } from "@/bindings/AuthorStatistics";
 import type { BranchComparison } from "@/bindings/BranchComparison";
 import type { CommitDetail } from "@/bindings/CommitDetail";
 import type { CommitSignature } from "@/bindings/CommitSignature";
+import type { DiffOptions } from "@/bindings/DiffOptions";
 import type { DiffTarget } from "@/bindings/DiffTarget";
 import type { FileChange } from "@/bindings/FileChange";
 import type { FileDiff } from "@/bindings/FileDiff";
@@ -35,7 +36,8 @@ export const getHistoryDiff = (
   target: DiffTarget,
   path: string,
   originalPath: string | null,
-) => call<FileDiff | null>("history_diff", { repoId, target, path, originalPath });
+  options: DiffOptions = {},
+) => call<FileDiff | null>("diff_file", { repoId, target, path, originalPath, options });
 export const getFileHistory = (repoId: RepoId, path: string, options: FileHistoryOptions) =>
   call<FileHistoryPage>("history_file", { repoId, path, options });
 export const getLineHistory = (repoId: RepoId, path: string, range: LineRange, revision: string | null) =>
@@ -70,9 +72,10 @@ export const useHistoryDiff = (
   target: DiffTarget,
   path: string,
   originalPath: string | null,
+  options: DiffOptions = {},
 ) =>
-  useRepoQuery(repoId, "refs", ["diff", target, path], () =>
-    getHistoryDiff(repoId, target, path, originalPath),
+  useRepoQuery(repoId, "refs", ["diff", target, path, options], () =>
+    getHistoryDiff(repoId, target, path, originalPath, options),
   );
 export const useComparison = (repoId: RepoId, left: string, right: string) =>
   useRepoQuery(repoId, "refs", ["compare", left, right], () => compareRevisions(repoId, left, right));

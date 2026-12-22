@@ -147,7 +147,7 @@ A feature is a folder `src/features/<id>/` whose `feature.tsx` exports a manifes
 | `src/ipc/<domain>.ts`               | Wrappers around `call()`                                              |
 | `src/locales/{en,fr}/<id>.json`     | Texts, used as `<id>:key`                                             |
 
-Import from `@/extensions` (manifest and actions), `@/components` (design system) and `@/ipc/<domain>`. Features do not import each other: they cooperate through commands and targets.
+Import from `@/extensions` (manifest and actions), `@/components` (design system) and `@/ipc/<domain>`. Features do not import each other: they cooperate through commands (`runCommand("shell.push", repoId)`, after `hasCommand()` if the feature may be missing), targets and slots.
 
 ### What a manifest can contribute
 
@@ -166,6 +166,7 @@ The types in `src/extensions/types.ts` document every field.
 | `banners`          | A banner under the repository header.                                                                         |
 | `operationBanners` | The banner of an operation in progress, instead of the generic one.                                           |
 | `errorFixes`       | The button offered with an error `kind`, such as "Pull, then push".                                           |
+| `slots`            | A component inside the view of another feature, at a place listed in `Slots`, such as the commit form under the list of changes. |
 | `background`       | A component mounted for the life of the window, for listeners and dialogs opened by the backend.              |
 
 - **Reserved views.** `src/app/nav/coreViews.ts` fixes the place, icon and shortcut of expected views (`changes`, `branches`, `worktrees`...). Declare a view with that id to take it over. Until then it is a placeholder in the browser preview and hidden in the real app.
@@ -180,7 +181,7 @@ With `list` and `detail`, the shell does the layout: side by side in Guided, one
 ### Reading and changing data
 
 - Read with `useRepoQuery(repoId, scope, name, read)`. It refreshes when the watcher reports `scope`.
-- Change with `runOperation({ repoId, title, command, run, success, undoable })`. It tracks progress, reports success with Undo, and explains errors.
+- Change with `runOperation({ repoId, title, command, run, success, undoable })`. It tracks progress, reports success with Undo, and explains errors. Return true from `onError` for an error that the view explains itself, as the commit form does when a hook refuses.
 - Open dialogs with `openDialog(<MyDialog />)`, and close them from inside with `useDialogHandle()`.
 - When an operation cannot be undone, `await confirmDestructive(...)` first and name what is lost.
 

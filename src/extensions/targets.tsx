@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { type ReactNode, Suspense } from "react";
+import { type ComponentType, type ReactNode, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu } from "@/components/Menu";
 import type { TabItem } from "@/components/Tabs";
@@ -11,6 +11,9 @@ import type {
   DecorationContribution,
   DetailTabContribution,
   MenuContribution,
+  SlotContribution,
+  SlotName,
+  Slots,
   Targets,
   TargetType,
 } from "./types";
@@ -79,6 +82,21 @@ export function Decorations<K extends TargetType>({ type, target }: { type: K; t
       </Suspense>
     </ErrorBoundary>
   ));
+}
+
+/** What other features put in a place left for them. */
+export function Slot<K extends SlotName>({ name, ...props }: { name: K } & Slots[K]) {
+  const items = (getRegistry().slots[name] ?? []) as unknown as SlotContribution<K>[];
+  return items.map(({ id, component }) => {
+    const Component = component as ComponentType<object>;
+    return (
+      <ErrorBoundary key={id}>
+        <Suspense>
+          <Component {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  });
 }
 
 /** Tabs added by features to the detail of a target. Put them after your own in <Tabs>. */

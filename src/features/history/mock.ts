@@ -16,7 +16,9 @@ import type { LogPage } from "@/bindings/LogPage";
 import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import { logCommand, type MockHandlers, mockError, mockRepo } from "@/ipc/mock";
+import type { DiffRequest } from "@/ipc/mock/diffs";
 import { bodyOf, filesOf, hunksOf, pushGraph, seedOf } from "@/ipc/mock/history";
+import { worktreeChanges, worktreeDiff } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 import { keepsGraph } from "./query";
 
@@ -186,6 +188,7 @@ function detail(repoId: RepoId, revision: string): CommitDetail {
 
 function targetFiles(repoId: RepoId, target: DiffTarget): FileChange[] {
   if (target.type === "commit") return filesOf(resolve(repoId, target.revision).oid);
+  if (target.type === "staged" || target.type === "unstaged") return worktreeChanges(repoId, target.type);
   if (target.type !== "revisions") return [];
   const from = resolve(repoId, target.from);
   const to = resolve(repoId, target.to);
@@ -194,18 +197,15 @@ function targetFiles(repoId: RepoId, target: DiffTarget): FileChange[] {
   return [...files.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
-function fileDiff({
-  repoId,
-  target,
-  path,
-}: {
-  repoId: RepoId;
-  target: DiffTarget;
-  path: string;
-}): FileDiff | null {
+function fileDiff({ repoId, ...request }: { repoId: RepoId } & DiffRequest): FileDiff | null {
+  const { target, path } = request;
+  if (target.type !== "commit" && target.type !== "revisions") {
+    logCommand(repoId, ["diff", ...(target.type === "staged" ? ["--cached"] : []), "--", path], 11);
+    return worktreeDiff(repoId, request);
+  }
   const file = targetFiles(repoId, target).find((item) => item.path === path);
   if (!file) return null;
-  const revision = target.type === "commit" ? target.revision : target.type === "revisions" ? target.to : "";
+  const revision = target.type === "commit" ? target.revision : target.to;
   return {
     ...file,
     content: file.additions === null ? { type: "binary" } : { type: "text", hunks: hunksOf(revision, path) },
@@ -353,7 +353,7 @@ export const mockHandlers: MockHandlers = {
   history_signatures: ({ repoId, revisions }) =>
     (revisions as string[]).map((revision) => signature(repoId, revision)),
   diff_files: ({ repoId, target }) => targetFiles(repoId, target),
-  history_diff: fileDiff,
+  diff_file: fileDiff,
   history_file: fileHistory,
   history_lines: lineHistory,
   history_shortlog: shortlog,

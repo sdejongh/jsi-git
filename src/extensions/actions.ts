@@ -1,6 +1,6 @@
 import i18n from "i18next";
 import { resolveViewId } from "@/app/nav/views";
-import { toast } from "@/components/Toast";
+import { retireUndo, toast } from "@/components/Toast";
 import { describeError, type GitError, normalizeError } from "@/ipc/errors";
 import { redoLast, undoLast } from "@/ipc/operation";
 import { appKey, invalidateRepo, queryClient } from "@/ipc/queries";
@@ -55,10 +55,14 @@ export async function executeCommand(command: CommandContribution, ctx = getAppC
   );
 }
 
-/** Runs another feature's command by id. Does nothing when that feature is absent. */
-export async function runCommand(id: string): Promise<void> {
+/**
+ * Runs another feature's command by id. Does nothing when that feature is absent. After waiting for
+ * something, give the repository: the user may have gone to another tab in the meantime.
+ */
+export async function runCommand(id: string, repoId?: RepoId): Promise<void> {
   const command = getRegistry().commands.find((item) => item.id === id);
-  if (command) await executeCommand(command);
+  const ctx = getAppContext();
+  if (command) await executeCommand(command, repoId ? { ...ctx, repo: findRepo(repoId) } : ctx);
 }
 
 export function hasCommand(id: string): boolean {
@@ -110,6 +114,8 @@ export interface RunOptions<T> {
   success?: string | ((result: T) => string);
   /** The backend took a restore point: the success message offers Undo. */
   undoable?: boolean;
+  /** For an error explained next to the control that caused it. Return true to not report it again. */
+  onError?: (error: GitError) => boolean;
   /** Scopes to refresh at once, without waiting for the watcher. */
   refresh?: Scope[];
 }
@@ -119,7 +125,7 @@ export interface RunOptions<T> {
  * success with Undo, and explains errors. Resolves with undefined when it failed or was cancelled.
  */
 export async function runOperation<T>(options: RunOptions<T>): Promise<T | undefined> {
-  const { repoId, title, command, run, success, undoable, refresh = ["status", "refs"] } = options;
+  const { repoId, title, command, run, success, undoable, onError, refresh = ["status", "refs"] } = options;
   const opId = crypto.randomUUID();
   const { start, finish } = useOperations.getState();
   start({ opId, repoId, title, command: command ?? null });
@@ -139,7 +145,7 @@ export async function runOperation<T>(options: RunOptions<T>): Promise<T | undef
     const error: GitError = normalizeError(cause);
     finish(opId, error.kind === "Cancelled" ? "cancelled" : "failed", error);
     if (repoId) invalidateRepo(repoId, refresh);
-    reportError(error, repoId);
+    if (!onError?.(error)) reportError(error, repoId);
     return undefined;
   }
 }
@@ -147,6 +153,7 @@ export async function runOperation<T>(options: RunOptions<T>): Promise<T | undef
 const everything: Scope[] = ["status", "refs", "stash", "operation"];
 
 export function undoOperation(repoId: RepoId): Promise<void> {
+  retireUndo();
   return runOperation({
     repoId,
     title: i18n.t("shell:undo.running"),
@@ -157,6 +164,7 @@ export function undoOperation(repoId: RepoId): Promise<void> {
 }
 
 export function redoOperation(repoId: RepoId): Promise<void> {
+  retireUndo();
   return runOperation({
     repoId,
     title: i18n.t("shell:undo.redoing"),

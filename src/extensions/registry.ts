@@ -11,6 +11,8 @@ import type {
   OperationBannerContribution,
   SettingsPanelContribution,
   ShortcutNote,
+  SlotContribution,
+  SlotName,
   TargetType,
   ViewContribution,
 } from "./types";
@@ -28,6 +30,7 @@ export interface Registry {
   banners: BannerContribution[];
   operationBanners: OperationBannerContribution[];
   errorFixes: ErrorFixContribution[];
+  slots: Partial<Record<SlotName, SlotContribution[]>>;
   background: BackgroundContribution[];
 }
 
@@ -35,13 +38,13 @@ const byOrder = (a: { order?: number }, b: { order?: number }) => (a.order ?? 10
 
 const menuGroups = ["open", "edit", "git", "copy", "danger"];
 
-function mergeByTarget<C extends { order?: number }>(
-  maps: (Partial<Record<TargetType, unknown[]>> | undefined)[],
+function mergeByTarget<C extends { order?: number }, K extends string = TargetType>(
+  maps: (Partial<Record<K, unknown[]>> | undefined)[],
   compare: (a: C, b: C) => number = byOrder,
-): Partial<Record<TargetType, C[]>> {
-  const merged: Partial<Record<TargetType, C[]>> = {};
+): Partial<Record<K, C[]>> {
+  const merged: Partial<Record<K, C[]>> = {};
   for (const map of maps) {
-    for (const [target, items] of Object.entries(map ?? {}) as [TargetType, C[]][]) {
+    for (const [target, items] of Object.entries(map ?? {}) as [K, C[]][]) {
       merged[target] = [...(merged[target] ?? []), ...items].sort(compare);
     }
   }
@@ -68,6 +71,7 @@ export function buildRegistry(features: readonly FeatureManifest[]): Registry {
     banners: sorted.flatMap((f) => f.banners ?? []).sort(byOrder),
     operationBanners: sorted.flatMap((f) => f.operationBanners ?? []),
     errorFixes: sorted.flatMap((f) => f.errorFixes ?? []),
+    slots: mergeByTarget<SlotContribution, SlotName>(sorted.map((f) => f.slots)),
     background: sorted.flatMap((f) => f.background ?? []),
   };
 }
