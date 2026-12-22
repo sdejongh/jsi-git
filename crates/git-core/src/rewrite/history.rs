@@ -21,7 +21,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use super::{
     DirectoryChange, EmptiedCommits, HistoryFilter, IdentityChange, RewriteRefusal, Step, Stop,
     edit::{Rewritten, check_ident, to_utf8},
-    objects::{Entry, Headed, Ident, Kind, Mode, Objects, Oid, parse_tree, write_tree},
+    objects::{
+        Entry, Headed, Ident, Kind, Mode, Objects, Oid, out_of_order, parse_tree, write_tree,
+    },
     pattern::{PathPattern, Replacer},
     trees::{self, Done, Slot, Visitor},
 };
@@ -114,7 +116,7 @@ impl<'a> TextFilter<'a> {
             };
             let mut new = ident.clone();
             if let Some(name) = &change.new_name {
-                new.name = name.trim().as_bytes().to_vec();
+                new.set_name(name.trim().as_bytes());
             }
             if let Some(email) = &change.new_email {
                 new.email = email.trim().as_bytes().to_vec();
@@ -133,6 +135,15 @@ impl<'a> TextFilter<'a> {
             object.body = Some(body);
             changed = true;
         }
+        if let Some(replacer) = &self.replacer
+            && object
+                .get("mergetag")
+                .is_some_and(|tag| replacer.replace(tag).is_some())
+        {
+            // Its signature would not match any more.
+            object.remove("mergetag");
+            changed = true;
+        }
         changed
     }
 }
@@ -144,7 +155,7 @@ impl IdentityChange {
                 String::from_utf8_lossy(actual).to_lowercase() == wanted.trim().to_lowercase()
             })
         };
-        is_same(&self.name, &ident.name) && is_same(&self.email, &ident.email)
+        is_same(&self.name, ident.name()) && is_same(&self.email, &ident.email)
     }
 }
 
@@ -160,6 +171,7 @@ struct Contents<'a> {
     blobs: HashMap<Oid, Option<Oid>>,
     seen: HashSet<Oid>,
     binary: HashSet<Oid>,
+    empty_blob: Oid,
     report: Report,
 }
 
@@ -254,14 +266,14 @@ impl Visitor for Contents<'_> {
             let mut replaced = Vec::new();
             objects
                 .read_sized(batch, |oid, content| {
-                    if let Some(new) = replacer.replace(content) {
-                        // The rule of git: a NUL near the start. Changing the length of parts of
-                        // such a file would damage it.
-                        if content[..content.len().min(8_000)].contains(&0) {
+                    // The rule of git: a NUL near the start. Changing the length of parts of such a
+                    // file would damage it.
+                    if content[..content.len().min(8_000)].contains(&0) {
+                        if replacer.is_in_binary(content) {
                             self.binary.insert(oid);
-                        } else {
-                            replaced.push((oid, new));
                         }
+                    } else if let Some(new) = replacer.replace(content) {
+                        replaced.push((oid, new));
                     }
                     Ok(())
                 })
@@ -285,6 +297,11 @@ impl Visitor for Contents<'_> {
                 Some(entry)
             }
             Some(None) => {
+                self.report.removed.add(path());
+                None
+            }
+            // A symbolic link must lead somewhere: git could not create it.
+            Some(Some(oid)) if entry.mode.is_link() && *oid == self.empty_blob => {
                 self.report.removed.add(path());
                 None
             }
@@ -370,10 +387,26 @@ pub(super) async fn run(
         blobs: HashMap::new(),
         seen: HashSet::new(),
         binary: HashSet::new(),
+        empty_blob: objects.id_of(Kind::Blob, b"")?,
         report: Report::default(),
     };
     if contents.is_empty() && text.is_empty() && filter.directory.is_none() {
         return Err(GitError::invalid("no change is requested").into());
+    }
+    // The directory to extract can be removed itself, or one that contains it.
+    let ends = (0..=subdirectory.len())
+        .filter(|end| *end == subdirectory.len() || subdirectory[*end] == b'/');
+    let removed = ends
+        .map(|end| &subdirectory[..end])
+        .find(|path| {
+            filter
+                .remove_paths
+                .iter()
+                .any(|remove| remove.matches(path, true))
+        })
+        .filter(|_| is_extraction);
+    if let Some(path) = removed {
+        contents.report.removed.add(path.to_vec());
     }
     let root = contents.directory(if is_extraction {
         [&subdirectory[..], b"/"].concat()
@@ -422,7 +455,9 @@ pub(super) async fn run(
         for oid in batch {
             roots.push(Some(commits[oid].tree()?));
         }
-        if is_extraction {
+        if removed.is_some() {
+            roots.fill(None);
+        } else if is_extraction {
             roots = enter(objects, roots, &subdirectory).await?;
         }
         if !contents.is_empty() {
@@ -434,6 +469,11 @@ pub(super) async fn run(
             let old = &commits[oid];
             let old_tree = old.tree()?;
             let old_parents = old.parents()?;
+            if !shallow.contains(oid)
+                && let Some(parent) = old_parents.iter().find(|id| !outcomes.contains_key(*id))
+            {
+                return Err(out_of_order(oid, parent).into());
+            }
             let mut new_tree = tree.filter(|tree| *tree != empty);
             if !contents.is_empty() {
                 new_tree = new_tree.and_then(|tree| done.get(&(root, Some(tree))).copied()?);
@@ -471,7 +511,14 @@ pub(super) async fn run(
                         })
                 });
             }
-            let parents: Vec<Oid> = from.into_iter().map(|(new, _)| new).collect();
+            let mut parents: Vec<Oid> = from.into_iter().map(|(new, _)| new).collect();
+            if old_parents
+                .iter()
+                .all(|parent| outcomes.get(parent).and_then(|new| new.new) == Some(*parent))
+            {
+                // Some tools wrote the same parent twice. Not ours to clean.
+                parents.clone_from(&old_parents);
+            }
             old_graph.add(*oid, &old_parents);
 
             let was_empty = match old_parents[..] {

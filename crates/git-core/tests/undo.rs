@@ -1067,3 +1067,86 @@ async fn nothing_is_left_behind() {
         .collect();
     assert!(left.is_empty(), "{left:?}");
 }
+
+#[tokio::test]
+async fn files_in_the_directory_of_an_absent_submodule_are_left_alone() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let oid = repo.commit_file("a", "1", "one");
+    let gitlink = format!("160000,{oid},module");
+    repo.run(&["update-index", "--add", "--cacheinfo", &gitlink]);
+    repo.run(&["commit", "--quiet", "-m", "submodule"]);
+    // Git does not show them, and does not touch them.
+    repo.write("module/file", "the only copy");
+    let request = SnapshotRequest::worktree("test");
+    let id = protect(&repo, request, || {
+        repo.run(&["rm", "--quiet", "--cached", "module"]);
+    })
+    .await;
+    undo_id(&repo, &id, false).await;
+    assert_eq!(repo.read("module/file"), b"the only copy");
+}
+
+#[tokio::test]
+async fn branches_of_other_worktrees_go_back_if_their_files_stay() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    let old = repo.commit_file("a", "2", "two");
+    repo.run(&["worktree", "add", "-q", "-b", "side", "../linked"]);
+    let reworded = repo.run(&["commit-tree", "-p", "main~1", "-m", "new", "main^{tree}"]);
+    for (new, is_possible) in [(reworded.trim(), true), ("main~1", false)] {
+        let new = repo.rev(new);
+        let request = || SnapshotRequest::worktree("test").with_refs(["refs/heads/side"]);
+        let id = protect(&repo, request(), || {
+            repo.run(&["update-ref", "refs/heads/side", &new]);
+        })
+        .await;
+        let result = undo::undo(&repo.git().await, &id, false).await;
+        if is_possible {
+            assert!(matches!(result, Ok(UndoOutcome::Done { .. })), "{result:?}");
+            assert_eq!(repo.rev("side"), old);
+        } else {
+            assert_eq!(result.unwrap_err().kind, GitErrorKind::BranchCheckedOut);
+        }
+    }
+}
+
+/// Git compares times in seconds, and some file systems give the number of a deleted file to the
+/// next one: only the time of the index tells that a file can have changed since.
+#[tokio::test]
+async fn files_that_changed_within_a_second_are_restored() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("work");
+    repo.run(&["config", "core.checkStat", "minimal"]);
+    repo.run(&["config", "core.trustCtime", "false"]);
+    // As if everything before the undo happened within the same second.
+    let second = std::time::SystemTime::now() - std::time::Duration::from_secs(100);
+    let set_time = |name: &str| {
+        let file = fs::File::options().write(true).open(repo.path().join(name));
+        file.unwrap().set_modified(second).unwrap();
+    };
+    // No `git status` after this: it would give the index a new date.
+    let same_second = || {
+        set_time("a.txt");
+        set_time("b.txt");
+        repo.run(&["update-index", "--refresh"]);
+        set_time(".git/index");
+    };
+    repo.write("b.txt", "1");
+    repo.commit_file("a.txt", "1", "one");
+    repo.commit_file("a.txt", "2", "two");
+    same_second();
+    let id = protect(&repo, SnapshotRequest::worktree("reset"), || {
+        repo.run(&["reset", "--quiet", "--hard", "HEAD~1"]);
+        same_second();
+    })
+    .await;
+    // This change must not be hidden either.
+    repo.write("b.txt", "2");
+    set_time("b.txt");
+    set_time(".git/index");
+    undo_id(&repo, &id, false).await;
+    assert_eq!(repo.read("a.txt"), b"2");
+    assert_eq!(repo.run(&["diff-files", "--name-only"]), "b.txt\n");
+}

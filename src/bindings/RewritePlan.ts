@@ -40,7 +40,9 @@ publishedCommits: number,
  */
 publishedRefs: Array<string>, 
 /**
- * Other refs that keep old commits, such as tags that do not move.
+ * Other refs that keep old commits, such as tags that do not move. For
+ * [`Rewrite::FilterHistory`], also those that designate a file or a directory rather than a
+ * commit: they are not filtered, so they can keep what is removed elsewhere.
  */
 retainedRefs: Array<string>, 
 /**
@@ -56,7 +58,8 @@ removedPaths: Array<RepoPath>,
  */
 replacedPaths: Array<RepoPath>, 
 /**
- * Binary files that contain text to replace, and keep it. Limited likewise.
+ * Binary files that contain text to replace, and keep it. Also those in UTF-16, which git
+ * treats alike. Limited likewise.
  */
 skippedPaths: Array<RepoPath>, 
 /**

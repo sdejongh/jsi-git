@@ -10,8 +10,8 @@
 //!
 //! What cannot be done is a [`RewriteRefusal`], not an error, and the repository is then exactly
 //! as it was. The hooks `pre-rebase`, `post-rewrite`, `post-checkout` and those of commits do not run. Signatures of rewritten commits and
-//! tags are removed, because they cannot be valid any more. Replacement refs (`git replace`) are
-//! ignored: the commits really stored are the ones rewritten. Notes stay attached to the old
+//! tags are removed, because they cannot be valid any more. Replacement refs (`git replace`) and
+//! grafts are ignored: the commits really stored are the ones rewritten. Notes stay attached to the old
 //! commits: [`RewriteOutcome::commits`] tells where to copy them.
 
 mod edit;
@@ -237,7 +237,9 @@ pub struct RewritePlan {
     pub published_commits: u32,
     /// The remote-tracking branches that contain them. Pushing there will need force.
     pub published_refs: Vec<String>,
-    /// Other refs that keep old commits, such as tags that do not move.
+    /// Other refs that keep old commits, such as tags that do not move. For
+    /// [`Rewrite::FilterHistory`], also those that designate a file or a directory rather than a
+    /// commit: they are not filtered, so they can keep what is removed elsewhere.
     pub retained_refs: Vec<String>,
     /// Stashes made on old commits, such as `stash@{0}`. They still work, and keep old commits.
     pub stashes: Vec<String>,
@@ -246,7 +248,8 @@ pub struct RewritePlan {
     pub removed_paths: Vec<RepoPath>,
     /// Files where text is replaced, limited likewise.
     pub replaced_paths: Vec<RepoPath>,
-    /// Binary files that contain text to replace, and keep it. Limited likewise.
+    /// Binary files that contain text to replace, and keep it. Also those in UTF-16, which git
+    /// treats alike. Limited likewise.
     pub skipped_paths: Vec<RepoPath>,
     /// Whether one of these lists is incomplete.
     pub paths_truncated: bool,
@@ -416,7 +419,7 @@ pub async fn plan(git: &Git, rewrite: &Rewrite, options: &RewriteOptions) -> Res
 ///
 /// Refs move all together, and only if none moved since the plan. Then the files of the worktrees
 /// are updated, keeping local changes. If that fails, for instance because a program locks a file,
-/// the refs and the other worktrees are put back. Some files of this worktree can then differ.
+/// the refs and the files are put back.
 pub async fn execute(
     git: &Git,
     rewrite: &Rewrite,
@@ -470,9 +473,12 @@ async fn try_execute(
 
 /// What the operations need to know about the repository.
 struct Repository {
-    /// Without replacement refs, which would hide the commits really stored.
+    /// Sees the commits really stored, without what can hide them: replacement refs, grafts, and
+    /// the commit graph, a cache that can be wrong. Git writes a wrong one itself when dates are
+    /// far apart, and then lists commits before their parents.
     git: Git,
     format: ObjectFormat,
+    common_dir: PathBuf,
     objects_dir: PathBuf,
     /// Commits whose parents are missing.
     shallow: HashSet<Oid>,
@@ -480,8 +486,11 @@ struct Repository {
 
 impl Repository {
     async fn open(git: &Git) -> Result<Self> {
-        let git = git.with_env("GIT_NO_REPLACE_OBJECTS", "1");
+        let git = git
+            .with_env("GIT_NO_REPLACE_OBJECTS", "1")
+            .with_config("core.commitGraph", "false");
         let info = repo::open(&git).await?;
+        let git = git.with_env("GIT_GRAFT_FILE", info.common_dir.join("jsi-git-no-grafts"));
         let mut shallow = HashSet::new();
         if info.info.is_shallow {
             let list = fs::read(info.common_dir.join("shallow"))?;
@@ -495,6 +504,7 @@ impl Repository {
             git,
             format: info.info.object_format,
             objects_dir: info.common_dir.join("objects"),
+            common_dir: info.common_dir,
             shallow,
         })
     }
@@ -571,11 +581,11 @@ async fn compute(
     });
 
     let worktrees = refs::worktrees(git).await?;
-    let all_refs = refs::read(&objects).await?;
+    let mut all_refs = refs::read(&objects).await?;
+    all_refs.extend(refs::detached_heads(&worktrees));
     let tags = refs::read_tags(&objects, &all_refs).await?;
     let (moving, staying): (Vec<Ref>, Vec<Ref>) = all_refs
         .into_iter()
-        .chain(refs::detached_heads(&worktrees))
         .partition(|reference| reference.is_in(&scope));
     if let RewriteScope::Refs { names } = &scope {
         for name in names {
@@ -591,6 +601,12 @@ async fn compute(
             }
         }
     }
+    let without_commit: Vec<String> = moving
+        .iter()
+        .chain(&staying)
+        .filter(|reference| is_filter && reference.commit(&tags).is_none())
+        .map(|reference| text::escape(&reference.name))
+        .collect();
     let tips: Vec<Oid> = moving
         .iter()
         .filter_map(|reference| reference.commit(&tags))
@@ -637,11 +653,14 @@ async fn compute(
             None => RewriteRefusal::NothingChanges,
         }));
     }
-    if let Some(update) = updates.iter().find(|update| update.new.is_none())
-        && (!is_filter
-            || worktrees
-                .iter()
-                .any(|worktree| worktree.is_on(&update.name)))
+    let is_used = |update: &refs::Update| {
+        worktrees
+            .iter()
+            .any(|worktree| worktree.is_on(&update.name))
+    };
+    if let Some(update) = updates
+        .iter()
+        .find(|update| update.new.is_none() && (!is_filter || is_used(update)))
     {
         return Err(Stop::Refused(RewriteRefusal::NothingLeft {
             name: text::escape(&update.name),
@@ -656,7 +675,8 @@ async fn compute(
         .filter_map(|reference| Some((text::escape(&reference.name), reference.commit(&tags)?)))
         .partition(|(name, _)| name.starts_with("refs/remotes/"));
     let (published_refs, published_commits) = refs::holders(&objects, &affected, &remote).await?;
-    let (retained_refs, _) = refs::holders(&objects, &affected, &other).await?;
+    let (mut retained_refs, _) = refs::holders(&objects, &affected, &other).await?;
+    retained_refs.extend(without_commit);
     let entries = refs::stashes(git, &all_worktrees).await?;
     let (stashes, _) = refs::holders(&objects, &affected, &entries).await?;
 
