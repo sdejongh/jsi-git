@@ -32,9 +32,11 @@ async fn subtree_when_installed() {
     add(&git, &prefix, &url, &main, &options).await.unwrap();
     assert_eq!(repo.read("vendor/a lib/l.txt"), b"one\n");
     library.commit_file("l.txt", "two\n", "update");
-    pull(&git, &prefix, &url, &main, &SubtreeOptions::default())
+    let error = pull(&git, &prefix, &url, &main, &SubtreeOptions::default())
         .await
-        .unwrap();
+        .unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::UnrelatedHistories);
+    pull(&git, &prefix, &url, &main, &options).await.unwrap();
     assert_eq!(repo.read("vendor/a lib/l.txt"), b"two\n");
     assert!(!split(&git, &prefix, None).await.unwrap().is_empty());
 }
@@ -58,6 +60,10 @@ async fn arguments_given_to_the_script() {
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
 
     let shared = repo.git().await;
+    if is_installed(&shared).await.unwrap() {
+        eprintln!("SKIPPED: the real git subtree would run instead of the script");
+        return;
+    }
     // Its own binary: the list of subcommands is cached per binary.
     let binary = GitBinary::discover(Some(shared.binary().path()))
         .await

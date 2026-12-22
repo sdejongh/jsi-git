@@ -65,6 +65,9 @@ pub async fn add(
 }
 
 /// Merges what is new in the other repository. A conflict leaves a merge in progress.
+///
+/// `squash` must be the same as when the directory was added: git refuses to merge the full history
+/// into a squashed one (`UnrelatedHistories`).
 pub async fn pull(
     git: &Git,
     prefix: &RepoPath,

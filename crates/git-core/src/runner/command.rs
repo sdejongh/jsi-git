@@ -109,6 +109,8 @@ pub struct Cmd {
     literal_pathspecs: bool,
     env: Vec<(OsString, OsString)>,
     stdin: Option<Vec<u8>>,
+    /// Arguments that must not be logged.
+    secrets: Vec<OsString>,
     ok_codes: Vec<i32>,
     max_stdout: usize,
     progress: bool,
@@ -129,6 +131,7 @@ impl Cmd {
             literal_pathspecs: false,
             env: Vec::new(),
             stdin: None,
+            secrets: Vec::new(),
             ok_codes: vec![0],
             max_stdout: usize::MAX,
             progress: false,
@@ -147,6 +150,13 @@ impl Cmd {
         self.args
             .extend(args.into_iter().map(|arg| arg.as_ref().to_owned()));
         self
+    }
+
+    /// Like [`arg`](Self::arg), for a value that must not appear in logs or errors, such as a
+    /// password written to the configuration.
+    pub fn secret_arg(mut self, arg: impl AsRef<OsStr>) -> Self {
+        self.secrets.push(arg.as_ref().to_owned());
+        self.arg(arg)
     }
 
     pub fn arg_if(self, condition: bool, arg: impl AsRef<OsStr>) -> Self {
@@ -351,7 +361,13 @@ impl Cmd {
     /// The command as the user could type it, without credentials.
     pub fn command_line(&self) -> String {
         let words = self.words();
-        let words = words.iter().map(|word| quote(&word.to_string_lossy()));
+        let words = words.iter().map(|word| {
+            if self.secrets.contains(word) {
+                "***".to_owned()
+            } else {
+                quote(&word.to_string_lossy())
+            }
+        });
         let line: Vec<String> = std::iter::once("git".to_owned()).chain(words).collect();
         redact(&line.join(" "))
     }

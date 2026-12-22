@@ -8,12 +8,13 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - UI foundation: shell, three modes, two themes, two languages, design system, feature manifests ("Adding a feature" in ARCHITECTURE.md), mock backend for the browser. Not connected to the real backend yet.
 - `crates/git-core` foundation: runner, errors, validation, testkit, `repo`, `status`, `refs`, `log`, `graph`, `diff`, `stage`. New modules follow "Adding a domain module" in ARCHITECTURE.md.
 - git-core domains `branch`, `remote`, `sync` (fetch, pull, push, ls-remote), `clone`, `tag`, `stash`, `reset`, `file_ops`, `ignore`. Backend only.
+- git-core domains `worktree`, `submodule`, `subtree`, `lfs`, `bisect`, `reflog`, `blame`, `search`, `files`, `history`, `diff` tools. Backend only.
+- git-core domains `patch`, `bundle`, `notes`, `replace`, `sparse`, `config`, `hooks`, `maint`, `plumbing`, `interop`. Backend only.
 - `crates/forge`: GitHub, GitLab, Gitea/Forgejo clients. 93 tests against mocked servers.
 
 ## In progress
 - `src-tauri` glue and undo journal (branch `agent/tauri-glue`).
-- git-core domains, backend only: `agent/core-integrate` (commit, merge, rebase, pick, conflict), `agent/core-inspect` (worktree, submodule, LFS, bisect, reflog, blame, search, files).
-- git-core administration domains: `agent/core-admin` (patch, bundle, notes, replace, sparse, config, hooks, maintenance, plumbing, interop).
+- git-core `commit`, `merge`, `rebase`, `pick`, `conflict`: `agent/core-integrate`.
 - REWRITE domain: `agent/core-rewrite`.
 - Next: connect the UI to the real commands (replace `src/ipc/types.ts` by `src/bindings`, settings and tabs from the backend instead of localStorage), then one frontend feature per domain.
 
@@ -36,6 +37,11 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - `git-core`: partial staging is refused for symlinks, submodules, type changes and diffs over 2 MiB; the UI must offer whole-file actions there.
 - `git-core`: `-S`/`-G` history filters rescan from the start at each page; use large pages.
 
+- Run the Rust tests on Ubuntu too when touching optional components: Fedora lacks `git daemon` and `git subtree`, which hid two bugs.
+- `svn`, `p4`, `cvsimport`, `instaweb` were never run for real.
+- Subtree: `squash` must match the way the directory was added; the UI should remember or detect it.
+- `reflog::lost_commits` also lists commits held only by restore points; filter them in the UI or mark them.
+- `diagnose` with repository content may put secrets in the zip: the UI must warn.
 - `npm run e2e` is a placeholder, so the e2e CI job fails until it is written.
 - UI: at 1024 px wide, Compact truncates commit titles and the Visual drawer covers part of the graph.
 
