@@ -305,6 +305,10 @@ pub struct State {
     pub operation: OperationState,
     /// The blob with the index file. `None` if there is no such file, or if it was not saved.
     pub index: Option<String>,
+    /// When the index was written, in seconds. Git only trusts what the index says about a file if
+    /// that file is older, so the index must be put back with this date. 0 if unknown.
+    #[serde(default)]
+    pub index_time: u64,
     pub intent_to_add: BTreeSet<RepoPath>,
     pub files: BTreeMap<RepoPath, WorkFile>,
     /// Those that end with `/` are whole directories.
@@ -421,6 +425,7 @@ async fn try_capture(
             stashes,
             operation: OperationState::default(),
             index: None,
+            index_time: 0,
             intent_to_add: BTreeSet::new(),
             files: BTreeMap::new(),
             ignored: BTreeSet::new(),
@@ -474,7 +479,9 @@ async fn capture_worktree(
     let index_file = if place.index_path().exists() {
         let copy = if write {
             let copy = temporary.join("index");
-            copy_index(place, &copy).await?;
+            let modified = copy_index(place, &copy).await?;
+            let since_epoch = modified.duration_since(SystemTime::UNIX_EPOCH);
+            captured.state.index_time = since_epoch.map_or(0, |time| time.as_secs());
             to_hash.push(native_bytes(&copy));
             copy
         } else {
@@ -769,8 +776,9 @@ fn mentioned_oids(content: &[u8], length: usize, found: &mut BTreeSet<String>) {
     }
 }
 
-/// Copies the index in a form that does not depend on anything else.
-async fn copy_index(place: &Place, copy: &Path) -> Result<()> {
+/// Copies the index in a form that does not depend on anything else. Returns the date of the
+/// original.
+async fn copy_index(place: &Place, copy: &Path) -> Result<SystemTime> {
     let modified = fs::metadata(place.index_path())?.modified()?;
     fs::copy(place.index_path(), copy)?;
     // Git compares this time with those in the index to know which entries it can trust. With a
@@ -786,7 +794,7 @@ async fn copy_index(place: &Place, copy: &Path) -> Result<()> {
         .env("GIT_INDEX_FILE", copy)
         .run()
         .await?;
-    Ok(())
+    Ok(modified)
 }
 
 /// Reads an index file.

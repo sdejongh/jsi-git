@@ -1058,3 +1058,42 @@ async fn branches_of_other_worktrees_go_back_if_their_files_stay() {
         }
     }
 }
+
+/// Git compares times in seconds, and some file systems give the number of a deleted file to the
+/// next one: only the time of the index tells that a file can have changed since.
+#[tokio::test]
+async fn files_that_changed_within_a_second_are_restored() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("work");
+    repo.run(&["config", "core.checkStat", "minimal"]);
+    repo.run(&["config", "core.trustCtime", "false"]);
+    // As if everything before the undo happened within the same second.
+    let second = std::time::SystemTime::now() - std::time::Duration::from_secs(100);
+    let set_time = |name: &str| {
+        let file = fs::File::options().write(true).open(repo.path().join(name));
+        file.unwrap().set_modified(second).unwrap();
+    };
+    // No `git status` after this: it would give the index a new date.
+    let same_second = || {
+        set_time("a.txt");
+        set_time("b.txt");
+        repo.run(&["update-index", "--refresh"]);
+        set_time(".git/index");
+    };
+    repo.write("b.txt", "1");
+    repo.commit_file("a.txt", "1", "one");
+    repo.commit_file("a.txt", "2", "two");
+    same_second();
+    let id = protect(&repo, SnapshotRequest::worktree("reset"), || {
+        repo.run(&["reset", "--quiet", "--hard", "HEAD~1"]);
+        same_second();
+    })
+    .await;
+    // This change must not be hidden either.
+    repo.write("b.txt", "2");
+    set_time("b.txt");
+    set_time(".git/index");
+    undo_id(&repo, &id, false).await;
+    assert_eq!(repo.read("a.txt"), b"2");
+    assert_eq!(repo.run(&["diff-files", "--name-only"]), "b.txt\n");
+}
