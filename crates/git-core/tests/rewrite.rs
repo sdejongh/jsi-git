@@ -2389,3 +2389,45 @@ async fn missing_objects_stop_the_rewrite() {
     assert_eq!(files(&clone, "main"), ["a"]);
     assert_eq!(status(&clone), "");
 }
+
+/// As when another program keeps a file open on Windows.
+#[cfg(unix)]
+#[tokio::test]
+async fn files_go_back_when_one_of_them_cannot_change() {
+    use std::os::unix::fs::PermissionsExt;
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.write("a", "hunter2");
+    repo.write("locked/b", "hunter2");
+    repo.write("dir/old", "1");
+    repo.commit_file("locked/old", "1", "one");
+    repo.run(&["rm", "--quiet", "dir/old", "locked/old"]);
+    repo.commit_file("z", "hunter2", "remove two files");
+    repo.write("local", "1");
+    let other = repo.path().join("../other");
+    repo.run(&["worktree", "add", "--quiet", "--detach", "../other"]);
+    let other = sandbox.at(other);
+    let before = repo.run(&["for-each-ref"]);
+    let locked = repo.path().join("locked");
+    let allow = |mode| fs::set_permissions(&locked, fs::Permissions::from_mode(mode)).unwrap();
+    for rewrite in [
+        Rewrite::FilterHistory {
+            filter: replace("hunter2"),
+        },
+        Rewrite::DropCommit {
+            commit: rev("main"),
+        },
+    ] {
+        let options = RewriteOptions::default();
+        let plan = planned(&repo, &rewrite, &options).await;
+        allow(0o555);
+        let git = repo.git().await;
+        let result = execute(&git, &rewrite, &options, &plan).await;
+        allow(0o755);
+        assert!(result.is_err(), "{result:?}");
+        assert_eq!(repo.run(&["for-each-ref"]), before);
+        assert_eq!(status(&repo), "?? local\n");
+        assert!(!repo.exists("dir"));
+        assert_eq!(status(&other), "");
+    }
+}

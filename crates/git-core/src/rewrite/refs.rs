@@ -660,9 +660,14 @@ pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: 
             continue;
         };
         let git_there = git.at(&worktree.directory);
-        if let Err(error) = move_files(&git_there, (old, new), false).await {
+        if let Err(mut error) = move_files(&git_there, (old, new), false).await {
             let reason = "rewrite: failed, going back";
             update_all(git, &back, &moves, &heads, reason).await?;
+            let objects = Objects::new(git.clone(), repository.format);
+            let directory = &worktree.directory;
+            if let Err(second) = put_files_back(&objects, directory, (old, new)).await {
+                error.message += &format!(" Some files could not be put back: {}", second.message);
+            }
             for (git_there, trees) in done {
                 move_files(&git_there, trees, false).await?;
             }
@@ -670,6 +675,60 @@ pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: 
         }
         done.push((git_there, (new, old)));
     }
+    Ok(())
+}
+
+/// After git stopped in the middle of [`move_files`], for example because another program has a file
+/// open on Windows: the index did not change, but some files did. Only touches those that have
+/// exactly the new content, or are missing: the others are not the work of git.
+async fn put_files_back(objects: &Objects, directory: &Path, (old, new): (Oid, Oid)) -> Result<()> {
+    let git = objects.git.at(directory);
+    let changes = diff_trees(objects, old, new).await?;
+    let temporary = tempfile::tempdir()?;
+    let of_new = git.with_env("GIT_INDEX_FILE", temporary.path().join("index"));
+    let tree = [new.to_string()];
+    of_new.write("read-tree").revs(tree).run().await?;
+    of_new
+        .write("update-index")
+        .args(["-q", "--refresh"])
+        .ok_codes(&[0, 1])
+        .run()
+        .await?;
+    let different = of_new
+        .read("diff-files")
+        .args(["--name-only", "--no-relative", "-z"])
+        .run()
+        .await?;
+    let different: HashSet<&[u8]> = different.nul_fields().collect();
+    let index = git.read("ls-files").arg("-z").run().await?;
+    let index: HashSet<&[u8]> = index.nul_fields().collect();
+
+    let mut to_restore = Vec::new();
+    for (path, (before, after)) in &changes {
+        let native = directory.join(os_string_from_bytes(path.to_vec())?);
+        let is_new = after.is_some() && !different.contains(&path[..]);
+        if before.is_none() && is_new && !index.contains(&path[..]) {
+            // A submodule is an empty directory.
+            let _ = fs::remove_file(&native).or_else(|_| fs::remove_dir(&native));
+            let parents = native.ancestors().skip(1);
+            for parent in parents.take_while(|parent| *parent != directory) {
+                if fs::remove_dir(parent).is_err() {
+                    break; // Not empty.
+                }
+            }
+        } else if before.is_some()
+            && index.contains(&path[..])
+            && (is_new || fs::symlink_metadata(&native).is_err())
+        {
+            to_restore.extend_from_slice(path);
+            to_restore.push(0);
+        }
+    }
+    git.write("checkout-index")
+        .args(["-f", "-u", "-q", "-z", "--stdin"])
+        .stdin(to_restore)
+        .run()
+        .await?;
     Ok(())
 }
 
