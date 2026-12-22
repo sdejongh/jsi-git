@@ -1,0 +1,175 @@
+import i18n from "i18next";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { BisectState } from "@/bindings/BisectState";
+import type { BisectVerdict } from "@/bindings/BisectVerdict";
+import {
+  Button,
+  CommandPreview,
+  confirmDestructive,
+  Dialog,
+  Field,
+  formatCommand,
+  Input,
+  openDialog,
+  useDialogHandle,
+} from "@/components";
+import { runOperation } from "@/extensions/actions";
+import {
+  createBranchAt,
+  getBisectState,
+  markBisect,
+  replayBisect,
+  resetBisect,
+  revertCommit,
+} from "@/ipc/bisect";
+import type { RepoId } from "@/ipc/types";
+import { answersOf, defaultTerms, verdictWord } from "./model";
+
+const refresh = ["status", "refs", "operation"] as ("status" | "refs" | "operation")[];
+
+export async function mark(repoId: RepoId, verdict: BisectVerdict, revisions: string[] = []) {
+  // The words may have been chosen at the start: the command shows them.
+  const terms = (await getBisectState(repoId).catch(() => null))?.terms ?? defaultTerms;
+  const command = formatCommand("bisect", verdictWord(verdict, terms), ...revisions);
+  return runOperation({
+    repoId,
+    title: i18n.t("bisect:marking"),
+    command,
+    refresh,
+    run: (opId) => markBisect(repoId, verdict, revisions, opId),
+  });
+}
+
+const reset = (repoId: RepoId) =>
+  runOperation({
+    repoId,
+    title: i18n.t("bisect:stopping"),
+    command: formatCommand("bisect", "reset"),
+    refresh,
+    run: (opId) => resetBisect(repoId, opId),
+  });
+
+/** The answers given so far are only in the search: losing them is asked about first. */
+async function confirmForgetting(
+  state: BisectState | null,
+  title: string,
+  confirmLabel: string,
+  command: string,
+) {
+  if (!state || state.outcome || answersOf(state).length === 0) return true;
+  return confirmDestructive({
+    title,
+    description: i18n.t("bisect:forget.description"),
+    losses: answersOf(state).map(({ oid, verdict }) => ({
+      key: `${verdict}${oid}`,
+      label: oid.slice(0, 8),
+      detail: i18n.t(`bisect:verdictName.${verdict}`, {
+        term: verdict === "skip" ? "" : state.terms[verdict],
+      }),
+    })),
+    confirmLabel,
+    command,
+  });
+}
+
+export async function stopSearch(repoId: RepoId, state: BisectState | null) {
+  const known = state ?? (await getBisectState(repoId).catch(() => null));
+  const command = formatCommand("bisect", "reset");
+  if (!(await confirmForgetting(known, i18n.t("bisect:stop.title"), i18n.t("bisect:stop.confirm"), command)))
+    return;
+  await reset(repoId);
+}
+
+export async function replay(repoId: RepoId, state: BisectState | null, log: string) {
+  const command = "git bisect replay <log>";
+  const title = i18n.t("bisect:replay.title");
+  if (!(await confirmForgetting(state, title, i18n.t("bisect:replay.confirm"), command))) return undefined;
+  return runOperation({
+    repoId,
+    title: i18n.t("bisect:replay.running"),
+    command,
+    refresh,
+    run: (opId) => replayBisect(repoId, log, opId),
+  });
+}
+
+/** Ends the search, to get the branch back, then reverts what was found. */
+export async function revertFound(repoId: RepoId, oid: string, subject: string) {
+  const command = formatCommand("revert", "--no-edit", oid.slice(0, 12));
+  const confirmed = await confirmDestructive({
+    title: i18n.t("bisect:revert.title", { subject }),
+    description: i18n.t("bisect:revert.description"),
+    losses: [],
+    confirmLabel: i18n.t("bisect:revert.confirm"),
+    command: `${formatCommand("bisect", "reset")}\n${command}`,
+  });
+  if (!confirmed) return;
+  let stopped = false;
+  await runOperation({
+    repoId,
+    title: i18n.t("bisect:stopping"),
+    command: formatCommand("bisect", "reset"),
+    refresh,
+    run: async (opId) => {
+      await resetBisect(repoId, opId);
+      stopped = true;
+    },
+  });
+  if (!stopped) return;
+  await runOperation({
+    repoId,
+    title: i18n.t("bisect:revert.running"),
+    command,
+    refresh,
+    success: i18n.t("bisect:revert.done"),
+    undoable: true,
+    run: (opId) => revertCommit(repoId, oid, opId),
+  });
+}
+
+export const createBranch = (repoId: RepoId, oid: string) =>
+  openDialog(<BranchDialog repoId={repoId} oid={oid} />);
+
+function BranchDialog({ repoId, oid }: { repoId: RepoId; oid: string }) {
+  const { t } = useTranslation("bisect");
+  const { open, close } = useDialogHandle();
+  const [name, setName] = useState("");
+  const command = formatCommand("branch", name || "<name>", oid.slice(0, 12));
+  const create = () => {
+    if (!name) return;
+    close();
+    void runOperation({
+      repoId,
+      title: t("branch.running", { name }),
+      command,
+      refresh,
+      success: t("branch.done", { name }),
+      run: () => createBranchAt(repoId, name, oid),
+    });
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={() => close()}
+      title={t("branch.title")}
+      description={t("branch.description", { hash: oid.slice(0, 8) })}
+      onSubmit={create}
+      footer={
+        <>
+          <Button onClick={() => close()}>{t("cancel")}</Button>
+          <Button type="submit" variant="primary" disabled={!name}>
+            {t("branch.confirm")}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Field label={t("branch.name")}>
+          <Input autoFocus mono value={name} onChange={(event) => setName(event.target.value)} />
+        </Field>
+        <CommandPreview command={command} />
+      </div>
+    </Dialog>
+  );
+}

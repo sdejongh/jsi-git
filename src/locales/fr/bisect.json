@@ -1,0 +1,152 @@
+{
+  "title": "Trouver une régression",
+  "cancel": "Annuler",
+  "starting": "Lancement de la recherche",
+  "marking": "Enregistrement de votre réponse",
+  "stopping": "Fin de la recherche",
+  "intro": {
+    "title": "Quel commit a cassé ?",
+    "text": "Indiquez une version qui a le problème et une plus ancienne qui ne l’avait pas. Git choisit un commit au milieu, vous l’essayez et répondez, et chaque réponse divise par deux ce qui reste. Mille commits demandent une dizaine d’essais.",
+    "guided": "Votre branche reste telle quelle : vous ne faites que remonter le temps, et vous revenez à la fin de la recherche. Validez ou remisez d’abord vos modifications."
+  },
+  "start": {
+    "bad": "Version cassée",
+    "badHelp": "Un commit où le problème se produit. HEAD est là où vous êtes.",
+    "good": "Version qui marche",
+    "goodHelp": "Plus ancienne, sans le problème : le tag d’une version publiée convient bien.",
+    "later": "Choisir plus tard",
+    "advanced": "Autres options",
+    "badTerm": "Mot pour les versions cassées",
+    "goodTerm": "Mot pour les versions qui marchent",
+    "paths": "Seulement les commits qui modifient",
+    "pathsHelp": "Un fichier ou dossier par ligne.",
+    "firstParent": "Ne pas entrer dans les branches fusionnées",
+    "noCheckout": "Ne pas toucher aux fichiers (BISECT_HEAD seulement)",
+    "go": "Lancer la recherche"
+  },
+  "terms": {
+    "both": "Donnez les deux mots ou aucun.",
+    "characters": "Lettres, chiffres, - et _ uniquement.",
+    "same": "Les deux mots doivent différer."
+  },
+  "current": {
+    "checkedOut": "Essayez cette version, maintenant dans votre arbre de travail",
+    "head": "Commit à tester (BISECT_HEAD)",
+    "ask": "Le problème se produit-il ici ?",
+    "askCustom": "Celle-ci est-elle {{good}} ou {{bad}} ?"
+  },
+  "verdict": {
+    "good": "Ça marche",
+    "bad": "C’est cassé",
+    "skip": "Impossible à dire",
+    "custom": "C’est {{term}}"
+  },
+  "verdictName": {
+    "good": "{{term}}",
+    "bad": "{{term}}",
+    "skip": "écarté"
+  },
+  "remaining_one": "{{count}} commit reste à examiner.",
+  "remaining_many": "{{count}} commits restent à examiner.",
+  "remaining_other": "{{count}} commits restent à examiner.",
+  "stepsLeft_one": "Environ {{count}} essai restant.",
+  "stepsLeft_many": "Environ {{count}} essais restants.",
+  "stepsLeft_other": "Environ {{count}} essais restants.",
+  "limitedTo": "Seulement les commits qui modifient : {{paths}}",
+  "waiting": {
+    "bad": "Choisissez maintenant une version qui a le problème.",
+    "good": "Choisissez maintenant une version plus ancienne sans le problème.",
+    "choose": "Choisir un commit",
+    "confirm": "Utiliser celui-ci"
+  },
+  "inconclusive": "Les commits restants ont tous été écartés : le problème est venu avec l’un d’eux.",
+  "candidates": {
+    "title_one": "{{count}} commit encore suspect",
+    "title_many": "{{count}} commits encore suspects",
+    "title_other": "{{count}} commits encore suspects",
+    "label": "Commits suspects"
+  },
+  "found": {
+    "label": "Le problème est apparu avec ce commit",
+    "see": "Voir le commit",
+    "revert": "L’annuler par un revert…",
+    "branch": "Créer une branche ici…",
+    "next": "Lisez ce qu’il modifie, annulez-le par un revert, ou partez de lui dans une branche pour le corriger. Terminer la recherche vous ramène là où vous étiez."
+  },
+  "revert": {
+    "title": "Annuler « {{subject}} » par un revert ?",
+    "description": "La recherche se termine, vous revenez sur votre branche, et un nouveau commit annule celui-ci. Vous pourrez annuler.",
+    "confirm": "Terminer et annuler le commit",
+    "running": "Revert en cours",
+    "done": "Commit annulé par un revert"
+  },
+  "branch": {
+    "title": "Créer une branche à ce commit",
+    "description": "La branche part de {{hash}}. Vous restez où vous êtes.",
+    "name": "Nom de la branche",
+    "confirm": "Créer la branche",
+    "running": "Création de {{name}}",
+    "done": "Branche {{name}} créée"
+  },
+  "stop": {
+    "button": "Terminer la recherche",
+    "finish": "Revenir où j’étais",
+    "title": "Terminer la recherche ?",
+    "confirm": "Terminer la recherche"
+  },
+  "forget": {
+    "description": "Vos réponses données jusqu’ici sont oubliées. Copiez d’abord le journal pour reprendre plus tard."
+  },
+  "replay": {
+    "resume": "Reprendre à partir d’un journal",
+    "paste": "Journal d’une recherche précédente",
+    "title": "Remplacer cette recherche ?",
+    "confirm": "Rejouer le journal",
+    "running": "Relecture du journal"
+  },
+  "run": {
+    "title": "Laisser une commande répondre",
+    "command": "Commande qui teste une version",
+    "help": "Le code de sortie 0 signifie que ça marche, 125 impossible à dire, tout autre code jusqu’à 127 cassé.",
+    "go": "Exécuter automatiquement…",
+    "cancel": "Arrêter la commande",
+    "output": "Sortie de la commande",
+    "running": "Recherche automatique",
+    "warningTitle": "Exécuter cette commande sur d’anciennes versions ?",
+    "warning": "Elle s’exécute dans un interpréteur de commandes, avec vos droits, une fois par version testée, sur du code ancien et ses scripts. N’exécutez que ce en quoi vous avez confiance.",
+    "acknowledge": "J’ai confiance en cette commande et en ce dépôt",
+    "confirm": "Exécuter la commande"
+  },
+  "log": {
+    "title": "Journal de la recherche",
+    "label": "Journal",
+    "help": "Pour corriger une mauvaise réponse, supprimez sa ligne et rejouez.",
+    "copy": "Copier",
+    "copied": "Journal copié",
+    "replay": "Rejouer ce journal"
+  },
+  "banner": {
+    "title": "Recherche du commit qui a cassé",
+    "found": "Le commit qui a cassé est trouvé",
+    "inconclusive": "La recherche ne peut pas préciser davantage",
+    "open": "Ouvrir la recherche"
+  },
+  "command": {
+    "open": "Trouver le commit qui a introduit un problème",
+    "good": "Recherche : cette version marche",
+    "bad": "Recherche : cette version est cassée",
+    "skip": "Recherche : impossible à dire pour cette version",
+    "stop": "Terminer la recherche de régression"
+  },
+  "menu": {
+    "from": {
+      "bad": "Trouver une régression : celui-ci est cassé…",
+      "good": "Trouver une régression : celui-ci marche…"
+    },
+    "mark": {
+      "good": "Recherche : marquer comme fonctionnel",
+      "bad": "Recherche : marquer comme cassé",
+      "skip": "Recherche : écarter"
+    }
+  }
+}
