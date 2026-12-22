@@ -23,7 +23,7 @@ use std::{
 use super::{
     CommitChange, CommitDate, CommitMetadata, CommitPart, EmptiedCommits, Identity, RewriteRefusal,
     Step, Stop,
-    objects::{Headed, Ident, Kind, Mode, Objects, Oid},
+    objects::{Headed, Ident, Kind, Mode, Objects, Oid, out_of_order},
     trees::{self, Changes, Edits, File},
 };
 use crate::{
@@ -158,8 +158,17 @@ pub(super) async fn run(
         })
         .await?;
     let mut parents = Vec::new();
+    let mut seen = HashSet::with_capacity(order.len());
     for oid in &order {
-        parents.extend(commits[oid].parents()?);
+        let own = commits[oid].parents()?;
+        if let Some(parent) = own
+            .iter()
+            .find(|id| commits.contains_key(*id) && !seen.contains(*id))
+        {
+            return Err(out_of_order(oid, parent).into());
+        }
+        parents.extend(own);
+        seen.insert(*oid);
     }
     if let Some(oid) = order.iter().find(|oid| shallow.contains(oid)) {
         return Err(Stop::Refused(RewriteRefusal::ShallowBoundary {

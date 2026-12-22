@@ -10,8 +10,8 @@
 //!
 //! What cannot be done is a [`RewriteRefusal`], not an error, and the repository is then exactly
 //! as it was. The hooks `pre-rebase`, `post-rewrite`, `post-checkout` and those of commits do not run. Signatures of rewritten commits and
-//! tags are removed, because they cannot be valid any more. Replacement refs (`git replace`) are
-//! ignored: the commits really stored are the ones rewritten. Notes stay attached to the old
+//! tags are removed, because they cannot be valid any more. Replacement refs (`git replace`) and
+//! grafts are ignored: the commits really stored are the ones rewritten. Notes stay attached to the old
 //! commits: [`RewriteOutcome::commits`] tells where to copy them.
 
 mod edit;
@@ -470,7 +470,9 @@ async fn try_execute(
 
 /// What the operations need to know about the repository.
 struct Repository {
-    /// Without replacement refs, which would hide the commits really stored.
+    /// Sees the commits really stored, without what can hide them: replacement refs, grafts, and
+    /// the commit graph, a cache that can be wrong. Git writes a wrong one itself when dates are
+    /// far apart, and then lists commits before their parents.
     git: Git,
     format: ObjectFormat,
     objects_dir: PathBuf,
@@ -480,8 +482,11 @@ struct Repository {
 
 impl Repository {
     async fn open(git: &Git) -> Result<Self> {
-        let git = git.with_env("GIT_NO_REPLACE_OBJECTS", "1");
+        let git = git
+            .with_env("GIT_NO_REPLACE_OBJECTS", "1")
+            .with_config("core.commitGraph", "false");
         let info = repo::open(&git).await?;
+        let git = git.with_env("GIT_GRAFT_FILE", info.common_dir.join("jsi-git-no-grafts"));
         let mut shallow = HashSet::new();
         if info.info.is_shallow {
             let list = fs::read(info.common_dir.join("shallow"))?;

@@ -21,7 +21,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use super::{
     DirectoryChange, EmptiedCommits, HistoryFilter, IdentityChange, RewriteRefusal, Step, Stop,
     edit::{Rewritten, check_ident, to_utf8},
-    objects::{Entry, Headed, Ident, Kind, Mode, Objects, Oid, parse_tree, write_tree},
+    objects::{
+        Entry, Headed, Ident, Kind, Mode, Objects, Oid, out_of_order, parse_tree, write_tree,
+    },
     pattern::{PathPattern, Replacer},
     trees::{self, Done, Slot, Visitor},
 };
@@ -434,6 +436,11 @@ pub(super) async fn run(
             let old = &commits[oid];
             let old_tree = old.tree()?;
             let old_parents = old.parents()?;
+            if !shallow.contains(oid)
+                && let Some(parent) = old_parents.iter().find(|id| !outcomes.contains_key(*id))
+            {
+                return Err(out_of_order(oid, parent).into());
+            }
             let mut new_tree = tree.filter(|tree| *tree != empty);
             if !contents.is_empty() {
                 new_tree = new_tree.and_then(|tree| done.get(&(root, Some(tree))).copied()?);

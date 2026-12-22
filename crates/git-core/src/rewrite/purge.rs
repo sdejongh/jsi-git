@@ -76,6 +76,7 @@ pub async fn purge_impact(git: &Git, old: &[Revision]) -> Result<PurgeImpact> {
 ///
 /// Fails if an operation such as a rebase is in progress, because it needs old commits.
 pub async fn purge(git: &Git, old: &[Revision]) -> Result<PurgeOutcome> {
+    let original = git;
     let repository = Repository::open(git).await?;
     let git = &repository.git;
     let objects = Objects::new(git.clone(), repository.format);
@@ -137,7 +138,9 @@ pub async fn purge(git: &Git, old: &[Revision]) -> Result<PurgeOutcome> {
         }
     }
 
-    git.write("gc")
+    // As the user would run it: the grafts keep objects too, and the commit graph is written again.
+    original
+        .write("gc")
         .config("gc.writeCommitGraph", "true") // An old one would list destroyed commits.
         .config("gc.reflogExpire", "never")
         .config("gc.reflogExpireUnreachable", "never")

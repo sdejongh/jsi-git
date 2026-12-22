@@ -1849,3 +1849,87 @@ async fn operations_can_be_cancelled_and_spawned() {
     let error = is_send(plan(&git, &rewrite, &options)).await.unwrap_err();
     assert_eq!(error.kind, GitErrorKind::Cancelled);
 }
+
+/// Stores a commit as it is, with a date that git would not choose.
+fn raw_commit(repo: &TestRepo, tree: &str, parents: &[&str], time: u64, rest: &[u8]) -> String {
+    let mut data = format!("tree {tree}\n");
+    for parent in parents {
+        data.push_str(&format!("parent {parent}\n"));
+    }
+    data.push_str(&format!(
+        "author A <a@b> {time} +0000\ncommitter A <a@b> {time} +0000\n"
+    ));
+    let data = [data.as_bytes(), rest].concat();
+    let options = [
+        "hash-object",
+        "-t",
+        "commit",
+        "-w",
+        "--stdin",
+        "--literally",
+    ];
+    repo.run_with_stdin(&options, &data).trim().to_owned()
+}
+
+#[tokio::test]
+async fn a_wrong_commit_graph_does_not_cut_the_history() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "a");
+    let without = tree(&repo, "main");
+    repo.commit_file("b", "1", "b");
+    let with = tree(&repo, "main");
+    // Git writes a wrong graph for a commit much older than its parent, then lists it first.
+    let mut tip = raw_commit(&repo, &without, &[], 1_700_000_000, b"\nroot\n");
+    for (time, tree) in [
+        (8_589_934_592, &without),
+        (1_700_000_000, &without),
+        (1, &with),
+        (1_700_000_000, &with),
+    ] {
+        tip = raw_commit(&repo, tree, &[&tip], time, b"\nnext\n");
+        if time > 1_700_000_000 {
+            repo.run(&["branch", "future", &tip]);
+        }
+    }
+    repo.run(&["reset", "--quiet", "--hard", &tip]);
+    repo.run(&["commit-graph", "write", "--reachable"]);
+    let options = RewriteOptions {
+        emptied: Some(EmptiedCommits::Keep),
+        ..RewriteOptions::default()
+    };
+    let filter = remove(&["b"]);
+    let count = |revision: &str| {
+        let log = repo.run(&["-c", "core.commitGraph=false", "rev-list", revision]);
+        log.lines().count()
+    };
+    let git = repo.git().await;
+    // Not with the usual helpers: `git fsck` complains about the graph.
+    for (rewrite, expected) in [
+        (Rewrite::FilterHistory { filter }, 2),
+        (reword("main~3", "far in the future"), 4),
+    ] {
+        assert_eq!(count("main"), 5);
+        let plan = planned(&repo, &rewrite, &options).await;
+        assert_eq!(plan.commits, expected);
+        let result = execute(&git, &rewrite, &options, &plan).await.unwrap();
+        assert!(matches!(result, RewriteResult::Done { .. }));
+        assert_eq!(count("main"), 5);
+    }
+}
+
+#[tokio::test]
+async fn grafts_do_not_cut_the_history() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let root = repo.commit_file("a", "1", "root");
+    let grafted = repo.commit_file("b", "1", "grafted");
+    let last = repo.commit_file("c", "1", "last");
+    repo.write(".git/info/grafts", format!("{grafted}\n"));
+    let log = |revision: &str| repo.run(&["cat-file", "-p", revision]);
+    let outcome = filtered(&repo, remove(&["c"])).await;
+    assert_eq!(map(&outcome), HashMap::from([(last, vec![])]));
+    assert_eq!(repo.rev("main"), grafted);
+    rewritten(&repo, &reword("main", "new message")).await;
+    assert!(log("main").contains(&format!("parent {root}")));
+}

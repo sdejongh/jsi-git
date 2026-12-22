@@ -300,6 +300,14 @@ fn missing(oid: &Oid) -> GitError {
     )
 }
 
+/// Going on without this parent would silently cut the history there.
+pub(super) fn out_of_order(commit: &Oid, parent: &Oid) -> GitError {
+    GitError::new(
+        GitErrorKind::CorruptRepository,
+        format!("git did not list commit {parent} before its child {commit}"),
+    )
+}
+
 pub(super) fn lines(oids: &[Oid]) -> Vec<u8> {
     oids.iter()
         .flat_map(|oid| format!("{oid}\n").into_bytes())
