@@ -228,7 +228,9 @@ export function Property({
   return (
     <div className="flex min-h-7 items-start gap-2 text-sm compact:min-h-6">
       <span className="w-24 shrink-0 text-muted leading-7 compact:leading-6">{name}</span>
-      <span className="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-1.5 compact:min-h-6">{children}</span>
+      <span className="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-1.5 compact:min-h-6">
+        {children}
+      </span>
       {action}
     </div>
   );
