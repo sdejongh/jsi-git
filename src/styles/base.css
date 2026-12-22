@@ -2,6 +2,7 @@
 @import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 @import "@fontsource-variable/jetbrains-mono/wght.css";
 @import "./tokens.css";
+@import "./diff.css";
 
 /*
  * "inline" makes every utility read the CSS variable where it is used, so a nested element with its own
@@ -37,8 +38,10 @@
   --color-selected: var(--selected);
   --color-added: var(--added);
   --color-added-soft: var(--added-soft);
+  --color-added-strong: var(--added-strong);
   --color-removed: var(--removed);
   --color-removed-soft: var(--removed-soft);
+  --color-removed-strong: var(--removed-strong);
   --color-modified: var(--modified);
   --color-modified-soft: var(--modified-soft);
   --color-renamed: var(--renamed);

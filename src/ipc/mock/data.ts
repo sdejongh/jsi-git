@@ -100,6 +100,13 @@ const seeds: RepoSeed[] = [
       entry("package.json", null, "modified", 3, 3, { conflicted: true }),
       entry("src/pages/Invoices.tsx", "modified", null, 40, 8),
       entry("src/lib/money.ts", "added", null, 27, 0),
+      entry("src/lib/currency.ts", "renamed", null, 1, 1, { origPath: "src/lib/devise.ts" }),
+      entry("public/logo.png", null, "modified"),
+      entry("public/app.min.js", null, "modified", 1, 1),
+      entry("scripts/deploy.sh", null, "modified", 0, 0),
+      entry("vendor/charts", null, "modified"),
+      entry("legacy/print.css", null, "modified", 3, 2),
+      entry("fixtures/events.sql", null, "untracked", 100_000, 0),
     ],
   },
   {
@@ -322,57 +329,4 @@ export function createMockState(): MockState {
 
 function at(hoursAgo: number): string {
   return new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
-}
-
-export function createDiff(path: string): string {
-  if (path.endsWith(".rs")) {
-    return `diff --git a/${path} b/${path}
-index 3f1c9a2..a81f0c2 100644
---- a/${path}
-+++ b/${path}
-@@ -12,14 +12,21 @@ use crate::config::Limits;
- pub struct RateLimiter {
-     buckets: DashMap<ApiKey, Bucket>,
--    per_minute: u32,
-+    limits: Arc<Limits>,
-+    clock: Clock,
- }
- 
- impl RateLimiter {
--    pub fn check(&self, key: &ApiKey) -> bool {
--        self.buckets.entry(key.clone()).or_default().take()
-+    /// Takes one token, or says how long to wait for the next one.
-+    pub fn check(&self, key: &ApiKey) -> Result<(), RetryAfter> {
-+        let limit = self.limits.for_key(key);
-+        let mut bucket = self.buckets.entry(key.clone()).or_insert_with(|| Bucket::full(limit));
-+        bucket.refill(self.clock.now(), limit);
-+        bucket.take().ok_or_else(|| RetryAfter(bucket.next_token(limit)))
-     }
- }
-@@ -48,7 +55,9 @@ async fn middleware(State(limiter): State<RateLimiter>, request: Request, next: Next)
-     let key = ApiKey::from_headers(request.headers())?;
--    if !limiter.check(&key) {
--        return Err(StatusCode::TOO_MANY_REQUESTS.into());
-+    if let Err(RetryAfter(delay)) = limiter.check(&key) {
-+        let seconds = delay.as_secs().max(1);
-+        return Err(TooManyRequests { seconds }.into());
-     }
-     Ok(next.run(request).await)
- }
-`;
-  }
-  return `diff --git a/${path} b/${path}
-index 77c0e11..0d9be42 100644
---- a/${path}
-+++ b/${path}
-@@ -1,6 +1,8 @@
- # Limits
- 
--Each key may send 60 requests per minute.
-+Each API key has its own bucket. The size of the bucket is the burst it allows,
-+and the refill rate is the sustained rate.
- 
- When a request is refused, the response carries a Retry-After header.
-+Clients should wait that long before trying again.
-`;
 }

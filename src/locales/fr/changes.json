@@ -21,6 +21,7 @@
   "several_one": "{{count}} fichier sélectionné",
   "several_many": "{{count}} fichiers sélectionnés",
   "several_other": "{{count}} fichiers sélectionnés",
+  "noDifference": "Plus aucune différence dans ce fichier",
   "choose": "Aucun fichier sélectionné",
   "chooseGuidance": "Cliquez sur un fichier pour voir ce qui a changé."
 }

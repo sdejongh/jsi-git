@@ -1,6 +1,7 @@
 import type { RepoId, RepoSummary, Scope } from "../types";
 import { cancelMock, changed, logCommand, type MockHandlers, mockError, pause, playProgress } from "./core";
-import { createDiff, createMockState, type MockRepo } from "./data";
+import { createMockState, type MockRepo } from "./data";
+import { createDiff, createSides, type DiffRequest } from "./diffs";
 
 let state = createMockState();
 
@@ -108,10 +109,11 @@ export const baseHandlers: MockHandlers = {
   },
 
   status_get: ({ repoId }: { repoId: RepoId }) => mockRepo(repoId).status,
-  diff_file: ({ repoId, path, staged }: { repoId: RepoId; path: string; staged: boolean }) => {
-    logCommand(repoId, ["diff", ...(staged ? ["--cached"] : []), "--", path], 11);
-    return createDiff(path);
+  diff_file: ({ repoId, target, path, options }: { repoId: RepoId } & DiffRequest) => {
+    logCommand(repoId, ["diff", ...(target.type === "staged" ? ["--cached"] : []), "--", path], 11);
+    return createDiff({ target, path, options });
   },
+  diff_sides: ({ path }: { path: string }) => createSides(path),
 
   branch_list: ({ repoId }: { repoId: RepoId }) => mockRepo(repoId).branches,
   branch_switch: async ({ repoId, name }: { repoId: RepoId; name: string }) => {

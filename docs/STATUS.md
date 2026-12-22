@@ -7,6 +7,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - CI and release workflows, contributor docs. The Rust workspace passes on Windows (first run, 2026-12-22). The release workflow has never run.
 - UI foundation: shell, three modes, two themes, two languages, design system, feature manifests ("Adding a feature" in ARCHITECTURE.md), mock backend for the browser. Not connected to the real backend yet (`agent/ui-connect`).
 - UI graph and history view (100,000 commits), on mock data.
+- UI diff viewer `src/components/diff`: unified/split, word level, syntax colours, line selection, images. On mock data.
 - `crates/git-core` foundation: runner, errors, validation, testkit, `repo`, `status`, `refs`, `log`, `graph`, `diff`, `stage`. New modules follow "Adding a domain module" in ARCHITECTURE.md.
 - git-core domains `branch`, `remote`, `sync` (fetch, pull, push, ls-remote), `clone`, `tag`, `stash`, `reset`, `file_ops`, `ignore`. Backend only.
 - git-core domains `worktree`, `submodule`, `subtree`, `lfs`, `bisect`, `reflog`, `blame`, `search`, `files`, `history`, `diff` tools. Backend only.
@@ -18,7 +19,8 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 
 ## In progress
 - Tauri commands for the remaining git-core domains (`agent/tauri-commands`).
-- UI components on real types with mock data: diff viewer (`agent/ui-diff`), conflict editor (`agent/ui-conflict`).
+- Conflict editor (`agent/ui-conflict`).
+- Staging and commit (`agent/ui-commit`).
 - Next: connect the UI to the real commands (replace `src/ipc/types.ts` by `src/bindings`, settings and tabs from the backend instead of localStorage), then one frontend feature per domain.
 
 ## Plan
@@ -49,6 +51,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - `diagnose` with repository content may put secrets in the zip: the UI must warn.
 - git versions: outputs change between releases (2.56 broke bisect detection, and hung CI, whose runners always have the latest git). With 2.56.1 one merge test fails; with 2.40.0, the stated minimum, 43 of 744 fail, undo and rebase included. Being fixed in `agent/git-compat`.
 - Single instance needs D-Bus on Linux; without it two apps write the same config files. Installers were never built.
+- Diff viewer: fast scrolling of 100,000 lines in split view without wrapping drops frames, more so in WebKitGTK; measure again on an idle machine. One blank grid seen once in WebKitGTK. Images need the `diff_sides` command.
 - History: a `refs` change reloads every loaded page; keep `LogCursor` in the host for repositories with thousands of refs.
 - `npm run e2e` is a placeholder, so the e2e CI job fails until it is written.
 - UI: at 1024 px wide, Compact truncates commit titles and the Visual drawer covers part of the graph.

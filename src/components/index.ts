@@ -22,6 +22,7 @@ export { ContextMenu, Menu, type MenuProps } from "./Menu";
 export { openDialog, useDialogHandle } from "./overlays";
 export { PanelHeader } from "./PanelHeader";
 export { Pane, PaneGroup, PaneSeparator } from "./Panes";
+export { displayPath } from "./path";
 export { Select, type SelectOption } from "./Select";
 export { type TabItem, Tabs } from "./Tabs";
 export { FilePath, formatRelative, RelativeTime, Sha } from "./Text";

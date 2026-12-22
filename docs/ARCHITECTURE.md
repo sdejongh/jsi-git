@@ -184,6 +184,16 @@ With `list` and `detail`, the shell does the layout: side by side in Guided, one
 - Open dialogs with `openDialog(<MyDialog />)`, and close them from inside with `useDialogHandle()`.
 - When an operation cannot be undone, `await confirmDestructive(...)` first and name what is lost.
 
+### Showing differences
+
+`<FileDiffView>` from `@/components/diff` shows a `FileDiff` of any kind: text, conflict, image, submodule... It fills a flex column, brings its own `<PanelHeader>`, and calls no backend. `src/features/changes/FileDiff.tsx` is the example.
+
+- Read with the options of `useDiffOptions()`, which the user changes in the toolbar. Put them in the query key and pass them as `options`.
+- Give it a `key` made of the path and of what is compared.
+- `actions` adds staging: `onLines` receives a `PartialChange` ready for `stage.rs`, `onFile` is offered when lines cannot be separated. Omit it to only read.
+- `annotations`, keyed by `lineAnchorKey()`, and `onAddComment` are for reviews.
+- The CSP must allow `blob:` in `img-src`, for images.
+
 ### Texts
 
 Both languages are written in the same change. `npm run i18n:fix` puts the non-breaking spaces and apostrophes French needs. Tests fail when a key is missing in one language, when a key used in the code does not exist, and when French typography is wrong.

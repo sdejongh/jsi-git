@@ -124,9 +124,9 @@ export function Segmented<V extends string>({
           value={option}
           aria-label={iconOnly ? text : undefined}
           title={iconOnly ? text : undefined}
-          className="inline-flex h-control-sm items-center gap-1.5 rounded-[calc(var(--r-control)-2px)] px-3 text-muted text-sm transition-colors hover:text-fg data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-fg data-[state=on]:shadow-[0_1px_2px_rgb(0_0_0/0.14)] compact:px-2"
+          className="inline-flex h-control-sm items-center gap-1.5 whitespace-nowrap rounded-[calc(var(--r-control)-2px)] px-3 text-muted text-sm transition-colors hover:text-fg data-[state=on]:bg-raised data-[state=on]:font-medium data-[state=on]:text-fg data-[state=on]:shadow-[0_1px_2px_rgb(0_0_0/0.14)] compact:px-2"
         >
-          {Icon && <Icon className="size-icon" aria-hidden />}
+          {Icon && <Icon className="size-icon shrink-0" aria-hidden />}
           {!iconOnly && text}
         </ToggleGroup.Item>
       ))}

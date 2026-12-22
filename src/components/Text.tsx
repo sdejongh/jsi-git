@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "./cn";
+import { displayPath } from "./path";
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 31_536_000],
@@ -80,8 +81,9 @@ export function Sha({ value, className }: { value: string; className?: string })
   );
 }
 
-/** A path that keeps its file name readable: the folder is cut first. */
-export function FilePath({ path, className }: { path: string; className?: string }) {
+/** A path that keeps its file name readable: the folder is cut first. Takes the path as git-core gives it. */
+export function FilePath({ path: raw, className }: { path: string; className?: string }) {
+  const path = displayPath(raw);
   const slash = path.lastIndexOf("/", path.length - 2);
   return (
     <span title={path} className={cn("flex min-w-0 items-baseline gap-2", className)}>
