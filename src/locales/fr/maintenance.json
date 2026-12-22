@@ -1,0 +1,329 @@
+{
+  "cancel": "Annuler",
+  "options": "Options",
+  "command": {
+    "cleanUp": "Nettoyer le dépôt",
+    "integrity": "Vérifier que le dépôt n’est pas abîmé",
+    "largest": "Trouver les plus gros fichiers de l’historique",
+    "automatic": "Maintenance automatique et vitesse",
+    "steps": "Maintenance, étape par étape",
+    "reports": "Écrire un rapport sur git"
+  },
+  "tabs": {
+    "label": "Maintenance",
+    "overview": "Vue d’ensemble",
+    "integrity": "Intégrité",
+    "largest": "Plus gros fichiers",
+    "automatic": "Automatique et vitesse",
+    "steps": "Étape par étape",
+    "reports": "Rapports"
+  },
+  "tidiness": {
+    "tidy": {
+      "title": "Le dépôt est en ordre",
+      "help": "Il n’y a rien à faire."
+    },
+    "soon": {
+      "title": "Un nettoyage serait utile",
+      "help": "Git range le nouveau travail dans de nombreux petits fichiers. Les regrouper économise de la place et du temps."
+    },
+    "untidy": {
+      "title": "Le dépôt a besoin d’un nettoyage",
+      "help": "Les petits fichiers sont si nombreux que git est ralenti."
+    }
+  },
+  "cleanUp": {
+    "action": "Nettoyer",
+    "running": "Nettoyage du dépôt",
+    "help": "Regroupe l’historique en peu de fichiers et accélère git. Rien n’est perdu : ni vos commits, ni ce qu’Annuler et Récupération peuvent ramener.",
+    "smaller": "Nettoyé : {{before}} avant, {{after}} maintenant",
+    "done": "Nettoyé : l’historique occupe {{size}}"
+  },
+  "size": {
+    "total": "Historique sur le disque",
+    "totalHelp": "Sans les fichiers du projet.",
+    "objects": "Objets",
+    "objectsHelp_one": "Versions de fichiers, dossiers et commits, dans {{packs}} pack.",
+    "objectsHelp_many": "Versions de fichiers, dossiers et commits, dans {{packs}} packs.",
+    "objectsHelp_other": "Versions de fichiers, dossiers et commits, dans {{packs}} packs.",
+    "loose": "Pas encore regroupés",
+    "looseHelp": "Un petit fichier chacun.",
+    "garbage": "Fichiers inconnus",
+    "garbageHelp": "Laissés en général par une opération interrompue."
+  },
+  "unused": {
+    "title": "Supprimer définitivement ce qui ne sert plus",
+    "help": "Les commits que vous avez abandonnés restent dans le dépôt, pour que Récupération puisse les retrouver. Les supprimer libère leur place, mais ils sont perdus.",
+    "open": "Voir ce qui ne sert plus…",
+    "explain": "Ce à quoi aucune branche, aucun tag, aucun stash ni aucune position passée ne mène.",
+    "counting": "Recherche de ce qui ne sert plus…",
+    "nothing": "Tout ce que contient ce dépôt est utilisé : il n’y a rien à supprimer.",
+    "found_one": "{{count}} objet ne sert plus.",
+    "found_many": "{{count}} objets ne servent plus.",
+    "found_other": "{{count}} objets ne servent plus.",
+    "foundCommits_one": "Parmi eux, {{count}} commit.",
+    "foundCommits_many": "Parmi eux, {{count}} commits.",
+    "foundCommits_other": "Parmi eux, {{count}} commits.",
+    "noCommit": "Aucun n’est un commit.",
+    "warning": "Ces commits ne pourront plus être récupérés",
+    "risk": "Ni Annuler, ni Récupération, ni aucun autre outil ne les retrouvera.",
+    "look": "Voir les commits perdus",
+    "age": "Supprimer ce qui ne sert plus depuis",
+    "ageHelp": "Des objets récents peuvent appartenir à une opération en cours dans un autre programme.",
+    "acknowledge": "Je comprends que c’est irréversible",
+    "confirm": "Supprimer définitivement",
+    "running": "Suppression de ce qui ne sert plus",
+    "done": "Ce qui ne servait plus a été supprimé",
+    "lost": "Ceci peut supprimer",
+    "lostCommits": "Des commits perdus",
+    "lostCommitsHelp": "Abandonnés par un reset, un rebase ou la suppression d’une branche.",
+    "lostFiles": "Des versions de fichiers qui ne sont dans aucun commit"
+  },
+  "age": {
+    "never": "Jamais : tout garder",
+    "3_months_ago": "3 mois",
+    "2_weeks_ago": "2 semaines",
+    "now": "N’importe quand, même à l’instant"
+  },
+  "integrity": {
+    "help": "Lit tout l’historique et vérifie que rien ne manque ni n’est abîmé. Rien n’est modifié.",
+    "check": "Vérifier maintenant",
+    "running": "Vérification du dépôt",
+    "none": "Rien n’a encore été vérifié",
+    "healthy": "Le dépôt est en bonne santé",
+    "healthyHelp": "Rien ne manque, rien n’est abîmé.",
+    "unusedHelp": "Les objets ci-dessous sont seulement inutilisés, ce qui est normal.",
+    "damaged": "Quelque chose est abîmé",
+    "damagedHelp": "Ne nettoyez pas. Procurez-vous d’abord une copie des objets manquants : un nouveau clone, ou la copie d’un collègue.",
+    "list": "Ce que la vérification a trouvé",
+    "connectivityOnly": {
+      "label": "Vérification rapide",
+      "help": "Cherche ce qui manque, sans lire le contenu."
+    },
+    "strict": {
+      "label": "Stricte",
+      "help": "Signale aussi d’anciennes erreurs de format, le plus souvent sans gravité."
+    },
+    "unreachable": {
+      "label": "Lister tout ce qui ne sert plus",
+      "help": "Pas seulement le dernier élément de chaque série perdue."
+    },
+    "noReflogs": {
+      "label": "Ignorer les positions passées",
+      "help": "Liste aussi ce que seul l’historique de vos déplacements conserve."
+    },
+    "lostFound": {
+      "label": "Écrire les objets perdus dans des fichiers",
+      "help": "Dans le dossier lost-found du dépôt."
+    }
+  },
+  "issue": {
+    "dangling": "Inutilisé",
+    "unreachable": "Inutilisé",
+    "missing": "Manquant",
+    "brokenLink": "Lien rompu",
+    "error": "Erreur",
+    "warning": "Attention",
+    "notice": "Remarque"
+  },
+  "kind": {
+    "commit": "commit",
+    "tree": "dossier",
+    "blob": "fichier",
+    "tag": "tag"
+  },
+  "largest": {
+    "help": "Ce qui rend le dépôt lourd à cloner, y compris les fichiers supprimés depuis.",
+    "count": "Combien",
+    "first": "Les {{number}} premiers",
+    "search": "Chercher",
+    "running": "Recherche des plus gros fichiers",
+    "list": "Plus gros fichiers de l’historique",
+    "none": "Rien n’a encore été cherché",
+    "noneHelp": "Tout l’historique est lu, ce qui prend du temps sur un grand dépôt.",
+    "empty": "Aucun fichier dans l’historique",
+    "explain": "Supprimer un fichier dans un nouveau commit n’allège pas le dépôt : les commits plus anciens l’ont encore.",
+    "row": "{{name}}, {{size}}",
+    "names_one": "et {{count}} autre nom",
+    "names_many": "et {{count}} autres noms",
+    "names_other": "et {{count}} autres noms",
+    "real": "{{size}} une fois extrait",
+    "copyPath": "Copier le chemin",
+    "copyId": "Copier l’id de l’objet"
+  },
+  "schedule": {
+    "title": "Maintenance en arrière-plan",
+    "help": "Votre ordinateur peut s’occuper des dépôts ci-dessous, même quand cette application est fermée.",
+    "none": "Aucun dépôt n’est inscrit.",
+    "this": "Celui-ci",
+    "start": "Activer…",
+    "stop": "Désactiver",
+    "register": "Ajouter seulement ce dépôt",
+    "unregister": "Retirer ce dépôt",
+    "registerHelp": "La liste seule ne fait rien : la maintenance ne s’exécute qu’une fois activée.",
+    "registered": "Ce dépôt est dans la liste",
+    "unregistered": "Ce dépôt n’est plus dans la liste",
+    "changing": "Modification de la maintenance en arrière-plan",
+    "started": "La maintenance en arrière-plan est activée",
+    "stopped": "La maintenance en arrière-plan est désactivée",
+    "startTitle": "Activer la maintenance en arrière-plan ?",
+    "startHelp": "Ce qui change en dehors de ce dépôt :",
+    "does": {
+      "hourly": "Toutes les heures, git prépare le prochain fetch et regroupe les nouveaux objets. Rien ne change dans vos branches.",
+      "system": "Une tâche planifiée est ajoutée à votre compte sur cet ordinateur.",
+      "config": "Ce dépôt est ajouté à vos réglages de git, et son propre nettoyage ne se lance plus au mauvais moment."
+    },
+    "scheduler": "Programme qui la lance",
+    "schedulerHelp": "Seul un programme présent sur cet ordinateur fonctionne.",
+    "auto": "Laisser git choisir",
+    "stopTitle": "Désactiver la maintenance en arrière-plan ?",
+    "stopHelp": "La tâche planifiée est retirée. Cela concerne tous les dépôts de la liste, qui reste telle quelle.",
+    "stopList": "Ne seront plus entretenus",
+    "turnOn": "Activer"
+  },
+  "speed": {
+    "title": "Vitesse sur les grands projets",
+    "help": "Utile à partir de quelques dizaines de milliers de fichiers.",
+    "changing": "Modification des réglages de vitesse",
+    "fsmonitor": "Surveiller les fichiers",
+    "fsmonitorHelp": "Un petit programme de git note quels fichiers changent, au lieu de les relire tous à chaque fois.",
+    "unsupported": "Non disponible sur ce système.",
+    "running": "En marche",
+    "program": "Vos réglages utilisent un autre programme pour cela : {{program}}. Changez-le dans Réglages de git.",
+    "fsmonitorOn": "Git surveille maintenant les fichiers",
+    "fsmonitorOff": "Git ne surveille plus les fichiers",
+    "untracked": "Retenir les fichiers non suivis",
+    "untrackedHelp": "Les dossiers qui n’ont pas changé ne sont pas relus.",
+    "untrackedOn": "Git retient maintenant les fichiers non suivis",
+    "untrackedOff": "Git ne retient plus les fichiers non suivis"
+  },
+  "scalar": {
+    "title": "Réglages pour très grands dépôts (Scalar)",
+    "help": "Applique d’un coup les réglages que git recommande pour les plus grands dépôts.",
+    "register": "Appliquer ces réglages…",
+    "apply": "Appliquer",
+    "changing": "Application de Scalar",
+    "registered": "Les réglages de Scalar sont appliqués",
+    "reconfigure": "Les appliquer de nouveau",
+    "reconfigured": "Les réglages de Scalar sont à jour",
+    "unregister": "Ne plus suivre ce dépôt",
+    "unregistered": "Scalar ne suit plus ce dépôt. Les réglages qu’il a écrits restent.",
+    "changes": "De nombreux réglages de ce dépôt changent",
+    "changesHelp": "Il est aussi ajouté à une liste dans vos réglages de git. Scalar ne remet pas les valeurs précédentes.",
+    "maintenance": "Activer aussi la maintenance en arrière-plan",
+    "maintenanceHelp": "Ajoute une tâche planifiée à votre compte."
+  },
+  "reports": {
+    "directory": "Où écrire",
+    "directoryHelp": "Rien n’est envoyé : les fichiers restent dans ce dossier.",
+    "running": "Écriture du rapport",
+    "done": "Rapport écrit",
+    "copy": "Copier le chemin",
+    "bug": "Rapport de bug",
+    "bugHelp": "Un texte à compléter, avec les versions de git et de votre système, pour la liste de diffusion de git.",
+    "bugWrite": "Écrire le rapport",
+    "diagnose": "Diagnostic",
+    "diagnoseHelp": "Une archive avec des chiffres sur le dépôt, pour la personne qui vous aide.",
+    "diagnoseWrite": "Écrire l’archive",
+    "include": "Inclure aussi les réglages et les fichiers internes du dépôt",
+    "secret": "L’archive peut contenir des secrets",
+    "secretHelp": "Vos adresses distantes, vos réglages et vos commits y sont. Ne la donnez qu’à une personne de confiance."
+  },
+  "step": {
+    "verify": "Vérifier",
+    "verifying": "Vérification",
+    "write": "Écrire",
+    "gc": {
+      "title": "Nettoyage complet",
+      "help": "Fait la plupart des étapes ci-dessous. Réglé ainsi, rien n’est perdu.",
+      "run": "Nettoyer",
+      "running": "Nettoyage du dépôt",
+      "done": "Le nettoyage est terminé",
+      "confirm": "Nettoyer et supprimer ce qui ne sert plus ?",
+      "keepReflogs": "Garder toutes les positions passées",
+      "aggressive": "Chercher plus longtemps une taille plus petite",
+      "keepLargestPack": "Laisser le plus gros pack tel quel",
+      "auto": "Seulement si git le juge utile",
+      "prune": "Supprimer ce qui ne sert plus depuis"
+    },
+    "repack": {
+      "title": "Regrouper les objets",
+      "help": "Range les objets dans des packs, où ils prennent bien moins de place.",
+      "run": "Regrouper",
+      "running": "Regroupement des objets",
+      "done": "Les objets sont regroupés",
+      "confirm": "Regrouper, et supprimer ce qui ne sert plus ?",
+      "all": "Tout dans un seul pack",
+      "deleteRedundant": "Supprimer les packs remplacés",
+      "keepUnreachable": "Garder ce qui ne sert plus",
+      "recompute": "Recalculer les différences",
+      "writeBitmap": "Écrire un bitmap (clones plus rapides depuis ici)"
+    },
+    "prune": {
+      "title": "Supprimer les objets inutilisés",
+      "help": "Seulement ceux qui ne sont pas regroupés.",
+      "run": "Supprimer…",
+      "running": "Suppression des objets inutilisés",
+      "count": "Compter",
+      "counting": "Comptage des objets inutilisés",
+      "nothing": "Il n’y a rien à supprimer",
+      "found_one": "{{count}} objet serait supprimé",
+      "found_many": "{{count}} objets seraient supprimés",
+      "found_other": "{{count}} objets seraient supprimés",
+      "confirm_one": "Supprimer définitivement {{count}} objet ?",
+      "confirm_many": "Supprimer définitivement {{count}} objets ?",
+      "confirm_other": "Supprimer définitivement {{count}} objets ?",
+      "done_one": "{{count}} objet supprimé",
+      "done_many": "{{count}} objets supprimés",
+      "done_other": "{{count}} objets supprimés"
+    },
+    "pack-refs": {
+      "title": "Regrouper les références",
+      "help": "Met les branches et les tags dans un seul fichier. Utile quand il y en a des milliers.",
+      "run": "Regrouper",
+      "running": "Regroupement des références",
+      "done": "Les références sont regroupées"
+    },
+    "commit-graph": {
+      "title": "Index des commits",
+      "help": "Rend l’historique plus rapide à lire et à dessiner.",
+      "running": "Écriture de l’index des commits",
+      "done": "L’index des commits est à jour",
+      "verified": "L’index des commits est correct",
+      "changedPaths": "Accélérer aussi l’historique d’un fichier"
+    },
+    "multi-pack-index": {
+      "title": "Index des packs",
+      "help": "Trouve un objet plus vite quand il y a plusieurs packs.",
+      "running": "Travail sur l’index des packs",
+      "write": "Écrire",
+      "writeHelp": "Crée ou met à jour l’index.",
+      "writeDone": "L’index des packs est à jour",
+      "verify": "Vérifier",
+      "verifyHelp": "Vérifie que l’index correspond aux packs.",
+      "verifyDone": "L’index des packs est correct",
+      "expire": "Retirer les packs vides",
+      "expireHelp": "Supprime les packs dont tous les objets sont ailleurs.",
+      "expireDone": "Les packs devenus inutiles ont disparu",
+      "repack": "Regrouper les petits packs",
+      "repackHelp": "Met les petits packs dans un plus grand.",
+      "repackDone": "Les petits packs sont regroupés"
+    },
+    "maintenance": {
+      "title": "Tâches d’arrière-plan, maintenant",
+      "help": "Ce que fait la maintenance en arrière-plan, sans attendre.",
+      "run": "Lancer",
+      "running": "Exécution des tâches de maintenance",
+      "done": "Les tâches de maintenance sont terminées",
+      "confirm": "Lancer des tâches qui suppriment ce qui ne sert plus ?",
+      "configured": "Si aucune tâche n’est cochée, git lance celles de ses réglages, qui peuvent supprimer des objets inutilisés.",
+      "auto": "Seulement celles que git juge utiles",
+      "prefetch": "Préparer le prochain fetch (utilise le réseau)",
+      "commitGraph": "Index des commits",
+      "looseObjects": "Regrouper les nouveaux objets",
+      "incrementalRepack": "Regrouper les petits packs",
+      "packRefs": "Regrouper les références",
+      "gc": "Nettoyage complet, avec ce qui ne sert plus"
+    }
+  }
+}
