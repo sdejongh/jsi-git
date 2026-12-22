@@ -1,0 +1,119 @@
+{
+  "title": "Partial content",
+  "description": "Keep only the folders you need, or complete a clone that left something on the server.",
+  "command": "Choose the folders to keep on this computer",
+  "actions": "More actions",
+  "tabs": {
+    "label": "Partial content",
+    "choose": "Folders to keep",
+    "missing": "Left on the server"
+  },
+  "state": {
+    "all": "Every file of the project is in your folder.",
+    "folders": "Only some folders are in your folder.",
+    "patterns": "Only the files that match your patterns are in your folder."
+  },
+  "kind": {
+    "label": "How to choose",
+    "folders": "Folders",
+    "patterns": "Patterns"
+  },
+  "folders": {
+    "label": "Folders of the project",
+    "explain": "Untick the folders you do not need: their files leave your computer, not the project. Commits still contain them.",
+    "all": "kept",
+    "some": "kept in part",
+    "none": "left out",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "elsewhere": "Also kept, though not on this branch: {{paths}}"
+  },
+  "noFolder": "There is no folder to choose",
+  "noFolderHelp": "Every file of this project is at its root, and those always stay.",
+  "patterns": {
+    "label": "Files to keep",
+    "help": "One per line, as in .gitignore: “/docs/” keeps a folder, “!*.mp4” leaves files out. The last one that matches wins.",
+    "explain": "More precise than folders, but slower in a large project. Prefer folders when they are enough."
+  },
+  "effect": {
+    "title": "What will happen",
+    "kept_one": "{{count}} file out of {{total}} in your folder.",
+    "kept_other": "{{count}} files out of {{total}} in your folder.",
+    "nothing": "This is how it is now.",
+    "same": "No file moves.",
+    "arriving": "Files that come back",
+    "leaving": "Files that leave",
+    "changed_one": "{{count}} changed file stays",
+    "changed_other": "{{count}} changed files stay",
+    "ignored": "Git also deletes the ignored files of the folders that leave. No commit has them.",
+    "deleted_one": "{{count}} ignored item deleted",
+    "deleted_other": "{{count}} ignored items deleted",
+    "help": "Files at the root always stay with folders. Files you have changed stay too.",
+    "cannotTell": "Showing the effect of patterns needs git 2.41 or later. Changed files are kept, and you can undo."
+  },
+  "sparseIndex": "Also shorten the list of files that git reads",
+  "sparseIndexHelp": "Makes git faster in very large projects. Some other tools do not understand it.",
+  "reset": "Start again",
+  "ignored": {
+    "title": "Delete the ignored files of these folders?",
+    "help": "Git deletes them together with the folders that leave. No commit has them, so nothing can bring them back.",
+    "confirm": "Delete them and apply"
+  },
+  "apply": {
+    "submit": "Apply",
+    "running": "Choosing the files to keep",
+    "done": "Your folder has only what you chose"
+  },
+  "add": {
+    "open": "Bring this folder back now",
+    "running": "Bringing a folder back",
+    "done": "{{path}} is back"
+  },
+  "reapply": {
+    "open": "Apply the choice again",
+    "hint": "After a merge",
+    "running": "Applying the choice again",
+    "done": "Only the chosen files remain"
+  },
+  "disable": {
+    "open": "Bring every file back",
+    "running": "Bringing every file back",
+    "done": "Every file is back"
+  },
+  "complete": {
+    "title": "Nothing was left on the server",
+    "help": "This clone has the whole history and the content of every file. A clone made with less can be completed here."
+  },
+  "deepen": {
+    "title": "The history is cut short",
+    "help": "This clone only has the last commits. Older ones, and what needs them such as blame or some merges, are missing.",
+    "unshallow": "Get the whole history",
+    "unshallowHelp": "Can be long for an old project.",
+    "by": "Get some more commits",
+    "since": "Get the commits since a date",
+    "depth": "Keep an exact number of commits",
+    "depthHelp": "Counted from the end of each branch. Can also hide commits you have.",
+    "excluding": "Get the commits that come after another",
+    "commits": "Number of commits",
+    "date": "Since",
+    "revision": "After",
+    "revisionHelp": "A branch or a tag of the server, such as the last version.",
+    "remote": "From",
+    "usualRemote": "The usual server",
+    "submit": "Download the history",
+    "running": "Downloading older commits",
+    "done": "Older commits downloaded"
+  },
+  "backfill": {
+    "title": "Files left on {{remote}}",
+    "help": "This clone downloads the content of old files only when it needs them, which takes the network. Download them all to work without it.",
+    "helpFilter": "This clone left some files on the server ({{filter}}) and downloads them when it needs them. Download them all to work without the network.",
+    "sparse": "Only for the folders kept here",
+    "sparseHelp": "The rest is still downloaded when needed.",
+    "batch": "Files asked at a time",
+    "batchHelp": "At least this many in each request.",
+    "submit": "Download the files",
+    "running": "Downloading missing files",
+    "done": "Missing files downloaded"
+  }
+}

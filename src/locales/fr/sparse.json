@@ -1,0 +1,123 @@
+{
+  "title": "Contenu partiel",
+  "description": "Ne gardez que les dossiers utiles, ou complétez un clone qui a laissé des choses sur le serveur.",
+  "command": "Choisir les dossiers à garder sur cet ordinateur",
+  "actions": "Autres actions",
+  "tabs": {
+    "label": "Contenu partiel",
+    "choose": "Dossiers à garder",
+    "missing": "Resté sur le serveur"
+  },
+  "state": {
+    "all": "Tous les fichiers du projet sont dans votre dossier.",
+    "folders": "Seuls certains dossiers du projet sont chez vous.",
+    "patterns": "Seuls les fichiers qui correspondent à vos motifs sont chez vous."
+  },
+  "kind": {
+    "label": "Comment choisir",
+    "folders": "Dossiers",
+    "patterns": "Motifs"
+  },
+  "folders": {
+    "label": "Dossiers du projet",
+    "explain": "Décochez les dossiers dont vous n’avez pas besoin : leurs fichiers quittent votre ordinateur, pas le projet. Les commits les contiennent toujours.",
+    "all": "gardé",
+    "some": "gardé en partie",
+    "none": "laissé de côté",
+    "files_one": "{{count}} fichier",
+    "files_many": "{{count}} fichiers",
+    "files_other": "{{count}} fichiers",
+    "elsewhere": "Gardés aussi, mais absents de cette branche : {{paths}}"
+  },
+  "noFolder": "Il n’y a aucun dossier à choisir",
+  "noFolderHelp": "Tous les fichiers de ce projet sont à sa racine, et ceux-là restent toujours.",
+  "patterns": {
+    "label": "Fichiers à garder",
+    "help": "Un par ligne, comme dans .gitignore : « /docs/ » garde un dossier, « !*.mp4 » laisse des fichiers de côté. Le dernier qui correspond l’emporte.",
+    "explain": "Plus précis que des dossiers, mais plus lent dans un gros projet. Préférez les dossiers quand ils suffisent."
+  },
+  "effect": {
+    "title": "Ce qui va se passer",
+    "kept_one": "{{count}} fichier sur {{total}} dans votre dossier.",
+    "kept_many": "{{count}} fichiers sur {{total}} dans votre dossier.",
+    "kept_other": "{{count}} fichiers sur {{total}} dans votre dossier.",
+    "nothing": "C’est la situation actuelle.",
+    "same": "Aucun fichier ne bouge.",
+    "arriving": "Fichiers qui reviennent",
+    "leaving": "Fichiers qui partent",
+    "changed_one": "{{count}} fichier modifié reste",
+    "changed_many": "{{count}} fichiers modifiés restent",
+    "changed_other": "{{count}} fichiers modifiés restent",
+    "ignored": "Git supprime aussi les fichiers ignorés des dossiers qui partent. Aucun commit ne les a.",
+    "deleted_one": "{{count}} élément ignoré supprimé",
+    "deleted_many": "{{count}} éléments ignorés supprimés",
+    "deleted_other": "{{count}} éléments ignorés supprimés",
+    "help": "Avec des dossiers, les fichiers de la racine restent toujours. Ceux que vous avez modifiés aussi.",
+    "cannotTell": "Montrer l’effet de motifs demande git 2.41 ou plus récent. Les fichiers modifiés sont gardés, et vous pouvez annuler."
+  },
+  "sparseIndex": "Raccourcir aussi la liste de fichiers que git lit",
+  "sparseIndexHelp": "Accélère git dans les très gros projets. Certains autres outils ne la comprennent pas.",
+  "reset": "Recommencer",
+  "ignored": {
+    "title": "Supprimer les fichiers ignorés de ces dossiers ?",
+    "help": "Git les supprime avec les dossiers qui partent. Aucun commit ne les a : rien ne pourra les ramener.",
+    "confirm": "Les supprimer et appliquer"
+  },
+  "apply": {
+    "submit": "Appliquer",
+    "running": "Choix des fichiers à garder",
+    "done": "Votre dossier n’a plus que ce que vous avez choisi"
+  },
+  "add": {
+    "open": "Ramener ce dossier maintenant",
+    "running": "Retour d’un dossier",
+    "done": "{{path}} est de retour"
+  },
+  "reapply": {
+    "open": "Appliquer le choix à nouveau",
+    "hint": "Après une fusion",
+    "running": "Application du choix à nouveau",
+    "done": "Il ne reste que les fichiers choisis"
+  },
+  "disable": {
+    "open": "Ramener tous les fichiers",
+    "running": "Retour de tous les fichiers",
+    "done": "Tous les fichiers sont de retour"
+  },
+  "complete": {
+    "title": "Rien n’est resté sur le serveur",
+    "help": "Ce clone a tout l’historique et le contenu de tous les fichiers. Un clone fait avec moins se complète ici."
+  },
+  "deepen": {
+    "title": "L’historique est raccourci",
+    "help": "Ce clone n’a que les derniers commits. Les plus anciens, et ce qui en a besoin comme le blame ou certaines fusions, manquent.",
+    "unshallow": "Prendre tout l’historique",
+    "unshallowHelp": "Peut être long pour un vieux projet.",
+    "by": "Prendre quelques commits de plus",
+    "since": "Prendre les commits depuis une date",
+    "depth": "Garder un nombre exact de commits",
+    "depthHelp": "Comptés depuis la fin de chaque branche. Peut aussi masquer des commits que vous avez.",
+    "excluding": "Prendre les commits qui suivent un autre",
+    "commits": "Nombre de commits",
+    "date": "Depuis",
+    "revision": "Après",
+    "revisionHelp": "Une branche ou un tag du serveur, comme la dernière version.",
+    "remote": "Depuis",
+    "usualRemote": "Le serveur habituel",
+    "submit": "Télécharger l’historique",
+    "running": "Téléchargement d’anciens commits",
+    "done": "Anciens commits téléchargés"
+  },
+  "backfill": {
+    "title": "Fichiers restés sur {{remote}}",
+    "help": "Ce clone ne télécharge le contenu d’anciens fichiers que quand il en a besoin, ce qui demande le réseau. Téléchargez-les tous pour vous en passer.",
+    "helpFilter": "Ce clone a laissé des fichiers sur le serveur ({{filter}}) et les télécharge quand il en a besoin. Téléchargez-les tous pour vous passer du réseau.",
+    "sparse": "Seulement pour les dossiers gardés ici",
+    "sparseHelp": "Le reste est toujours téléchargé au besoin.",
+    "batch": "Fichiers demandés à la fois",
+    "batchHelp": "Au moins autant dans chaque requête.",
+    "submit": "Télécharger les fichiers",
+    "running": "Téléchargement des fichiers manquants",
+    "done": "Fichiers manquants téléchargés"
+  }
+}

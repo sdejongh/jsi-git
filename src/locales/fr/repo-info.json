@@ -11,7 +11,8 @@
   "remotes": "Dépôts distants",
   "shallow": {
     "title": "Historique partiel",
-    "help": "Ce dépôt a été cloné sans ses commits les plus anciens."
+    "help": "Ce dépôt a été cloné sans ses commits les plus anciens.",
+    "complete": "Les récupérer"
   },
   "gitDir": "Données de git",
   "branch": "Branche actuelle",
