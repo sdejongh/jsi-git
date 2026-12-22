@@ -105,6 +105,8 @@ export function useCommitForm(repoId: RepoId) {
       aim.type === "new" &&
       !draft.allowEmpty &&
       plan.action !== "finish",
+    /** Conflicts have to be resolved, then something else than this form goes on. */
+    isWaiting: plan.isAside && counts.conflicts > 0 && aim.type === "new" && !isWritten(draft),
     isLoading: files === undefined || !repo,
     update: (values: Partial<Draft>) => updateDraft(repoId, values),
     send: (pushes: boolean, overrides: Partial<Draft> = {}) =>

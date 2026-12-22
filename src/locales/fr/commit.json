@@ -32,7 +32,8 @@
     "only": "Valider",
     "push": "Valider et pousser",
     "alwaysPush": "Toujours pousser après avoir validé",
-    "more": "Autres façons de valider"
+    "more": "Autres façons de valider",
+    "replace": "Remplacer"
   },
   "hint": {
     "conflicts_one": "{{count}} fichier encore en conflit",
@@ -50,7 +51,8 @@
     "rebase": "Un rebase est en cours.",
     "am": "Des patchs sont en cours d’application.",
     "bisect": "La recherche d’un bug est en cours.",
-    "aside": "Une opération est en cours. Pour la poursuivre, utilisez « Continuer » en haut. Valider ici ajoute un commit au milieu."
+    "aside": "Une opération est en cours. Pour la poursuivre, utilisez « Continuer » en haut. Valider ici ajoute un commit au milieu.",
+    "waiting": "Résolvez les conflits, puis utilisez « Continuer » en haut. Git crée les commits lui-même."
   },
   "amend": {
     "title": "Vous modifiez le dernier commit",
@@ -88,7 +90,8 @@
   "coAuthors": {
     "label": "Coauteurs",
     "add": "Ajouter un coauteur",
-    "remove": "Retirer {{name}}"
+    "remove": "Retirer {{name}}",
+    "placeholder": "Coauteur : nom ou adresse"
   },
   "active": {
     "signoff": "Avec sign-off",

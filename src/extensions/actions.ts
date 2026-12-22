@@ -1,6 +1,6 @@
 import i18n from "i18next";
 import { resolveViewId } from "@/app/nav/views";
-import { toast } from "@/components/Toast";
+import { retireUndo, toast } from "@/components/Toast";
 import { describeError, type GitError, normalizeError } from "@/ipc/errors";
 import { redoLast, undoLast } from "@/ipc/operation";
 import { appKey, invalidateRepo, queryClient } from "@/ipc/queries";
@@ -153,6 +153,7 @@ export async function runOperation<T>(options: RunOptions<T>): Promise<T | undef
 const everything: Scope[] = ["status", "refs", "stash", "operation"];
 
 export function undoOperation(repoId: RepoId): Promise<void> {
+  retireUndo();
   return runOperation({
     repoId,
     title: i18n.t("shell:undo.running"),
@@ -163,6 +164,7 @@ export function undoOperation(repoId: RepoId): Promise<void> {
 }
 
 export function redoOperation(repoId: RepoId): Promise<void> {
+  retireUndo();
   return runOperation({
     repoId,
     title: i18n.t("shell:undo.redoing"),

@@ -28,7 +28,6 @@ import {
   Select,
   Textarea,
 } from "@/components";
-import { hasCommand, runCommand } from "@/extensions";
 import { guard } from "@/extensions/actions";
 import type { RepoId } from "@/ipc/types";
 import { startAmend, startCorrection, summaryId } from "./aim";
@@ -49,7 +48,18 @@ export const activeForms = new Map<RepoId, { send: (pushes?: boolean) => void }>
 export function CommitForm({ repoId }: { repoId: RepoId }) {
   const form = useCommitForm(repoId);
   if (form.isLoading || form.isIdle) return null;
+  if (form.isWaiting) return <Waiting />;
   return <OpenForm repoId={repoId} form={form} />;
+}
+
+/** While a rebase or a series is stopped by conflicts, its banner leads the way. */
+function Waiting() {
+  const { t } = useTranslation("commit");
+  return (
+    <p className="shrink-0 text-pretty border-line border-t bg-surface p-pad text-muted text-sm">
+      {t("operation.waiting")}
+    </p>
+  );
 }
 
 function OpenForm({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
@@ -91,10 +101,16 @@ function OpenForm({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
           {plan.obstacle === "identity" && form.identity && (
             <IdentityForm repoId={repoId} identity={form.identity} />
           )}
-          {!isSilent && <MessageFields form={form} isMissing={isAsked && plan.obstacle === "summary"} />}
+          {!isSilent && (
+            <MessageFields
+              form={form}
+              isMissing={isAsked && plan.obstacle === "summary"}
+              isShort={problem !== null || plan.obstacle === "identity"}
+            />
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-2 compact:gap-1.5 @min-[900px]:w-72 @min-[900px]:shrink-0">
-          <CoAuthors repoId={repoId} form={form} />
+          {!isSilent && <CoAuthors repoId={repoId} form={form} />}
           <ActiveOptions form={form} />
           {form.signingProblem && !problem && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -108,7 +124,7 @@ function OpenForm({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
             </div>
           )}
           <Hint form={form} />
-          <div className="flex items-center gap-1 @min-[900px]:mt-auto">
+          <div className="sticky bottom-0 -my-1 flex items-center gap-1 bg-surface py-1 @min-[900px]:mt-auto">
             <Tools repoId={repoId} form={form} />
             <SendButton
               form={form}
@@ -181,7 +197,16 @@ function AimBar({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
 
 /* ------------------------------------------------------------------ message */
 
-function MessageFields({ form, isMissing }: { form: CommitFormState; isMissing: boolean }) {
+function MessageFields({
+  form,
+  isMissing,
+  isShort,
+}: {
+  form: CommitFormState;
+  isMissing: boolean;
+  /** Something else needs the height. */
+  isShort: boolean;
+}) {
   const { t } = useTranslation("commit");
   const { draft, update, mode } = form;
   const { length } = draft.summary;
@@ -191,7 +216,7 @@ function MessageFields({ form, isMissing }: { form: CommitFormState; isMissing: 
     .split("\n")
     .reduce((sum, line) => sum + 1 + Math.floor(line.length / 60), 0);
   // On a small screen, the files need the room more.
-  const smallest = mode === "guided" && window.innerHeight >= 800 ? 3 : 2;
+  const smallest = mode === "guided" && !isShort && window.innerHeight >= 800 ? 3 : 2;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter" || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
@@ -211,7 +236,7 @@ function MessageFields({ form, isMissing }: { form: CommitFormState; isMissing: 
             value={draft.summary}
             onChange={(event) => update({ summary: event.target.value })}
             onKeyDown={onKeyDown}
-            className={cn("font-medium", length > COMFORTABLE - 15 && "pr-10")}
+            className={cn("font-medium", length > COMFORTABLE - 15 && "pr-10 compact:pr-9")}
           />
           {length > COMFORTABLE - 15 && (
             <span
@@ -225,7 +250,7 @@ function MessageFields({ form, isMissing }: { form: CommitFormState; isMissing: 
             </span>
           )}
         </div>
-        {(isMissing || isLong) && (
+        {(isMissing || (isLong && !isShort)) && (
           <p
             id="commit-summary-hint"
             role={isMissing ? "alert" : undefined}
@@ -240,7 +265,7 @@ function MessageFields({ form, isMissing }: { form: CommitFormState; isMissing: 
         aria-label={t("description")}
         placeholder={t(mode === "guided" ? "descriptionPlaceholder" : "description")}
         spellCheck
-        rows={Math.min(10, Math.max(smallest, lines))}
+        rows={Math.min(isShort ? 4 : 10, Math.max(smallest, lines))}
         value={draft.description}
         onChange={(event) => update({ description: event.target.value })}
         className="min-h-0 resize-none compact:py-1"
@@ -311,6 +336,7 @@ function CoAuthors({ repoId, form }: { repoId: RepoId; form: CommitFormState }) 
         <PersonInput
           repoId={repoId}
           label={t("coAuthors.add")}
+          placeholder={t("coAuthors.placeholder")}
           autoFocus
           excluded={own ? [...emails, own] : emails}
           onAdd={(person) =>
@@ -349,24 +375,15 @@ function ActiveOptions({ form }: { form: CommitFormState }) {
 function Hint({ form }: { form: CommitFormState }) {
   const { t } = useTranslation("commit");
   const { plan, counts } = form;
+  // The banner of the operation and the list already lead to the conflicts.
   if (plan.obstacle === "conflicts") {
-    return (
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="min-w-0 flex-1 basis-40 text-conflict">
-          {t("hint.conflicts", { count: counts.conflicts })}
-        </span>
-        {hasCommand("conflicts.open") && (
-          <Button size="sm" variant="secondary" onClick={() => void runCommand("conflicts.open")}>
-            {t("resolve")}
-          </Button>
-        )}
-      </div>
-    );
+    return <p className="text-conflict text-sm">{t("hint.conflicts", { count: counts.conflicts })}</p>;
   }
+  if (plan.obstacle === "identity") return null;
   if (plan.obstacle === "nothing")
     return <p className="text-pretty text-muted text-sm">{t("hint.nothing")}</p>;
   if (plan.stagesAll) return <Explain>{t("hint.commitAll")}</Explain>;
-  if (plan.action === "amendMessage") return <Explain>{t("hint.amendMessage")}</Explain>;
+  if (plan.action === "amendMessage" && counts.others > 0) return <Explain>{t("hint.amendMessage")}</Explain>;
   if (plan.action === "correct") return <Explain>{t("hint.correct")}</Explain>;
   return null;
 }
@@ -394,7 +411,7 @@ function Tools({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
   const entries = (): MenuEntry[] => [
     ...(headSha ? [item("amend", PencilLine, toggleAmend, { checked: isAmend })] : []),
     item("correct", Wrench, () => void openDialog(<CorrectCommitDialog repoId={repoId} />)),
-    { type: "separator", id: "message" },
+    { type: "separator", id: "message-separator" },
     item("coAuthors", Users, () => setCoAuthorsOpen(repoId, true)),
     item("recent", History, recent),
     ...(template
@@ -411,7 +428,7 @@ function Tools({ repoId, form }: { repoId: RepoId; form: CommitFormState }) {
     ...(draft.summary || draft.description
       ? [item("clear", Eraser, () => update({ summary: "", description: "" }))]
       : []),
-    { type: "separator", id: "options" },
+    { type: "separator", id: "options-separator" },
     item("signoff", GitCommitHorizontal, () => update({ signoff: !form.signoff }), { checked: form.signoff }),
     item("options", Settings2, () => setOptionsOpen(true)),
   ];
@@ -493,7 +510,9 @@ function SendButton({
         className={cn("min-w-0 shrink px-3", canPush && "rounded-r-none")}
       >
         <span className="truncate @max-[250px]:hidden">{full}</span>
-        <span className="hidden @max-[250px]:inline">{t("action.only")}</span>
+        <span className="hidden @max-[250px]:inline">
+          {t(form.draft.aim.type === "amend" ? "action.replace" : "action.only")}
+        </span>
       </Button>
       {canPush && (
         <Menu

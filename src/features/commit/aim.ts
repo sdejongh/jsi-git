@@ -14,14 +14,18 @@ export const messageOf = ({ commit, body }: CommitDetail) =>
 
 export function focusSummary(): void {
   // After the view and the form had a chance to appear.
-  setTimeout(() => document.getElementById(summaryId)?.focus(), 60);
+  setTimeout(() => {
+    const field = document.getElementById(summaryId) as HTMLInputElement | null;
+    field?.focus();
+    field?.setSelectionRange(0, 0);
+  }, 60);
 }
 
 /** Changes the last commit: its message comes in the form. */
 export async function startAmend(repoId: RepoId, headSha: string): Promise<void> {
   const draft = getDraft(repoId);
   if (draft.aim.type !== "amend") {
-    const original = messageOf(await getCommit(repoId, headSha));
+    const original = messageOf(await getCommit(repoId, "HEAD"));
     updateDraft(repoId, {
       ...original,
       aim: { type: "amend", oid: headSha, original, kept: keptMessage(getDraft(repoId)) },

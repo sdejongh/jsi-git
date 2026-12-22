@@ -28,7 +28,8 @@
     "only": "Commit",
     "push": "Commit and push",
     "alwaysPush": "Always push after committing",
-    "more": "Other ways to commit"
+    "more": "Other ways to commit",
+    "replace": "Replace"
   },
   "hint": {
     "conflicts_one": "{{count}} file still in conflict",
@@ -45,7 +46,8 @@
     "rebase": "A rebase is in progress.",
     "am": "Patches are being applied.",
     "bisect": "A search for a bug is in progress.",
-    "aside": "An operation is in progress. To go on with it, use “Continue” at the top. Committing here adds a commit in the middle."
+    "aside": "An operation is in progress. To go on with it, use “Continue” at the top. Committing here adds a commit in the middle.",
+    "waiting": "Resolve the conflicts, then use “Continue” at the top. Git makes the commits by itself."
   },
   "amend": {
     "title": "You are changing the last commit",
@@ -83,7 +85,8 @@
   "coAuthors": {
     "label": "Co-authors",
     "add": "Add a co-author",
-    "remove": "Remove {{name}}"
+    "remove": "Remove {{name}}",
+    "placeholder": "Co-author: name or address"
   },
   "active": {
     "signoff": "Signed off",

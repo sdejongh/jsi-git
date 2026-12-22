@@ -146,13 +146,15 @@ function AreaBadge({ repoId, row }: { repoId: RepoId; row: ChangeRow }) {
   const { t } = useTranslation("changes");
   const other = row.area === "staged" ? "unstaged" : "staged";
   return (
-    <span className="flex min-w-0 shrink items-center gap-2 text-sm @max-[460px]:hidden">
-      <span className="truncate text-muted">{t(`area.${row.area}`)}</span>
+    <span className="flex shrink-0 items-center gap-2 text-sm @max-[460px]:hidden">
+      <span className={cn("shrink-0 text-muted", row.isPartial && "@max-[900px]:hidden")}>
+        {t(`area.${row.area}`)}
+      </span>
       {row.isPartial && (
         <button
           type="button"
           title={t("file.partialHelp")}
-          className="truncate rounded text-accent-text underline decoration-1 underline-offset-2 hover:no-underline"
+          className="rounded text-accent-text underline decoration-1 underline-offset-2 hover:no-underline"
           onClick={() => selectFile(repoId, rowKey(other, row.path))}
         >
           {t(`file.other.${other}`)}

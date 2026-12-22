@@ -1,5 +1,5 @@
 import { UserPlus } from "lucide-react";
-import { type KeyboardEvent, useId, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar, cn, Input } from "@/components";
 import { useShortlog } from "@/ipc/history";
@@ -13,6 +13,7 @@ const MAX = 5;
 export function PersonInput({
   repoId,
   label,
+  placeholder,
   excluded = [],
   autoFocus,
   onAdd,
@@ -21,6 +22,7 @@ export function PersonInput({
   repoId: RepoId;
   /** Needed outside a <Field>. */
   label?: string;
+  placeholder?: string;
   /** Addresses that are already there. */
   excluded?: readonly string[];
   autoFocus?: boolean;
@@ -32,6 +34,13 @@ export function PersonInput({
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [isOpen, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!autoFocus) return;
+    // The menu that opened the field gives the focus back to its button first.
+    const timer = setTimeout(() => input.current?.focus(), 60);
+    return () => clearTimeout(timer);
+  }, [autoFocus]);
   const { data: authors } = useShortlog(repoId, everyone);
   const written = parsePerson(text);
   const matches = useMemo(() => {
@@ -81,9 +90,9 @@ export function PersonInput({
         aria-controls={`${id}-list`}
         aria-activedescendant={isOpen && options.length > 0 ? `${id}-${current}` : undefined}
         aria-autocomplete="list"
-        placeholder={t("person.placeholder")}
+        placeholder={placeholder ?? t("person.placeholder")}
         value={text}
-        autoFocus={autoFocus}
+        ref={input}
         onChange={(event) => {
           setText(event.target.value);
           setActive(0);
