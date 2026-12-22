@@ -1089,6 +1089,40 @@ async fn local_changes_in_the_way() {
     assert_eq!(repo.read("a"), b"1\n");
 }
 
+/// Git compares times in seconds: only the date of the index tells that such a file can have changed.
+#[tokio::test]
+async fn local_changes_within_a_second_are_in_the_way() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.run(&["config", "core.checkStat", "minimal"]);
+    repo.run(&["config", "core.trustCtime", "false"]);
+    repo.commit_file("a", "1", "root");
+    let target = repo.commit_file("a", "2", "to drop");
+    let second = std::time::SystemTime::now() - std::time::Duration::from_secs(100);
+    let set_time = |name: &str| {
+        let file = fs::File::options().write(true).open(repo.path().join(name));
+        file.unwrap().set_modified(second).unwrap();
+    };
+    set_time("a");
+    repo.run(&["update-index", "--refresh"]);
+    repo.write("a", "3");
+    set_time("a");
+    set_time(".git/index");
+    // Not `refused`: its `git status` would mark the file as modified in the index.
+    let git = repo.git().await;
+    let result = plan(&git, &drop_commit(&target), &RewriteOptions::default()).await;
+    assert!(
+        matches!(
+            result,
+            Ok(PlanResult::Refused {
+                reason: RewriteRefusal::DirtyWorktree { .. }
+            })
+        ),
+        "{result:?}"
+    );
+    assert_eq!(repo.read("a"), b"3");
+}
+
 #[tokio::test]
 async fn linked_worktrees_follow() {
     let sandbox = Sandbox::new();

@@ -494,8 +494,8 @@ pub(super) async fn check_worktrees(
         // On a copy, because the index must be refreshed first: git compares dates of files.
         let temporary = tempfile::tempdir().map_err(GitError::from)?;
         let copy = temporary.path().join("index");
-        match fs::copy(os_string_from_bytes(index)?, &copy) {
-            Ok(_) => {}
+        match copy_index(Path::new(&os_string_from_bytes(index)?), &copy) {
+            Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(GitError::from(error).into()),
         }
@@ -521,6 +521,14 @@ pub(super) async fn check_worktrees(
         }
     }
     Ok(concerned)
+}
+
+/// Copies an index with its date: git trusts what the index says about the files that are older.
+fn copy_index(index: &Path, copy: &Path) -> std::io::Result<()> {
+    let modified = fs::metadata(index)?.modified()?;
+    fs::copy(index, copy)?;
+    let copy = fs::File::options().write(true).open(copy)?;
+    copy.set_modified(modified)
 }
 
 /// The ignored files that new ones would replace. Git considers that they can be lost, but they are
