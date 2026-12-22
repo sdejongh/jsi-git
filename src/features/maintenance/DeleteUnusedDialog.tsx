@@ -8,7 +8,6 @@ import {
   CommandPreview,
   Dialog,
   Field,
-  formatCommand,
   Progress,
   Select,
   useDialogHandle,
@@ -18,7 +17,7 @@ import { checkIntegrity, runGc } from "@/ipc/maint";
 import { cancelOperation } from "@/ipc/operation";
 import type { RepoId } from "@/ipc/types";
 import { act } from "./actions";
-import { type Age, ageKey, ages } from "./model";
+import { type Age, ageKey, ages, gcCommand } from "./model";
 
 /** Deletes for good what nothing leads to any more. Says what that is before, and where to look at it. */
 export function DeleteUnusedDialog({ repoId }: { repoId: RepoId }) {
@@ -48,7 +47,8 @@ export function DeleteUnusedDialog({ repoId }: { repoId: RepoId }) {
   const commits = count("commit");
   const all = count(null);
   const isNothing = report !== null && all === 0;
-  const command = formatCommand("gc", `--prune=${age}`);
+  const options = { prune: age, keepReflogs: true };
+  const command = gcCommand(options);
   return (
     <Dialog
       open={open}
@@ -67,7 +67,7 @@ export function DeleteUnusedDialog({ repoId }: { repoId: RepoId }) {
                 repoId,
                 t("unused.running"),
                 command,
-                (opId) => runGc(repoId, { prune: age, keepReflogs: true }, true, opId),
+                (opId) => runGc(repoId, options, true, opId),
                 t("unused.done"),
               );
             }}

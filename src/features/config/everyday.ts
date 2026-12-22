@@ -17,7 +17,7 @@ export interface EverydaySetting {
 
 const yesNo = { values: ["true", "false"], fallback: "false" };
 
-/** What most people set once. The texts are in `config:everyday`, by key without its dots. */
+/** What most people set once. The texts are under "everyday", by key without its dots. */
 export const everyday: readonly { id: string; settings: readonly EverydaySetting[] }[] = [
   { id: "identity", settings: [{ key: "user.name" }, { key: "user.email" }] },
   {

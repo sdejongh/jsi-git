@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { confirmDestructive, formatCommand } from "@/components";
+import { confirmDestructive } from "@/components";
 import { formatBytes } from "@/components/diff/images";
 import { runOperation } from "@/extensions";
 import { countObjects, runGc } from "@/ipc/maint";

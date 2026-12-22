@@ -32,7 +32,7 @@ export function MailmapTab({ repoId }: { repoId: RepoId }) {
       <p className="shrink-0 border-line border-b px-pad py-2.5 text-pretty text-muted text-sm compact:py-1.5">
         {t("mailmap.where")}
       </p>
-      <Explain className="mx-pad mt-3">{t("mailmap.help")}</Explain>
+      <Explain className="mx-pad my-3">{t("mailmap.help")}</Explain>
       <TextFileEditor
         draftKey={draftKey}
         saved={data}

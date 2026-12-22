@@ -12,7 +12,7 @@ import type { RevisionEvaluation } from "@/bindings/RevisionEvaluation";
 import { changed, logCommand, type MockHandlers, mockError } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
 import type { RepoId } from "@/ipc/types";
-import { headOid, messageOf, openRepo, resolve, takeRestorePoint } from "@/sequencer/mock";
+import { headOid, messageOf, openRepo, resolve, restoring, takeRestorePoint } from "@/sequencer/mock";
 
 type Target = { repoId: RepoId };
 type Confirmed = { confirmed?: boolean };
@@ -149,6 +149,17 @@ function refsOf(repoId: RepoId): InspectedRef[] {
   ].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function restorable(repoId: RepoId, operation: string, detail: string | null = null): void {
+  const state = stateOf(repoId);
+  const read = () => ({ replacements: state.replacements, refs: state.refs });
+  takeRestorePoint(
+    repoId,
+    operation,
+    detail,
+    restoring(read, (saved) => Object.assign(state, saved)),
+  );
+}
+
 const isConfirmed = (confirmed: boolean | undefined, what: string) => {
   if (!confirmed) throw mockError("confirmationRequired", `${what} cannot be undone`);
 };
@@ -165,7 +176,7 @@ function replaceWith(
   if (state.replacements.some(({ original }) => original === oid) && !force) {
     throw mockError("alreadyExists", `error: replace ref '${oid}' already exists`);
   }
-  takeRestorePoint(repoId, operation, oid);
+  restorable(repoId, operation, oid);
   state.replacements = [
     ...state.replacements.filter(({ original }) => original !== oid),
     { original: oid, replacement, kind },
@@ -214,7 +225,7 @@ export const mockHandlers: MockHandlers = {
       throw mockError("unknown", `cannot lock ref '${name}'`);
     }
     const { oid } = resolve(openRepo(repoId), target);
-    takeRestorePoint(repoId, "updateRef", name);
+    restorable(repoId, "updateRef", name);
     const branch = openRepo(repoId).branches.local.find(({ fullName }) => fullName === name);
     if (branch) branch.tip = { ...branch.tip, oid, subject: resolve(openRepo(repoId), oid).subject };
     else stateOf(repoId).refs.set(name, { oid, symbolicTarget: null });
@@ -223,7 +234,7 @@ export const mockHandlers: MockHandlers = {
   },
   plumbing_delete_ref: ({ repoId, name, confirmed }: Target & Confirmed & { name: string }) => {
     if (isSymbolic(repoId, name)) isConfirmed(confirmed, "changing a symbolic ref");
-    takeRestorePoint(repoId, "deleteRef", name);
+    restorable(repoId, "deleteRef", name);
     const repo = openRepo(repoId);
     stateOf(repoId).refs.delete(name);
     repo.branches.local = repo.branches.local.filter(({ fullName }) => fullName !== name);
@@ -242,7 +253,7 @@ export const mockHandlers: MockHandlers = {
     confirmed,
   }: Target & Confirmed & { name: string; target: string }) => {
     if (name === "HEAD") {
-      takeRestorePoint(repoId, "setSymbolicRef", name);
+      restorable(repoId, "setSymbolicRef", name);
       for (const branch of openRepo(repoId).branches.local) branch.isHead = branch.fullName === target;
     } else {
       if (isSymbolic(repoId, name)) isConfirmed(confirmed, "changing a symbolic ref");
@@ -304,13 +315,13 @@ export const mockHandlers: MockHandlers = {
   },
   replace_delete: ({ repoId, original }: Target & { original: string }) => {
     const state = stateOf(repoId);
-    takeRestorePoint(repoId, "replaceDelete", original);
+    restorable(repoId, "replaceDelete", original);
     state.replacements = state.replacements.filter((item) => item.original !== original);
     logCommand(repoId, ["replace", "--delete", original]);
     changed(repoId, "refs");
   },
   replace_convert_grafts: ({ repoId }: Target) => {
-    takeRestorePoint(repoId, "replaceConvertGrafts");
+    restorable(repoId, "replaceConvertGrafts");
     logCommand(repoId, ["replace", "--convert-graft-file"]);
   },
 };

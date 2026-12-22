@@ -77,7 +77,7 @@ export function AttributesTab({ repoId }: { repoId: RepoId }) {
         />
         {where === "worktree" && (
           <Input
-            className="w-56"
+            className="w-80"
             mono
             aria-label={t("attributes.directory")}
             placeholder={t("attributes.directory")}
@@ -89,7 +89,7 @@ export function AttributesTab({ repoId }: { repoId: RepoId }) {
           {t(`attributes.${where}Help`)}
         </p>
       </div>
-      <Explain className="mx-pad mt-3">{t("attributes.help")}</Explain>
+      <Explain className="mx-pad my-3">{t("attributes.help")}</Explain>
       {error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : data === undefined ? (

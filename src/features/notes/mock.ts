@@ -5,7 +5,7 @@ import type { NotesNamespaces } from "@/bindings/NotesNamespaces";
 import { changed, logCommand, type MockHandlers, mockError } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
 import type { RepoId } from "@/ipc/types";
-import { headOid, openRepo, resolve, takeRestorePoint } from "@/sequencer/mock";
+import { headOid, openRepo, resolve, restoring, takeRestorePoint } from "@/sequencer/mock";
 
 type Place = { repoId: RepoId; namespace?: string };
 type One = Place & { object: string };
@@ -49,7 +49,18 @@ const listOf = ({ repoId, namespace = defaultRef }: Place) => {
 const oidOf = (repoId: RepoId, revision: string) => resolve(openRepo(repoId), revision).oid;
 
 function save(place: Place, operation: string, change: (list: Map<string, string>) => void): void {
-  takeRestorePoint(place.repoId, operation, (place.namespace ?? defaultRef).replace("refs/notes/", ""));
+  const state = stateOf(place.repoId);
+  takeRestorePoint(
+    place.repoId,
+    operation,
+    (place.namespace ?? defaultRef).replace("refs/notes/", ""),
+    restoring(
+      () => state.notes,
+      (notes) => {
+        state.notes = notes;
+      },
+    ),
+  );
   change(listOf(place));
   logCommand(place.repoId, ["notes", operation]);
   changed(place.repoId, "refs");
