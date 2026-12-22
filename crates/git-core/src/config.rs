@@ -9,7 +9,10 @@
 //! **Destructive**: `unset_*`, `remove_section`, `replace_all`, `write_mailmap` and
 //! `write_attributes` lose settings or content. Configuration is not covered by restore points.
 
-use std::path::PathBuf;
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -19,7 +22,7 @@ use crate::{
     parse::split_once,
     path::{RepoPath, os_string_from_bytes},
     repo,
-    runner::{Cmd, Git, redact},
+    runner::{Cmd, Feature, Git, redact},
     system, text,
     validate::{checked_string, no_nul},
 };
@@ -685,15 +688,21 @@ async fn attributes_path(git: &Git, file: &AttributesFile) -> Result<PathBuf> {
             .join("info")
             .join("attributes"),
         AttributesFile::Global => {
-            // git 2.42 or later.
-            let output = git.read("var").arg("GIT_ATTR_GLOBAL").output().await?;
-            if !output.success() || output.text().is_empty() {
-                return Err(GitError::new(
-                    GitErrorKind::Unsupported,
-                    "this git does not tell where the global attributes file is",
-                ));
-            }
-            let mut path = output.stdout;
+            let cmd = if git.supports(Feature::GlobalAttributesPath) {
+                git.read("var").arg("GIT_ATTR_GLOBAL")
+            } else {
+                // The same rule. Git replaces the `~`.
+                let mut default = OsString::from("--default=");
+                match git.var("XDG_CONFIG_HOME").filter(|home| !home.is_empty()) {
+                    Some(home) => default.push(Path::new(&home).join("git/attributes")),
+                    None => default.push("~/.config/git/attributes"),
+                }
+                git.read("config")
+                    .arg("--type=path")
+                    .arg(default)
+                    .args(["--get", "core.attributesFile"])
+            };
+            let mut path = cmd.run().await?.stdout;
             path.pop();
             PathBuf::from(os_string_from_bytes(path)?)
         }

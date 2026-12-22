@@ -4,7 +4,7 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 
 ## Done
 - Decisions, architecture, UX and coverage matrix written.
-- CI and release workflows, contributor docs. The Rust workspace passes on Windows (first run, 2026-12-22). The release workflow has never run.
+- CI and release workflows, contributor docs. The Rust tests run on Windows and Linux. The release workflow has never run.
 - UI foundation: shell, three modes, two themes, two languages, design system, feature manifests ("Adding a feature" in ARCHITECTURE.md), mock backend for the browser. Not connected to the real backend yet (`agent/ui-connect`).
 - UI graph and history view (100,000 commits), on mock data.
 - UI conflict resolution `src/features/conflicts`: file list, text editor, non-text cases, banner for merge/rebase/cherry-pick/revert/am. On mock data.
@@ -22,7 +22,6 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - Connect the UI to the real commands, settings and tabs from the backend, prompts, end-to-end tests (`agent/ui-connect`).
 - Staging and commit (`agent/ui-commit`).
 - Branches, merge, remotes, stash, tags (`agent/ui-refs`).
-- Compatibility with git 2.40 to 2.56 (`agent/git-compat`).
 - Independent review of the `rewrite` engine (`agent/rewrite-review`).
 - Next: one frontend feature for each remaining domain, forge commands and UI, settings.
 
@@ -51,7 +50,8 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - Subtree: `squash` must match the way the directory was added; the UI should remember or detect it.
 - `reflog::lost_commits` leaves out the application's own commits, but lists user commits held only by a restore point as lost.
 - `diagnose` with repository content may put secrets in the zip: the UI must warn.
-- git versions: outputs change between releases (2.56 broke bisect detection, and hung CI, whose runners always have the latest git). With 2.56.1 one merge test fails; with 2.40.0, the stated minimum, 43 of 744 fail, undo and rebase included. Being fixed in `agent/git-compat`.
+- git versions: outputs change between releases (2.56 broke bisect detection). git-core passes on 2.40.0, 2.43.0, 2.47.3, 2.54.0, 2.56.1 and 2.98.0 (`scripts/test-git-versions.sh`); the `latest` CI job can turn red on a new git release without any change here. The tests of `src-tauri` pass on 2.54.0 and 2.98.0; one of their helpers needs git 2.42.
+- Unsupported on old git: `worktree add --orphan` before 2.42, `cherry-pick --empty` and reftable before 2.45, `backfill` and ref format migration before 2.49, stash export and import before 2.51. The UI must handle `unsupported`.
 - Undo: each continue, skip or abort step has its own restore point, so Undo reverts the last step only. After a rewrite touching several worktrees, or `worktree_add` resetting a branch, undo (or remove) the other worktrees first, or it fails with `branchCheckedOut`. Restore points do not record symbolic refs other than HEAD.
 - `worktree_remove` without force deletes ignored files (such as `.env`) without asking, and scheduling maintenance needs no confirmation: the UI must warn in both cases.
 - `lfs_migrate` with `everything` passes each ref as an argument: may exceed the command line limit of Windows with very many refs.

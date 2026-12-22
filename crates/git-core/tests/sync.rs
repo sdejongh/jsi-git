@@ -267,6 +267,17 @@ async fn pull_conflicts_and_autostash() {
     assert_eq!(result.outcome, PullOutcome::FastForwarded);
     assert_eq!(result.autostash_conflicts.len(), 1);
 
+    work.run(&["reset", "--quiet", "--hard", "origin/main~1"]);
+    work.write("file.txt", "uncommitted again\n");
+    let options = PullOptions {
+        mode: Some(PullMode::Rebase),
+        ..options
+    };
+    let result = pull(&git, &options).await.unwrap();
+    assert_eq!(result.outcome, PullOutcome::FastForwarded);
+    assert_eq!(result.autostash_conflicts.len(), 1);
+    assert_eq!(work.run(&["stash", "list"]).lines().count(), 2);
+
     for (mode, operation, abort) in [
         (PullMode::Merge, OperationKind::Merge, "merge"),
         (PullMode::Rebase, OperationKind::Rebase, "rebase"),

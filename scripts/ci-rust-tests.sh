@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
-# Runs the Rust tests in CI. On failure or when a test hangs, reports what matters as annotations,
-# which can be read without downloading the logs.
+# Runs the Rust tests. On failure or when a test hangs, repeats what matters at the end. In CI, that
+# is as annotations, which can be read without downloading the logs.
+# Arguments choose the tests, as for `cargo test`. Without any, all of the workspace.
 set -uo pipefail
+[ $# -gt 0 ] || set -- --workspace
 log=$(mktemp)
 limit=${TEST_LIMIT_SECONDS:-600}
 
-cargo test --workspace --no-run || exit 1
-cargo test --workspace --no-fail-fast > >(tee "$log") 2>&1 &
+# report <title> <text>
+report() {
+  local text=$2
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    text=${text//'%'/'%25'}
+    text=${text//$'\r'/}
+    echo "::error title=$1::${text//$'\n'/'%0A'}"
+  else
+    printf '\n%s:\n%s\n' "$1" "$text"
+  fi
+}
+
+cargo test --no-run "$@" || exit 1
+cargo test --no-fail-fast "$@" > >(tee "$log") 2>&1 &
 tests=$!
 hung=
 for ((elapsed = 0; elapsed < limit; elapsed += 5)); do
@@ -21,10 +35,7 @@ if kill -0 "$tests" 2>/dev/null; then
   else
     processes=$(ps -eo pid,ppid,etimes,args | grep -E 'git|ssh' | grep -v grep | tail -n 25)
   fi
-  printf '%s\n' "$processes"
-  annotation=${processes//'%'/'%25'}
-  annotation=${annotation//$'\r'/}
-  echo "::error title=Tests hung, processes::${annotation//$'\n'/'%0A'}"
+  report "Tests hung, processes" "$processes"
   kill "$tests" 2>/dev/null
   status=1
 else
@@ -35,7 +46,5 @@ fi
 
 summary=$(grep -E 'FAILED|panicked at|running for over|^error|^     Running' "$log" | grep -B1 -E 'FAILED|panicked at|running for over|^error' | tail -n 40)
 [ -n "$hung" ] && summary+=$'\n'"Last lines:"$'\n'$(tail -n 5 "$log")
-summary=${summary//'%'/'%25'}
-summary=${summary//$'\r'/}
-echo "::error title=Rust tests::${summary//$'\n'/'%0A'}"
+report "Rust tests (git $(git version | cut -d ' ' -f 3))" "$summary"
 exit "$status"

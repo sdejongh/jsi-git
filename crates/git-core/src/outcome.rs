@@ -74,8 +74,8 @@ pub struct OperationResult {
     pub outcome: OperationOutcome,
     /// What git and the hooks printed, for the details.
     pub output: String,
-    /// The uncommitted changes that were set aside could not be put back. They are the last entry
-    /// of the stash.
+    /// The operation is over, but the uncommitted changes that were set aside could not be put back.
+    /// They are the last entry of the stash, and files can be in conflict because of them.
     pub autostash_conflict: bool,
 }
 
@@ -95,21 +95,82 @@ pub struct ContinueOptions {
     pub no_verify: bool,
 }
 
+/// Tells whether git left in the stash the uncommitted changes it had set aside, for want of being
+/// able to put them back. The stash tells it: the sentences about it change, and so does the exit
+/// code, which is a failure since git 2.98.
+pub(crate) struct AutostashWatch {
+    head: Option<String>,
+    top: Option<String>,
+    /// Set aside by an operation that already waits.
+    pending: Option<String>,
+}
+
+impl AutostashWatch {
+    /// To call before the command.
+    pub async fn new(git: &Git) -> Result<Self> {
+        let [head, top, merging] = Self::read(git).await?;
+        let git_dir = repo::git_dir(git).await?;
+        let rebasing = ["rebase-merge/autostash", "rebase-apply/autostash"]
+            .iter()
+            .find_map(|name| read_state(&git_dir, name));
+        Ok(Self {
+            head,
+            top,
+            pending: merging.or(rebasing.map(|oid| oid.trim().to_owned())),
+        })
+    }
+
+    async fn read(git: &Git) -> Result<[Option<String>; 3]> {
+        let output = git
+            .read("cat-file")
+            .arg("--batch-check=%(objectname)")
+            .stdin("HEAD\nrefs/stash\nMERGE_AUTOSTASH\n")
+            .run()
+            .await?
+            .text();
+        // `<name> missing` for the others.
+        let mut found = output
+            .lines()
+            .map(|line| repo::is_object_id(line).then(|| line.to_owned()));
+        Ok(std::array::from_fn(|_| found.next().flatten()))
+    }
+
+    /// To call after the command. The stash holding the changes, which is the last one, if they
+    /// could not be put back.
+    pub async fn kept(&self, git: &Git) -> Result<Option<String>> {
+        let [_, top, _] = Self::read(git).await?;
+        let Some(top) = top.filter(|top| self.top.as_ref() != Some(top)) else {
+            return Ok(None);
+        };
+        // A hook or a step of a rebase can stash too, but not from the same commit.
+        let base = repo::try_resolve(git, &Revision::new(format!("{top}^1"))?).await?;
+        let is_autostash =
+            self.pending.as_ref() == Some(&top) || self.head.is_some() && base == self.head;
+        Ok(is_autostash.then_some(top))
+    }
+}
+
 /// What a finished command says, whether it succeeded or not.
 pub(crate) struct Finished {
     pub output: Output,
     pub error: GitError,
+    is_autostash_kept: bool,
 }
 
 impl Finished {
-    /// Runs a command whose exit code does not tell everything.
-    pub async fn run(cmd: Cmd, subcommand: &str) -> Result<Self> {
+    /// Runs an operation that creates commits, whose exit code does not tell everything.
+    pub async fn run(git: &Git, cmd: Cmd, subcommand: &str) -> Result<Self> {
+        let autostash = AutostashWatch::new(git).await?;
         let line = cmd.command_line();
         let output = cmd.output().await?;
         let stdout = crate::runner::redact(&output.text());
         let error =
             GitError::from_exit(subcommand, line, output.exit_code, &stdout, &output.stderr);
-        Ok(Self { output, error })
+        Ok(Self {
+            output,
+            error,
+            is_autostash_kept: autostash.kept(git).await?.is_some(),
+        })
     }
 
     fn says(&self, phrase: &str) -> bool {
@@ -121,7 +182,7 @@ impl Finished {
         OperationResult {
             outcome,
             output: crate::runner::redact(output.trim()),
-            autostash_conflict: self.says("autostash resulted in conflicts"),
+            autostash_conflict: self.is_autostash_kept,
         }
     }
 }
@@ -138,15 +199,22 @@ pub(crate) async fn conclude(
     let is_in_progress = is_in_progress(git, &git_dir, operation).await?;
     let conflicts = conflict::paths(git).await?;
     let success = finished.output.success();
+    let head = repo::try_resolve(git, &Revision::head()).await?;
+    // The conflicts are then those of the uncommitted changes, and so can be the failure.
+    let is_over = finished.is_autostash_kept
+        && !is_in_progress
+        && (success || head.as_deref() != head_before);
 
-    if !conflicts.is_empty() || is_in_progress {
+    if is_in_progress || !conflicts.is_empty() && !is_over {
         let reason = if !conflicts.is_empty() {
             StopReason::Conflicts
         } else if success && operation != OperationKind::Rebase {
             // As with `--no-commit`.
             return Ok(finished.result(OperationOutcome::ReadyToCommit));
+        // From here, nothing in the repository tells the cases apart. The phrases are the same from
+        // git 2.40 to 2.98, and an unknown one leads to a reason that offers the same choices.
         } else if operation == OperationKind::Merge {
-            if finished.says("Automatic merge failed") {
+            if finished.says("Automatic merge failed") || finished.says("CONFLICT (") {
                 // `rerere.autoUpdate` resolved them all.
                 StopReason::Conflicts
             } else {
@@ -172,10 +240,9 @@ pub(crate) async fn conclude(
         }));
     }
 
-    if !success {
+    if !success && !is_over {
         return Err(finished.error);
     }
-    let head = repo::try_resolve(git, &Revision::head()).await?;
     Ok(finished.result(match head {
         Some(head) if Some(head.as_str()) != head_before => OperationOutcome::Completed { head },
         _ => OperationOutcome::UpToDate,

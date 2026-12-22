@@ -91,7 +91,8 @@ pub async fn list(git: &Git) -> Result<Vec<StashEntry>> {
     Ok(entries)
 }
 
-/// `WIP on <branch>: ...` or `On <branch>: ...`.
+/// `WIP on <branch>: ...` or `On <branch>: ...`. Git records the branch nowhere else, and never
+/// translates this.
 fn branch_of(message: &str) -> Option<String> {
     let rest = message
         .strip_prefix("WIP on ")
@@ -363,6 +364,7 @@ pub async fn drop_stash(git: &Git, stash: &StashRef) -> Result<()> {
         .run()
         .await?;
     // Another program may have changed the list in between: put back what it must not have lost.
+    // `Dropped stash@{0} (<id>)`: only the parentheses matter.
     let said = text::lossy(&output.stdout);
     if !said.contains(&entry.oid)
         && let Some(dropped) = said

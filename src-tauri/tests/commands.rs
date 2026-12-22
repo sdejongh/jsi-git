@@ -314,6 +314,9 @@ async fn refs_and_stashes() {
     assert_eq!(blocked["type"], "blocked");
     let discard = json!({ "repoId": id, "target": target, "changes": "discard" });
     page.undone(&repo, "branch_switch", discard, "switch");
+    let merge = json!({ "repoId": id, "target": target, "changes": "merge" });
+    page.undone(&repo, "branch_switch", merge, "switch");
+    assert_eq!(page.call("stash_list", json!({ "repoId": id })), json!([]));
 
     let push = json!({ "repoId": id, "options": { "message": "wip" } });
     let stash = page.call("stash_push", push);

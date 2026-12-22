@@ -111,6 +111,19 @@ async fn ignored_revisions_and_copies() {
     };
     assert_eq!(oids(options).await, (first.clone(), true));
 
+    // The files of the user, with a line that was nowhere before the ignored commit.
+    repo.commit_file("c", "1\n", "start");
+    let added = repo.commit_file("c", "1\n\nnew\n", "add");
+    repo.write("ignored", format!("{reformat}\n{added}\n"));
+    sandbox.set_global_config("blame.ignoreRevsFile", "ignored");
+    assert_eq!(oids(BlameOptions::default()).await, (first.clone(), true));
+    let found = blame(&git, &path("c"), &BlameOptions::default())
+        .await
+        .unwrap();
+    let lines = found.hunks.iter().flat_map(|hunk| &hunk.lines);
+    let unblamable: Vec<_> = lines.map(|line| line.is_unblamable).collect();
+    assert_eq!(unblamable, [false, true, true]);
+
     // A configured file that is missing makes blame fail, unless disregarded.
     sandbox.set_global_config("blame.ignoreRevsFile", "missing");
     assert!(

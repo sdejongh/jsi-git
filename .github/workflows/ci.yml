@@ -92,6 +92,67 @@ jobs:
         timeout-minutes: 25
         run: ./scripts/ci-rust-tests.sh
 
+  git-versions:
+    name: Rust (git ${{ matrix.git }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        git: [minimum, latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install the libraries git needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git-lfs \
+            libcurl4-openssl-dev libexpat1-dev libssl-dev zlib1g-dev
+
+      # The number of `latest` changes, and the build depends on the libraries of the system.
+      - name: Find the version
+        id: git
+        env:
+          GIT_NAME: ${{ matrix.git }}
+        run: |
+          version=$(./scripts/test-git-versions.sh --resolve "$GIT_NAME")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "system=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache git
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/jsi-git/git-versions/builds
+          key: git-${{ steps.git.outputs.version }}-${{ steps.git.outputs.system }}-${{ hashFiles('scripts/test-git-versions.sh') }}
+
+      # Compiled files are the same for both versions.
+      - name: Cache Cargo
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: cargo-git-core-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            cargo-git-core-${{ runner.os }}-
+
+      - name: Build git
+        timeout-minutes: 15
+        env:
+          GIT_VERSION: ${{ steps.git.outputs.version }}
+        run: ./scripts/test-git-versions.sh --native --build-only "$GIT_VERSION"
+
+      - name: Tests
+        timeout-minutes: 25
+        env:
+          GIT_VERSION: ${{ steps.git.outputs.version }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: ./scripts/test-git-versions.sh --native "$GIT_VERSION"
+
   bindings:
     name: Generated bindings are up to date
     runs-on: ubuntu-latest

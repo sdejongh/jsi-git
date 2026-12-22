@@ -107,6 +107,10 @@ pub async fn branch_switch(
         if let Some(name) = name {
             request = request.with_refs([name.full_ref()]).detail(name.as_str());
         }
+        if matches!(changes, LocalChanges::Merge) {
+            // Recent versions of git also keep there the changes that conflict.
+            request = request.with_refs(["refs/stash"]);
+        }
         job = job.undoable(request);
     }
     job.run(|git| async move { branch::switch(&git, &target, changes).await })

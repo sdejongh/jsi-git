@@ -207,13 +207,25 @@ async fn switch_with_conflicts() {
     repo.run(&["reset", "--hard", "--quiet"]);
     repo.switch("main");
     repo.write(DIRTY, "local\n");
+    let stashes = |repo: &TestRepo| repo.run(&["stash", "list"]).lines().count();
+    let before = stashes(&repo);
     let outcome = switch(&git, &to("other"), LocalChanges::Merge)
         .await
         .unwrap();
-    let SwitchOutcome::Switched { conflicts, .. } = outcome else {
+    let SwitchOutcome::Switched {
+        conflicts, stash, ..
+    } = outcome
+    else {
         panic!("{outcome:?}");
     };
     assert_eq!(conflicts, [path(DIRTY)]);
+    // Recent versions also keep them there.
+    let top = repo.try_run(&["rev-parse", "--verify", "--quiet", "stash@{0}"]);
+    let has_new = stashes(&repo) > before;
+    assert_eq!(
+        stash.map(|stash| stash.oid),
+        has_new.then(|| top.stdout.trim().to_owned())
+    );
 
     repo.run(&["reset", "--hard", "--quiet"]);
     repo.switch("main");

@@ -250,7 +250,8 @@ async fn tag_oid(git: &Git, name: &TagName) -> Result<String> {
         .text())
 }
 
-/// Reads the status lines of GPG, or the sentences of `ssh-keygen`.
+/// Reads the status lines of GPG, made for programs, or the sentences of `ssh-keygen`: it has
+/// nothing else, and git itself reads them. An unknown one gives a signature that cannot be checked.
 fn read_verification(said: &str, success: bool) -> TagVerification {
     use TagSignatureStatus::*;
     let mut status = None;

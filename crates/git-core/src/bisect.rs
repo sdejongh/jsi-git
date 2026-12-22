@@ -159,10 +159,7 @@ pub async fn state(git: &Git) -> Result<Option<BisectState>> {
     };
     let first_parent = git_dir.join("BISECT_FIRST_PARENT").exists();
     let mut state = BisectState {
-        outcome: outcome(
-            &text::lossy(&read("BISECT_LOG").unwrap_or_default()),
-            &terms,
-        ),
+        outcome: None,
         terms,
         start,
         current,
@@ -176,17 +173,14 @@ pub async fn state(git: &Git) -> Result<Option<BisectState>> {
         no_checkout,
     };
     if state.bad.is_some() && !state.good.is_empty() {
-        match &state.outcome {
-            Some(BisectOutcome::Found { .. }) => {
-                state.remaining = Some(1);
-                state.steps = Some(0);
-            }
-            _ => {
-                let remaining = count(candidates_of(git, &state).await?.len());
-                state.remaining = Some(remaining);
-                // As git estimates it.
-                state.steps = Some(remaining.checked_ilog2().unwrap_or(0));
-            }
+        let candidates = candidates_of(git, &state).await?;
+        let remaining = count(candidates.len());
+        state.remaining = Some(remaining);
+        // As git estimates it.
+        state.steps = Some(remaining.checked_ilog2().unwrap_or(0));
+        // Otherwise, git first wants to test where the good and bad commits separated.
+        if git_dir.join("BISECT_ANCESTORS_OK").exists() {
+            state.outcome = outcome(&state, candidates);
         }
     }
     Ok(Some(state))
@@ -196,32 +190,24 @@ fn count(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
 }
 
-/// Git concludes in its log, the only trace of it.
-fn outcome(log: &str, terms: &BisectTerms) -> Option<BisectOutcome> {
-    let oid = |line: &str| {
-        let (_, rest) = line.split_once('[')?;
-        Some(rest.split_once(']')?.0.to_owned())
-    };
-    // The term is between quotes since git 2.56.
-    let is = |line: &str, start: &str| {
-        let line = line.strip_prefix(start);
-        let line = line.and_then(|line| line.strip_prefix(" first "));
-        line.is_some_and(|line| {
-            let term = line.split_once(" commit: [").map(|(term, _)| term);
-            term.is_some_and(|term| term == terms.bad || term == format!("'{}'", terms.bad))
-        })
-    };
-    let last = log.lines().last()?;
-    if is(last, "#") {
-        return Some(BisectOutcome::Found { commit: oid(last)? });
+/// The conclusion, from the commits still suspected. Git writes it in its log too, but words it
+/// differently since 2.56.
+fn outcome(state: &BisectState, candidates: Vec<String>) -> Option<BisectOutcome> {
+    let is_bad = |oid: &String| Some(oid) == state.bad.as_ref();
+    if candidates.is_empty()
+        || !candidates
+            .iter()
+            .all(|oid| is_bad(oid) || state.skipped.contains(oid))
+    {
+        return None;
     }
-    let candidates: Vec<String> = log
-        .lines()
-        .rev()
-        .take_while(|line| is(line, "# possible"))
-        .filter_map(oid)
-        .collect();
-    (!candidates.is_empty()).then_some(BisectOutcome::Inconclusive { candidates })
+    Some(match <[String; 1]>::try_from(candidates) {
+        Ok([commit]) if is_bad(&commit) => BisectOutcome::Found { commit },
+        Ok(candidates) => BisectOutcome::Inconclusive {
+            candidates: candidates.into(),
+        },
+        Err(candidates) => BisectOutcome::Inconclusive { candidates },
+    })
 }
 
 async fn candidates_of(git: &Git, state: &BisectState) -> Result<Vec<String>> {

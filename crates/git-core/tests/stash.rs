@@ -266,7 +266,7 @@ async fn export_and_import() {
     let git = repo.git().await;
     if !git.supports(Feature::StashExport) {
         let refused = import(&git, &Revision::head()).await;
-        assert_eq!(refused.unwrap_err().kind, GitErrorKind::GitTooOld);
+        assert_eq!(refused.unwrap_err().kind, GitErrorKind::Unsupported);
         return;
     }
     stash(&repo, "first\n").await;
