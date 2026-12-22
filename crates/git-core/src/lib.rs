@@ -6,6 +6,7 @@ pub mod diff;
 pub mod error;
 pub mod files;
 pub mod graph;
+pub mod lfs;
 pub mod log;
 mod parse;
 pub mod path;
