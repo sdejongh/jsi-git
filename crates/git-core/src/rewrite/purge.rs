@@ -189,12 +189,12 @@ async fn kept_by(objects: &Objects, old: &[Oid]) -> Result<Vec<String>> {
     if old.is_empty() {
         return Ok(Vec::new());
     }
-    let all = refs::read(objects).await?;
-    let tags = refs::read_tags(objects, &all).await?;
     let worktrees = refs::worktrees(&objects.git).await?;
+    let mut all = refs::read(objects).await?;
+    all.extend(refs::detached_heads(&worktrees));
+    let tags = refs::read_tags(objects, &all).await?;
     let mut tips: Vec<(String, Oid)> = all
         .iter()
-        .chain(&refs::detached_heads(&worktrees))
         .filter_map(|reference| Some((text::escape(&reference.name), reference.commit(&tags)?)))
         .collect();
     tips.extend(refs::stashes(&objects.git, &worktrees).await?);

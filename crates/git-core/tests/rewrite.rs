@@ -1933,3 +1933,30 @@ async fn grafts_do_not_cut_the_history() {
     rewritten(&repo, &reword("main", "new message")).await;
     assert!(log("main").contains(&format!("parent {root}")));
 }
+
+/// A commit that no ref designates, or contains.
+#[tokio::test]
+async fn detached_heads_are_rewritten_with_their_files() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    repo.commit_file("a", "1", "in a branch");
+    repo.commit_file("b", "1", "tip");
+    repo.run(&["worktree", "add", "--quiet", "--detach", "../linked"]);
+    repo.run(&["checkout", "--quiet", "--detach", "main~1"]);
+    let linked = sandbox.at(sandbox.path().join("linked"));
+    let alone = linked.commit_file("c", "1", "in no branch");
+
+    let outcome = filtered(&repo, remove(&["secret"])).await;
+    assert!(map(&outcome).contains_key(&alone));
+    assert_eq!(files(&repo, "HEAD"), ["a"]);
+    assert_eq!(files(&linked, "HEAD"), ["a", "b", "c"]);
+    for worktree in [&repo, &linked] {
+        assert!(!worktree.exists("secret"));
+        assert_eq!(status(worktree), "");
+    }
+
+    repo.run(&["update-ref", "--no-deref", "HEAD", &alone]);
+    let impact = purge_impact(&repo.git().await, &[rev(&alone)]).await;
+    assert_eq!(impact.unwrap().kept_by, ["HEAD"]);
+}

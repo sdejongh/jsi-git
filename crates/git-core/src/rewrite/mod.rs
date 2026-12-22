@@ -576,11 +576,11 @@ async fn compute(
     });
 
     let worktrees = refs::worktrees(git).await?;
-    let all_refs = refs::read(&objects).await?;
+    let mut all_refs = refs::read(&objects).await?;
+    all_refs.extend(refs::detached_heads(&worktrees));
     let tags = refs::read_tags(&objects, &all_refs).await?;
     let (moving, staying): (Vec<Ref>, Vec<Ref>) = all_refs
         .into_iter()
-        .chain(refs::detached_heads(&worktrees))
         .partition(|reference| reference.is_in(&scope));
     if let RewriteScope::Refs { names } = &scope {
         for name in names {
