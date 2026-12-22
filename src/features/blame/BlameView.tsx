@@ -36,9 +36,10 @@ import { CodeLines, type CodeLinesHandle, QueryError, RevisionPicker } from "@/c
 import { navigate, targetMenuEntries, type ViewProps } from "@/extensions";
 import { openFile, showInHistory, useIncomingParams } from "@/extensions/links";
 import { getBlame } from "@/ipc/blame";
+import { getTree } from "@/ipc/files";
 import { useCommit } from "@/ipc/history";
 import { cancelOperation } from "@/ipc/operation";
-import { queryClient, repoKey } from "@/ipc/queries";
+import { queryClient, repoKey, useRepoQuery } from "@/ipc/queries";
 import type { RepoId } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { AGES, type BlameModel, before, blameModel, originOf, type Step, startsHunk } from "./model";
@@ -95,12 +96,14 @@ const detectFlags: Record<Choices["detect"], string[]> = {
   copiesAnywhere: ["-M", "-C", "-C", "-C"],
 };
 
-function commandOf(choices: Choices, ignored: string[], step: Step) {
+const ignoreFile = ".git-blame-ignore-revs";
+
+function commandOf(choices: Choices, ignored: string[], hasIgnoreFile: boolean, step: Step) {
   return formatCommand(
     "blame",
     choices.ignoreWhitespace && "-w",
     ...detectFlags[choices.detect],
-    choices.useIgnoreFile && "--ignore-revs-file=.git-blame-ignore-revs",
+    choices.useIgnoreFile && hasIgnoreFile && `--ignore-revs-file=${ignoreFile}`,
     ...ignored.map((oid) => `--ignore-rev=${oid.slice(0, 8)}`),
     step.revision,
     "--",
@@ -116,6 +119,10 @@ function Blamed({ repoId, step }: { repoId: RepoId; step: Step }) {
   const options = optionsOf(choices, session.ignored, step.revision);
   const queryKey = repoKey(repoId, step.revision === null ? "status" : "refs", "blame", step.path, options);
   const [isStopped, setStopped] = useState(false);
+  // Git refuses the option when the file is missing.
+  const { data: hasIgnoreFile = false } = useRepoQuery(repoId, "status", ["blameIgnoreFile"], async () =>
+    (await getTree(repoId, null, null)).some(({ path }) => path === ignoreFile),
+  );
   const query = useQuery({
     queryKey,
     queryFn: async ({ signal }) => {
@@ -168,7 +175,7 @@ function Blamed({ repoId, step }: { repoId: RepoId; step: Step }) {
         <Options repoId={repoId} />
         {depth > 1 && <span className="text-muted text-sm">{t("depth", { count: depth - 1 })}</span>}
         <CommandPreview
-          command={commandOf(choices, session.ignored, step)}
+          command={commandOf(choices, session.ignored, hasIgnoreFile, step)}
           className="ml-auto min-w-0 max-w-full"
         />
       </div>

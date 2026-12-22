@@ -24,11 +24,11 @@ IDs are stable; use them in commits and in `STATUS.md`.
 - [ ] **WORKTREE** Add, list, move, lock, prune, repair, open as tab
 - [ ] **SUBMODULE** Add, init, update, sync, deinit, status, branch, foreach fetch; `subtree` when installed
 - [ ] **LFS** Install, track, status, fetch/pull/push, locks, prune, migrate
-- [x] **BISECT** Guided bisect, skip, automated run, log/replay, visualisation (suspects are a list that leads to History, not marks in the graph; skip and replay are not in the end-to-end tests)
+- [~] **BISECT** Guided bisect, skip, automated run, log/replay, visualisation (suspects are a list that leads to History, not marks in the graph; skip and replay are not in the end-to-end tests)
 - [ ] **REFLOG** Browse, restore, recover lost commits (`fsck --lost-found`), expire
-- [x] **BLAME** Blame with ignore-revs, move/copy detection, navigate to previous revision (ignore-revs and move/copy are not in the end-to-end tests)
-- [x] **SEARCH** `grep` in tree or any revision, regex, pathspecs (results arrive when the search ends, not as they are found; regex and pathspecs are not in the end-to-end tests)
-- [x] **FILES** Tree at any revision, view/save file, last modification, `archive`, attributes and ignore checks (ignore checks live in Changes; `archive`, compare, attributes and the native save dialog are not in the end-to-end tests)
+- [~] **BLAME** Blame with ignore-revs, move/copy detection, navigate to previous revision (ignore-revs and move/copy are not in the end-to-end tests)
+- [~] **SEARCH** `grep` in tree or any revision, regex, pathspecs (results arrive when the search ends, not as they are found; regex and pathspecs are not in the end-to-end tests)
+- [~] **FILES** Tree at any revision, view/save file, last modification, `archive`, attributes and ignore checks (ignore checks live in Changes; `archive`, compare, attributes and the native save dialog are not in the end-to-end tests)
 - [ ] **PATCH** `format-patch`, `am`, `apply` (check, 3-way, reverse), `request-pull`, `send-email`, `imap-send`, `quiltimport`
 - [ ] **BUNDLE** Create, verify, clone/fetch from bundle
 - [~] **NOTES** Add, edit, remove, merge, namespaces. Missing: merge and copy never tried in the real application.
