@@ -56,6 +56,14 @@ type Key<P> = (P, Option<Oid>);
 /// Trees already changed. `None` is an empty tree, which git does not store in another tree.
 pub(super) type Done<P> = HashMap<Key<P>, Option<Oid>>;
 
+/// Trees read, and what to put in their place.
+struct Loaded<P> {
+    slots: HashMap<Key<P>, Vec<Slot<P>>>,
+    /// Those whose entries are in an order that git does not write any more. Kept if nothing
+    /// changes.
+    unusual: HashMap<Oid, Vec<Entry>>,
+}
+
 /// Changes the trees `roots`, and records the results in `done`.
 pub(super) async fn rewrite<V: Visitor>(
     objects: &mut Objects,
@@ -64,14 +72,16 @@ pub(super) async fn rewrite<V: Visitor>(
     roots: impl IntoIterator<Item = Key<V::Place>>,
 ) -> Result<()> {
     let roots: Vec<_> = roots.into_iter().collect();
-    let mut loaded: HashMap<Key<V::Place>, Vec<Slot<V::Place>>> = HashMap::new();
-    let mut unusual: HashMap<Oid, Vec<Entry>> = HashMap::new();
+    let mut loaded = Loaded {
+        slots: HashMap::new(),
+        unusual: HashMap::new(),
+    };
     let mut frontier = roots.clone();
     let mut blobs = Vec::new();
     loop {
         let mut seen = HashSet::new();
         frontier.retain(|key| {
-            !done.contains_key(key) && !loaded.contains_key(key) && seen.insert(key.clone())
+            !done.contains_key(key) && !loaded.slots.contains_key(key) && seen.insert(key.clone())
         });
         if frontier.is_empty() {
             break;
@@ -85,7 +95,7 @@ pub(super) async fn rewrite<V: Visitor>(
             .read(&oids, |oid, data| {
                 let entries = parse_tree(format, data)?;
                 if !is_sorted(&entries) {
-                    unusual.insert(oid, entries.clone());
+                    loaded.unusual.insert(oid, entries.clone());
                 }
                 contents.insert(oid, entries);
                 Ok(())
@@ -103,13 +113,13 @@ pub(super) async fn rewrite<V: Visitor>(
                     Slot::Tree { place, oid, .. } => next.push((place.clone(), *oid)),
                 }
             }
-            loaded.insert(key, slots);
+            loaded.slots.insert(key, slots);
         }
         frontier = next;
     }
     visitor.prepare(objects, blobs).await?;
     for root in roots {
-        build(objects, visitor, done, (&mut loaded, &unusual), root)?;
+        build(objects, visitor, done, &mut loaded, root)?;
     }
     Ok(())
 }
@@ -119,11 +129,7 @@ fn build<V: Visitor>(
     objects: &mut Objects,
     visitor: &mut V,
     done: &mut Done<V::Place>,
-    // The second ones are in an order that git does not write any more. Kept if nothing changes.
-    (loaded, unusual): (
-        &mut HashMap<Key<V::Place>, Vec<Slot<V::Place>>>,
-        &HashMap<Oid, Vec<Entry>>,
-    ),
+    loaded: &mut Loaded<V::Place>,
     key: Key<V::Place>,
 ) -> Result<Option<Oid>> {
     if let Some(result) = done.get(&key) {
@@ -131,7 +137,7 @@ fn build<V: Visitor>(
     }
     let empty = objects.id_of(Kind::Tree, b"")?;
     let mut entries = Vec::new();
-    for slot in loaded.remove(&key).unwrap_or_default() {
+    for slot in loaded.slots.remove(&key).unwrap_or_default() {
         match slot {
             Slot::Keep(entry) => entries.push(entry),
             Slot::Blob(entry) => entries.extend(visitor.blob(&key.0, entry)),
@@ -141,7 +147,7 @@ fn build<V: Visitor>(
                 place,
                 oid,
             } => {
-                let result = build(objects, visitor, done, (loaded, unusual), (place, oid))?
+                let result = build(objects, visitor, done, loaded, (place, oid))?
                     // Not written by git, but found in the wild. Not ours to clean.
                     .or(oid.filter(|oid| *oid == empty));
                 entries.extend(result.map(|oid| Entry { mode, name, oid }));
@@ -153,7 +159,7 @@ fn build<V: Visitor>(
     } else {
         sort_tree(&mut entries);
         if let Some(oid) = key.1
-            && let Some(original) = unusual.get(&oid)
+            && let Some(original) = loaded.unusual.get(&oid)
         {
             let mut sorted = original.clone();
             sort_tree(&mut sorted);

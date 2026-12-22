@@ -419,7 +419,7 @@ pub async fn plan(git: &Git, rewrite: &Rewrite, options: &RewriteOptions) -> Res
 ///
 /// Refs move all together, and only if none moved since the plan. Then the files of the worktrees
 /// are updated, keeping local changes. If that fails, for instance because a program locks a file,
-/// the refs and the other worktrees are put back. Some files of this worktree can then differ.
+/// the refs and the files are put back.
 pub async fn execute(
     git: &Git,
     rewrite: &Rewrite,
