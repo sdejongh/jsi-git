@@ -38,6 +38,7 @@ pub mod remote;
 pub mod replace;
 pub mod repo;
 pub mod reset;
+pub mod rewrite;
 pub mod runner;
 pub mod search;
 pub mod sparse;
