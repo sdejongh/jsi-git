@@ -2229,3 +2229,26 @@ async fn ignored_files_are_not_overwritten() {
         assert_eq!(repo.read("dir/.env"), b"the only copy");
     }
 }
+
+#[tokio::test]
+async fn branches_of_other_worktrees_are_not_deleted() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("secret", "1", "leak");
+    // Only the first one can be deleted.
+    repo.run(&["branch", "gone"]);
+    repo.run(&["branch", "used"]);
+    repo.commit_file("a", "1", "tip");
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &RewriteOptions::default()).await;
+    assert_eq!(plan.refs.iter().filter(|r| r.new.is_none()).count(), 2);
+    repo.run(&["worktree", "add", "--quiet", "../linked", "used"]);
+    assert_eq!(
+        refused(&repo, &rewrite, &RewriteOptions::default()).await,
+        RewriteRefusal::NothingLeft {
+            name: "refs/heads/used".to_owned()
+        }
+    );
+}

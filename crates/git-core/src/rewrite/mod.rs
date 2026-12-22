@@ -651,11 +651,14 @@ async fn compute(
             None => RewriteRefusal::NothingChanges,
         }));
     }
-    if let Some(update) = updates.iter().find(|update| update.new.is_none())
-        && (!is_filter
-            || worktrees
-                .iter()
-                .any(|worktree| worktree.is_on(&update.name)))
+    let is_used = |update: &refs::Update| {
+        worktrees
+            .iter()
+            .any(|worktree| worktree.is_on(&update.name))
+    };
+    if let Some(update) = updates
+        .iter()
+        .find(|update| update.new.is_none() && (!is_filter || is_used(update)))
     {
         return Err(Stop::Refused(RewriteRefusal::NothingLeft {
             name: text::escape(&update.name),
