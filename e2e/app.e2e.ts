@@ -1,4 +1,6 @@
+import { once } from "node:events";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App, Desk } from "./app";
@@ -203,6 +205,39 @@ describe("with a remote", () => {
     expect(desk.git(folder, "rev-parse", "--abbrev-ref", "main@{upstream}")).toBe("origin/main");
   });
 
+  it("gives a branch started from another one its own place on the remote", async () => {
+    const { folder, remote } = share("started");
+    desk.git(folder, "switch", "--quiet", "--create", "topic", "--track", "origin/main");
+    const ours = desk.commit(folder, "topic.txt", "topic\n", "feat: a topic");
+    await open(folder);
+    await app.click("button", "Push 1 commit");
+    await app.see("topic is now on the remote");
+    await app.find("button", "Fetch");
+    expect(desk.git(remote, "rev-parse", "topic")).toBe(ours);
+    expect(desk.git(remote, "rev-parse", "main")).not.toBe(ours);
+  });
+
+  it("cancels a clone that takes too long", async () => {
+    // Accepts connections and never answers.
+    const server = createServer().listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const { port } = server.address() as AddressInfo;
+    try {
+      await start();
+      await app.click("button", "Clone", { part: true });
+      await app.fill("Address", `http://127.0.0.1:${port}/slow.git`);
+      await app.fill("Where to put it", desk.home);
+      await app.click("button", "Clone");
+      await app.see("Cloning slow");
+      await app.click("button", "Cancel");
+      await app.goneFrom("button", "Cancel");
+      expect(await app.browser.$("[role=alertdialog], [role=dialog]").isExisting()).toBe(false);
+      expect(existsSync(join(desk.home, "slow"))).toBe(false);
+    } finally {
+      server.close();
+    }
+  });
+
   it("clones from a server that asks for a password, and never shows or writes it", async () => {
     const { remote } = share("private");
     const password = "s3cret-from-the-test";
@@ -238,6 +273,48 @@ describe("with a remote", () => {
       if (!file.isFile()) continue;
       expect(readFileSync(join(file.parentPath, file.name), "utf8")).not.toContain(password);
     }
+  });
+});
+
+describe("a conflict", () => {
+  it("is resolved in the editor, up to the end of the merge", async () => {
+    const folder = desk.repository("conflict");
+    desk.git(folder, "switch", "--quiet", "--create", "feat/title");
+    desk.commit(folder, "README.md", "# Theirs\n", "docs: their title");
+    desk.git(folder, "switch", "--quiet", "main");
+    desk.commit(folder, "README.md", "# Ours\n", "docs: our title");
+    expect(() => desk.git(folder, "merge", "feat/title")).toThrow();
+    await open(folder);
+    await app.click("button", "Resolve 1 conflict");
+    await app.see("Merging feat/title into main");
+    // The security policy of the page must let the editor bring its styles.
+    const editor = app.browser.$(".cm-editor");
+    await editor.waitForDisplayed({ timeout: 15_000 });
+    expect((await editor.getCSSProperty("display")).value).toBe("flex");
+    await app.click("button", "Keep feat/title");
+    await app.click("button", "Mark as resolved");
+    await app.see("All conflicts are resolved");
+    // The banner has one too.
+    await app.browser.$("(//main//button[normalize-space(.)='Continue'])[last()]").click();
+    await app.see("Merge completed");
+    expect(desk.git(folder, "show", "HEAD:README.md")).toBe("# Theirs");
+    expect(desk.git(folder, "rev-list", "--parents", "-n1", "HEAD").split(" ")).toHaveLength(3);
+  });
+});
+
+describe("the console", () => {
+  it("runs git, and Undo takes back what it changed", async () => {
+    const folder = desk.repository("console");
+    await open(folder);
+    await app.browser.keys(["Control", "j"]);
+    await app.click("tab", "Console");
+    await app.fill("Git command", "tag -m 'first tag' v1");
+    await app.browser.keys("Enter");
+    await app.find("button", "Undo: Console command: tag");
+    expect(desk.git(folder, "tag", "--list")).toBe("v1");
+    await app.click("button", "Undo: Console command: tag");
+    await app.find("button", "Redo: Console command: tag");
+    expect(desk.git(folder, "tag", "--list")).toBe("");
   });
 });
 

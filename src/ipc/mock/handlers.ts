@@ -504,7 +504,11 @@ export const baseHandlers: MockHandlers = {
   }),
   remote_pull: asOperation("remote_pull", pull),
   remote_push_destination: ({ repoId, branch }: Repo & { branch: string }) =>
-    mockRepo(repoId).summary.branch.upstream && { remote: "origin", destination: `refs/heads/${branch}` },
+    mockRepo(repoId).summary.branch.upstream && {
+      remote: "origin",
+      destination: `refs/heads/${branch}`,
+      isConfigured: true,
+    },
   remote_push: asOperation("remote_push", push),
 
   op_list: () => [],
