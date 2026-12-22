@@ -43,7 +43,10 @@ export function patternFor(path: RepoPath, scope: IgnoreScope, place: IgnorePlac
   const base = place === "folder" ? `${ignoreFolder(path) ?? ""}/` : "";
   const relative = target.startsWith(base) ? target.slice(base.length) : target;
   // A rule for every repository cannot start from the root of this one.
-  if (place === "global") return literal(nameOf(target)) + (target.endsWith("/") ? "/" : "");
+  if (place === "global") {
+    // At the start of a rule, "#" is a comment and "!" an exception.
+    return literal(nameOf(target)).replace(/^[#!]/, "\\$&") + (target.endsWith("/") ? "/" : "");
+  }
   return `/${literal(relative)}`;
 }
 

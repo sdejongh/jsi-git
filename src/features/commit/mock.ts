@@ -244,6 +244,23 @@ export const mockHandlers: MockHandlers = {
   },
   commit_signing_config: ({ repoId }: { repoId: RepoId }) => signingConfig(repoId),
   config_identity: ({ repoId }: { repoId: RepoId }) => identity(repoId),
+  config_set: ({
+    repoId,
+    target,
+    key,
+    value,
+  }: {
+    repoId: RepoId;
+    target: ConfigTarget;
+    key: string;
+    value: string;
+  }) => {
+    const own = identityOf(repoId)[target.type === "global" ? "global" : "local"];
+    if (key === "user.name") own.name = value;
+    if (key === "user.email") own.email = value;
+    logCommand(repoId, ["config", `--${target.type}`, key, value], 8);
+    changed(repoId, "config");
+  },
   config_set_identity: ({
     repoId,
     target,

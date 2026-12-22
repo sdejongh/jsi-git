@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LogRow } from "@/bindings/LogRow";
+import { openDialog } from "@/components";
 import { mockRepo, overrideMock } from "@/ipc/mock";
 import { useWorkspace } from "@/stores/workspace";
-import { renderApp } from "@/test/app";
+import { renderApp, renderInApp } from "@/test/app";
 import { mockHandlers } from "./mock";
 import { useHistory } from "./store";
 
@@ -197,5 +198,20 @@ describe("commit detail", () => {
     expect(await screen.findByRole("list", { name: "Active filters" })).toHaveTextContent(
       /Author.*@example\.org/,
     );
+  });
+
+  it("follows some lines from commit to commit, in the real viewer", async () => {
+    const { LineHistoryDialog } = await import("./LineHistoryDialog");
+    await renderInApp(null);
+    act(() => void openDialog(<LineHistoryDialog repoId="repo-1" path="src/config.rs" />));
+    expect(await screen.findByText("Choose the lines to follow")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show history" }));
+    const entries = within(await screen.findByRole("listbox", { name: "Line history" }));
+    const [first, second] = await entries.findAllByRole("option");
+    expect(first).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("grid", { name: /config\.rs/ })).toBeInTheDocument();
+    await userEvent.click(second as HTMLElement);
+    await waitFor(() => expect(second).toHaveAttribute("aria-selected", "true"));
+    expect(screen.queryByRole("button", { name: /Stage/ })).not.toBeInTheDocument();
   });
 });

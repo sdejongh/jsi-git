@@ -2,38 +2,14 @@ import i18n from "i18next";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GitIdentity } from "@/bindings/GitIdentity";
-import type { IdentityProfile } from "@/bindings/IdentityProfile";
-import type { IdentityValue } from "@/bindings/IdentityValue";
 import { Button, Explain, Field, Input, Segmented } from "@/components";
 import { runOperation } from "@/extensions";
-import { setIdentity } from "@/ipc/commit";
+import { setAuthor } from "@/ipc/commit";
 import type { RepoId } from "@/ipc/types";
 import { isEmail } from "./message";
 import { useCommitSession } from "./store";
 
 type Scope = "global" | "local";
-
-/** The backend replaces the whole identity of a scope: what is already there has to come along. */
-export function profileFor(
-  identity: GitIdentity,
-  scope: Scope,
-  name: string,
-  email: string,
-): IdentityProfile {
-  const own = (value: IdentityValue | null) => (value?.scope === scope ? value.value : undefined);
-  const flag = (value: IdentityValue | null) => {
-    const text = own(value);
-    return text === undefined ? undefined : /^(true|yes|on|1)$/i.test(text);
-  };
-  return {
-    name: name.trim(),
-    email: email.trim(),
-    signingKey: own(identity.signingKey),
-    signingFormat: own(identity.signingFormat),
-    signCommits: flag(identity.signCommits),
-    signTags: flag(identity.signTags),
-  };
-}
 
 /** Asks who is committing, where it is needed, the first time. */
 export function IdentityForm({ repoId, identity }: { repoId: RepoId; identity: GitIdentity }) {
@@ -54,7 +30,7 @@ export function IdentityForm({ repoId, identity }: { repoId: RepoId; identity: G
     await runOperation({
       repoId,
       title: i18n.t("commit:identity.saving"),
-      run: () => setIdentity(repoId, { type: scope }, profileFor(identity, scope, name, email)),
+      run: () => setAuthor(repoId, scope, { name: name.trim(), email: email.trim() }),
       success: i18n.t("commit:identity.saved", { name: name.trim() }),
       refresh: ["config"],
     });

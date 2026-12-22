@@ -3,7 +3,6 @@ import type { CommitResult } from "@/bindings/CommitResult";
 import type { ConfigTarget } from "@/bindings/ConfigTarget";
 import type { FixupKind } from "@/bindings/FixupKind";
 import type { GitIdentity } from "@/bindings/GitIdentity";
-import type { IdentityProfile } from "@/bindings/IdentityProfile";
 import type { MessageTemplate } from "@/bindings/MessageTemplate";
 import type { PreparedMessage } from "@/bindings/PreparedMessage";
 import type { SigningConfig } from "@/bindings/SigningConfig";
@@ -34,9 +33,19 @@ export const getRecentMessages = (repoId: RepoId, count: number, onlyMine: boole
 export const getSigningConfig = (repoId: RepoId) => call<SigningConfig>("commit_signing_config", { repoId });
 
 export const getIdentity = (repoId: RepoId) => call<GitIdentity>("config_identity", { repoId });
-/** Replaces the whole identity of a scope: what `profile` leaves out is removed from it. */
-export const setIdentity = (repoId: RepoId, target: ConfigTarget, profile: IdentityProfile) =>
-  call<void>("config_set_identity", { repoId, target, profile });
+/**
+ * Says who commits, for this repository or for all. One setting at a time: `config_set_identity` replaces
+ * the whole identity of a scope, signing key included, and what a narrower scope hides is not known here.
+ */
+export async function setAuthor(
+  repoId: RepoId,
+  scope: "global" | "local",
+  { name, email }: { name: string; email: string },
+): Promise<void> {
+  const target: ConfigTarget = { type: scope };
+  await call<void>("config_set", { repoId, target, key: "user.name", value: name });
+  await call<void>("config_set", { repoId, target, key: "user.email", value: email });
+}
 
 export const usePreparedMessage = (repoId: RepoId, enabled: boolean) =>
   useRepoQuery(repoId, "operation", ["preparedMessage"], () => getPreparedMessage(repoId), { enabled });
