@@ -128,7 +128,12 @@ export class App {
       throw new Error(`Port ${driverPort} is in use: another tauri-driver is running.`);
     }
     mkdirSync(artifacts, { recursive: true });
-    const driver = spawn("tauri-driver", ["--port", String(driverPort)], { env: desk.env, stdio: "pipe" });
+    const driver = spawn("tauri-driver", ["--port", String(driverPort)], {
+      env: desk.env,
+      stdio: "pipe",
+      // Its own group, to end all it started.
+      detached: true,
+    });
     const log = join(artifacts, "driver.log");
     for (const stream of [driver.stdout, driver.stderr]) {
       stream?.on("data", (data: Buffer) => appendFileSync(log, data));
@@ -161,11 +166,17 @@ export class App {
 
   /** Closes the window. The desk stays, to start again on it. */
   async stop(): Promise<void> {
-    await this.browser.deleteSession().catch(() => {});
-    if (this.driver.exitCode !== null) return;
-    const closed = new Promise((done) => this.driver.once("close", done));
-    this.driver.kill();
-    await closed;
+    if (this.driver.exitCode !== null || this.driver.signalCode !== null) return;
+    const closed = this.browser.deleteSession().then(
+      () => true,
+      () => true,
+    );
+    const isClosed = await Promise.race([closed, sleep(20_000, false, { ref: false })]);
+    const ended = new Promise((done) => this.driver.once("close", done));
+    // The driver, WebKitWebDriver and the application: the next test needs the port.
+    process.kill(-(this.driver.pid as number), isClosed ? "SIGTERM" : "SIGKILL");
+    await ended;
+    if (!isClosed) throw new Error("The application did not close");
   }
 
   async screenshot(name: string): Promise<string> {

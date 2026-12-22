@@ -94,7 +94,7 @@ export function reportError(cause: unknown, repoId: RepoId | null = null): void 
         ? { label: i18n.t(fix.title), onSelect: () => void guard(repoId, () => fix.run(error, ctx)) }
         : {
             label: i18n.t("components:showDetails"),
-            onSelect: () => useUi.getState().set({ activityOpen: true }),
+            onSelect: () => useUi.getState().showOperations(),
           },
   });
 }

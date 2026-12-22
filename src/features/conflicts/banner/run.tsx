@@ -175,7 +175,7 @@ function report(
         action: isFailure
           ? {
               label: i18n.t("components:showDetails"),
-              onSelect: () => useUi.getState().set({ activityOpen: true }),
+              onSelect: () => useUi.getState().showOperations(),
             }
           : undefined,
       });

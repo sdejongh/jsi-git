@@ -23,18 +23,20 @@ function run(command, args, env = process.env) {
   if (status !== 0) process.exit(status ?? 1);
 }
 
-const args = process.argv.slice(2).filter((arg) => arg !== "--no-build");
+const args = process.argv.slice(2).filter((arg) => arg !== "--no-build" && arg !== "--");
 const application = "target/debug/jsi-git";
 const sources = [
   ...globSync("{src,src-tauri,crates,public}/**/*", {
     exclude: (path) => /(^|\/)(target|gen|bindings)$/.test(path),
   }),
+  "Cargo.lock",
+  "Cargo.toml",
   "index.html",
   "package-lock.json",
   "vite.config.ts",
 ];
 const built = existsSync(application) ? statSync(application).mtimeMs : 0;
-if (args.length === process.argv.length - 2 && sources.some((path) => statSync(path).mtimeMs > built)) {
+if (!process.argv.includes("--no-build") && sources.some((path) => statSync(path).mtimeMs > built)) {
   // A plain `cargo build` would look for the development server.
   run("npm", ["run", "tauri", "build", "--", "--debug", "--no-bundle"]);
 }

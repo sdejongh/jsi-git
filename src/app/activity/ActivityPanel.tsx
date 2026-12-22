@@ -23,12 +23,14 @@ import { useRegistry } from "@/ipc/repo";
 import type { LoggedCommand } from "@/ipc/types";
 import { isActive, isWrite, type Operation, useOperations } from "@/stores/operations";
 import { useUi } from "@/stores/ui";
+import { Console } from "./Console";
 import { phaseLabel } from "./phase";
 
 /** Running and past operations, and every git command the application ran. */
 export function ActivityPanel() {
   const { t } = useTranslation("shell");
   const { operations, commands, clear } = useOperations();
+  const tab = useUi((state) => state.activityTab);
   const set = useUi((state) => state.set);
   const running = operations.filter(isActive).length;
   return (
@@ -47,6 +49,8 @@ export function ActivityPanel() {
       </div>
       <Tabs
         label={t("activity.title")}
+        value={tab}
+        onValueChange={(activityTab) => set({ activityTab })}
         items={[
           {
             value: "operations",
@@ -55,6 +59,7 @@ export function ActivityPanel() {
             content: <Operations operations={operations} />,
           },
           { value: "commands", label: t("activity.commands"), content: <Commands commands={commands} /> },
+          { value: "console", label: t("console.title"), content: <Console /> },
         ]}
       />
     </section>

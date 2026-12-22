@@ -165,7 +165,11 @@ export async function runPush(repo: Repository): Promise<void> {
     if (!remote) return;
     const source = `refs/heads/${branch}`;
     const destination = known?.destination ?? source;
-    const publish = known === null || repo.upstream === null;
+    // A branch started from another one has that one as upstream, until it is on the remote itself.
+    const publish =
+      known === null ||
+      repo.upstream === null ||
+      (!known.isConfigured && repo.upstream !== `${known.remote}/${branch}`);
     await runOperation({
       repoId: repo.id,
       title: text("pushing", { name: branch }),

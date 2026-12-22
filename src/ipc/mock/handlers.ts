@@ -463,6 +463,24 @@ export const baseHandlers: MockHandlers = {
   tag_list: ({ repoId }: Repo) => mockRepo(repoId).tags,
   stash_list: ({ repoId }: Repo) => mockRepo(repoId).stashes,
 
+  console_run: asOperation(
+    "console_run",
+    async ({
+      repoId,
+      opId,
+      args,
+      confirmed,
+    }: Repo & { opId: string; args: string[]; confirmed: boolean }) => {
+      if (args[0] === "gc" && !confirmed) throw mockError("confirmationRequired", "git gc deletes objects");
+      await pause(120);
+      const isKnown = args[0] !== "nope";
+      const text = isKnown ? `a81f0c2 git ${args.join(" ")}\n` : "git: 'nope' is not a git command.\n";
+      emitMock("console:output", { opId, stream: isKnown ? "stdout" : "stderr", text });
+      logCommand(repoId, args, { durationMs: 120 });
+      return { exitCode: isKnown ? 0 : 1, truncated: false };
+    },
+  ),
+
   remote_list: ({ repoId }: Repo) => mockRepo(repoId).remotes,
   remote_add: ({ repoId, name, url }: Repo & { name: string; url: string }) => {
     const { remotes } = mockRepo(repoId);
@@ -486,7 +504,11 @@ export const baseHandlers: MockHandlers = {
   }),
   remote_pull: asOperation("remote_pull", pull),
   remote_push_destination: ({ repoId, branch }: Repo & { branch: string }) =>
-    mockRepo(repoId).summary.branch.upstream && { remote: "origin", destination: `refs/heads/${branch}` },
+    mockRepo(repoId).summary.branch.upstream && {
+      remote: "origin",
+      destination: `refs/heads/${branch}`,
+      isConfigured: true,
+    },
   remote_push: asOperation("remote_push", push),
 
   op_list: () => [],

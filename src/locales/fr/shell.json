@@ -391,5 +391,19 @@
     "checkingConnectivity": "Vérification",
     "refreshIndex": "Lecture des fichiers",
     "rebasing": "Rebase"
+  },
+  "console": {
+    "title": "Console",
+    "label": "Commande git",
+    "output": "Résultats des commandes",
+    "run": "Exécuter",
+    "running": "Commande de la console",
+    "help": "Tapez n’importe quelle commande git. Ce qu’elle change peut être annulé ; sinon, une confirmation vous est demandée.",
+    "unclosed": "Un guillemet n’est pas fermé",
+    "truncated": "Le résultat est trop long : il manque la fin.",
+    "notRun": "Pas encore exécutée : votre confirmation est nécessaire.",
+    "confirmTitle": "Exécuter cette commande ?",
+    "confirmHelp": "L’annulation ne pourra peut-être pas rétablir ce qu’elle change.",
+    "confirm": "Exécuter quand même"
   }
 }

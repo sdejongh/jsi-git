@@ -375,5 +375,19 @@
     "checkingConnectivity": "Checking",
     "refreshIndex": "Reading files",
     "rebasing": "Rebasing"
+  },
+  "console": {
+    "title": "Console",
+    "label": "Git command",
+    "output": "Results of the commands",
+    "run": "Run",
+    "running": "Console command",
+    "help": "Type any git command. What it changes can be undone, and you are asked first when it cannot.",
+    "unclosed": "A quote is not closed",
+    "truncated": "The result is too long: the end is missing.",
+    "notRun": "Not run yet: it needs your confirmation.",
+    "confirmTitle": "Run this command?",
+    "confirmHelp": "Undo may not be able to bring back what it changes.",
+    "confirm": "Run anyway"
   }
 }

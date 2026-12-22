@@ -8,10 +8,16 @@ interface UiState {
   settingsPanel: string | null;
   cheatSheetOpen: boolean;
   activityOpen: boolean;
+  /** Id of the tab shown in the activity panel. */
+  activityTab: string;
+  /** Opens the activity panel on what the operations did. */
+  showOperations: () => void;
   openPalette: (query?: string) => void;
   openSettings: (panel?: string) => void;
   set: (
-    values: Partial<Pick<UiState, "paletteOpen" | "settingsPanel" | "cheatSheetOpen" | "activityOpen">>,
+    values: Partial<
+      Pick<UiState, "paletteOpen" | "settingsPanel" | "cheatSheetOpen" | "activityOpen" | "activityTab">
+    >,
   ) => void;
 }
 
@@ -22,7 +28,9 @@ export const useUi = create<UiState>((set) => ({
   settingsPanel: null,
   cheatSheetOpen: false,
   activityOpen: false,
+  activityTab: "operations",
   openPalette: (query = "") => set({ paletteOpen: true, paletteQuery: query }),
+  showOperations: () => set({ activityOpen: true, activityTab: "operations" }),
   openSettings: (panel = "appearance") => set({ settingsPanel: panel }),
   set,
 }));
