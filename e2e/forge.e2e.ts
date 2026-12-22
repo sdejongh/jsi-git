@@ -294,6 +294,8 @@ describe("builds and releases", () => {
     await ui.browser
       .$("//main//*[@aria-label='History']//*[@role='img' and @aria-label='Failed']")
       .waitForDisplayed({ timeout: 15_000 });
+    // The mark is in the page a moment before it is painted.
+    await ui.browser.pause(300);
     await ui.screenshot("forge-history");
 
     await ui.command("Create a release");
