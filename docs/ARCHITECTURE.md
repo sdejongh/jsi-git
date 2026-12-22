@@ -68,16 +68,64 @@ React UI (src/)  ->  Tauri commands (src-tauri/)  ->  git-core (crates/git-core)
 Paths that are not valid UTF-8 reach the UI as strings where each invalid byte is written `\u0000` followed by two hexadecimal digits. The UI sends them back unchanged and only prettifies them for display.
 
 ## src-tauri
-- Commands are `async fn <domain>_<verb>(state, repo: RepoId, ...) -> Result<T, AppError>` in `src-tauri/src/commands/<domain>.rs`, and contain no git logic.
+- Commands are `async fn <domain>_<verb>(state, repo_id: RepoId, ...) -> AppResult<T>` in `src-tauri/src/commands/<domain>.rs`, and contain no git logic.
 - The frontend never sends a filesystem path to identify a repository, only a `RepoId` from the registry.
-- **Operation manager**: writes to one repository are serialised; reads run in parallel. Long operations take a client-generated `opId`, emit `op:progress`, and can be cancelled.
-- **Watcher**: debounced file watching per open repository, emits `repo:changed` with scopes (`status`, `refs`, `config`, `stash`, `operation`). The UI invalidates matching queries. Sidebar-only repositories are refreshed periodically.
-- **Command log**: every git command emits `git:command` (arguments redacted of credentials, duration, exit code), shown in the Activity panel.
-- **Askpass**: the app binary, started with a `--askpass` argument, acts as `GIT_ASKPASS` and `SSH_ASKPASS`. It asks the running app over a local socket protected by a per-session secret.
-- **Editors**: the app binary with `--editor` acts as `GIT_EDITOR` and `GIT_SEQUENCE_EDITOR`, supplying a prepared todo list or message. `git-core` does not need it: its commit, merge, rebase and pick functions set both variables themselves for each command, with an editor made of git alone (see `message.rs`). It serves commands run outside of them, such as in the console.
+- `state::AppState` holds everything and does not depend on Tauri. Only `lib.rs` and `commands/` do.
+- **Operation manager** (`operations.rs`): writes to one repository are serialised, its worktrees included; reads run in parallel, at most 6 per repository and 24 in all. Long operations take a client-generated `opId`, emit `op:state` and `op:progress`, and can be cancelled. Lock files of a killed command are removed, unless another git runs there.
+- **Watcher** (`watcher/`): debounced file watching per open repository, emits `repo:changed` with scopes (`status`, `refs`, `config`, `stash`, `operation`). The UI invalidates matching queries. Every write emits all scopes when it ends. Falls back to polling when the system has no watches left. Sidebar-only repositories are announced periodically.
+- **Background fetch**: open repositories, at the interval of the settings. It never asks a question.
+- **Command log**: every git command emits `git:command` (arguments redacted of credentials, duration, exit code), shown in the Activity panel. Those of the restore points have `isInternal`.
+- **Askpass** (`prompt/`): the app binary acts as `GIT_ASKPASS` and `SSH_ASKPASS`. Those cannot carry arguments, so it recognises its role from `JSI_GIT_TOKEN` in the environment (or from `--askpass <question>`). It asks the running app over a local socket (named pipe on Windows), with a random token valid for one operation. Answers are stored only after the operation succeeded, and forgotten when the server refuses them.
+- **Editors**: the app binary with `--editor` acts as `GIT_EDITOR` and `GIT_SEQUENCE_EDITOR`. An `EditorPlan` supplies prepared contents by kind of file (todo list, messages), and says whether to ask the user, keep the text of git or refuse for the others. Without a plan git keeps its own texts.
+- **Secrets** (`secrets.rs`): in the keyring of the system, behind the `SecretStore` trait. `credentials.json` only lists their names. The `Secret` type cannot be printed or serialised.
+- **Settings and registry**: `settings.json` and `repositories.json` in the OS config directory (`JSI_GIT_CONFIG_DIR` replaces it, for tests). They have a version, are written atomically, and an unreadable file is kept aside as `<name>.unreadable-<time>`.
+- **Console**: `console_run` runs any git command. What changes something gets a restore point; what a restore point does not cover fails with `confirmationRequired` until the user confirms.
+- The page can only listen to events and call our commands: no plugin is open to it. The list of events and payloads is `src/bindings/BackendEvents.ts`.
+
+### Adding a command
+For a function `foo::tidy(&Git, &FooOptions)` of `git-core`:
+
+1. In `src-tauri/src/commands/foo.rs` (declared in `commands/mod.rs`):
+   ```rust
+   /// One line for the frontend: what it does, and what special results mean.
+   #[tauri::command]
+   pub async fn foo_tidy(
+       state: State<'_>,
+       repo_id: RepoId,
+       options: Option<FooOptions>,
+       op_id: Option<OpId>, // only if it can be long
+   ) -> AppResult<FooResult> {
+       let options = options.unwrap_or_default();
+       state
+           .write(&repo_id, "foo_tidy") // or `read`, if nothing changes
+           .op(op_id)
+           .undoable(SnapshotRequest::worktree("fooTidy")) // if git-core says **Destructive**
+           .run(|git| async move { foo::tidy(&git, &options).await })
+           .await
+   }
+   ```
+   Parameters are checked types (`BranchName`, `RepoPath`...), in camelCase on the UI side. The name given to `write` is the one of the command. Without a repository, as for a clone, use `state.outside(..)`.
+2. Add it to `handler()` in `src-tauri/src/lib.rs`, in the section of its domain.
+3. The builder also has:
+   - `.editor(EditorPlan)`: for commands that open an editor.
+   - `.in_background()`: for what the user did not ask for. It never shows a question.
+   - `.try_run(..)`: when the operation can fail outside git, with an `AppError`.
+   - `.run_undoable_if(is_needed, ..)`: to drop the restore point when the result shows that nothing was lost.
+4. The restore point names what the operation can change:
+   - `SnapshotRequest::refs(name, [refs])` for refs alone, `::worktree(name)` for the index and the files. The current branch is always included; add other refs with `.with_refs(..)`, and `refs/stash` for the stashes.
+   - `.at_risk(..)` tells which files it can destroy: `Tracked` by default, `Checkout(revision)`, `Paths(..)` or `Everything`. If one of them cannot be saved, the operation is refused with `unsupported`.
+   - `name` is the camelCase key that the UI translates; `.detail(..)` is shown as is.
+   - What happens on a server cannot be undone: say so in the comment, so that the UI asks first.
+5. Test it in `src-tauri/tests/commands.rs`, which calls commands with JSON as the page does. `page.undone(..)` checks that a destructive command can be undone exactly.
+6. `npm run bindings`, then a wrapper in `src/ipc/foo.ts`.
+
+A type of the host needed by the UI derives `TS` like those of `git-core`. An event is one line in `events!`, in `src-tauri/src/events.rs`.
 
 ## Undo
-Before a destructive operation, `undo::snapshot` records HEAD, the refs that will change, the index and the working tree (untracked files included, ignored files excluded) as commits under `refs/jsi-git/undo/<id>`, plus a journal entry. Undo restores them, after snapshotting the current state so that it can be redone. Refuse to undo when the relevant refs moved since, unless the user confirms. Snapshots expire after 30 days or 100 entries.
+`git_core::undo` works without Tauri. Before a destructive operation, `undo::snapshot` records HEAD, the refs that will change, and for operations on the worktree the index, the files (untracked ones included, ignored ones excluded) and the merge or rebase in progress. After it, `undo::finish` records what changed. All of it is one commit under `refs/jsi-git/undo/<id>`; `refs/jsi-git/keep/<id>/<n>` protects objects that a commit cannot hold. There is no other journal.
+
+Undo reverts only the effects of the operation, by comparing before, after and now, so what the user did elsewhere since stays. If something it must overwrite changed since, it returns `changedSince` and does nothing, unless forced. It records the current state first, which is what Redo reverts. If anything at risk cannot be saved, the operation is refused rather than started. Restore points expire after 30 days or 100 entries per worktree.
+
 `refs/jsi-git/*` must be excluded from every log, ref list and mirror push.
 
 ## Frontend
