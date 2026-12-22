@@ -478,6 +478,7 @@ struct Repository {
     /// far apart, and then lists commits before their parents.
     git: Git,
     format: ObjectFormat,
+    common_dir: PathBuf,
     objects_dir: PathBuf,
     /// Commits whose parents are missing.
     shallow: HashSet<Oid>,
@@ -503,6 +504,7 @@ impl Repository {
             git,
             format: info.info.object_format,
             objects_dir: info.common_dir.join("objects"),
+            common_dir: info.common_dir,
             shallow,
         })
     }

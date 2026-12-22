@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    fs,
     sync::{Arc, Mutex},
 };
 
@@ -698,7 +699,7 @@ async fn files_and_directories_that_swap_names() {
     let target = repo.commit_file("other/a", "1\n", "to drop");
     repo.delete("x");
     repo.commit_file("x/y/z", "nested\n", "x becomes a directory");
-    std::fs::remove_dir_all(repo.path().join("other")).unwrap();
+    fs::remove_dir_all(repo.path().join("other")).unwrap();
     let conflict = repo.commit_file("other", "file now\n", "other becomes a file");
     assert!(
         matches!(
@@ -1100,7 +1101,7 @@ async fn linked_worktrees_follow() {
     repo.run(&["worktree", "add", "--quiet", "-b", "gone", "../gone"]);
     let linked = sandbox.at(sandbox.path().join("linked é"));
     let detached = sandbox.at(sandbox.path().join("detached"));
-    std::fs::remove_dir_all(sandbox.path().join("gone")).unwrap();
+    fs::remove_dir_all(sandbox.path().join("gone")).unwrap();
     linked.write("c", "local\n");
     linked.write("b", "in the way\n");
 
@@ -2221,8 +2222,8 @@ async fn ignored_files_are_not_overwritten() {
             "{reason:?}"
         );
         // Others are not concerned.
-        std::fs::remove_file(repo.path().join(local)).unwrap();
-        let _ = std::fs::remove_dir(repo.path().join("local"));
+        fs::remove_file(repo.path().join(local)).unwrap();
+        let _ = fs::remove_dir(repo.path().join("local"));
         repo.write("dir/.env", "the only copy");
         rewritten(&repo, &rewrite).await;
         assert_eq!(repo.read(new), b"old");
@@ -2251,4 +2252,52 @@ async fn branches_of_other_worktrees_are_not_deleted() {
             name: "refs/heads/used".to_owned()
         }
     );
+}
+
+/// Git says that it moves them with the other refs, but does not.
+#[tokio::test]
+async fn detached_worktrees_are_rewritten_with_reftable() {
+    let sandbox = Sandbox::new();
+    // Since git 2.45.
+    let help = sandbox.at(sandbox.path()).try_run(&["init", "-h"]);
+    if ![help.stdout, help.stderr].concat().contains("--ref-format") {
+        return;
+    }
+    let repo = sandbox.init("repo", &["--ref-format=reftable"]);
+    repo.commit_file("secret", "1", "leak");
+    let old = repo.commit_file("a", "1", "tip");
+    for name in ["../one", "../two"] {
+        repo.run(&["worktree", "add", "--quiet", "--detach", name]);
+    }
+    let two = sandbox.at(sandbox.path().join("two"));
+    let lock = two.run(&[
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-path",
+        "index.lock",
+    ]);
+    fs::write(lock.trim_end(), "").unwrap();
+
+    // Everything goes back if the last one cannot follow.
+    let options = RewriteOptions::default();
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &options).await;
+    let git = repo.git().await;
+    let error = execute(&git, &rewrite, &options, &plan).await.unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::LockHeld);
+    let all = ["one", "two", "repo"].map(|name| sandbox.at(sandbox.path().join(name)));
+    for worktree in &all {
+        assert_eq!(worktree.rev("HEAD"), old);
+        assert!(worktree.exists("secret"));
+    }
+
+    fs::remove_file(lock.trim_end()).unwrap();
+    filtered(&repo, remove(&["secret"])).await;
+    for worktree in &all {
+        assert_eq!(worktree.rev("HEAD"), repo.rev("main"));
+        assert!(!worktree.exists("secret"));
+        assert_eq!(status(worktree), "");
+    }
 }

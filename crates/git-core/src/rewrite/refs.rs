@@ -435,6 +435,7 @@ pub(super) async fn holders(
 pub(super) struct WorktreeUpdate {
     pub dto: WorktreeRewrite,
     directory: PathBuf,
+    head_name: Option<Vec<u8>>,
     /// Trees before and after, if files must change.
     trees: Option<(Oid, Oid)>,
 }
@@ -474,6 +475,7 @@ pub(super) async fn check_worktrees(
                 is_missing: worktree.is_missing,
             },
             directory,
+            head_name: worktree.head_name(),
             trees: changed.filter(|_| !worktree.is_missing),
         });
     }
@@ -626,11 +628,28 @@ pub(super) async fn check_unmoved(objects: &Objects, planned: &[RefRewrite]) -> 
 pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: &str) -> Step<()> {
     // A cancellation in the middle would leave files that do not match the branch.
     let git = &repository.git.with_cancel(CancellationToken::new());
-    let updates = &computed.updates;
-    let forwards = updates
+    let moves: Vec<Move<'_>> = computed
+        .updates
         .iter()
-        .map(|update| (&update.name[..], Some(update.old), update.new));
-    if let Err(error) = update_refs(git, forwards, reason).await {
+        .map(|update| (&update.name[..], Some(update.old), update.new))
+        .collect();
+    let back: Vec<Move<'_>> = moves
+        .iter()
+        .map(|(name, old, new)| (*name, *new, *old))
+        .collect();
+    let is_reftable = repository.common_dir.join("reftable").exists();
+    let heads: Vec<(Git, usize)> = computed
+        .worktrees
+        .iter()
+        .filter(|worktree| is_reftable && !worktree.dto.is_current && !worktree.dto.is_missing)
+        .filter_map(|worktree| {
+            let index = moves
+                .iter()
+                .position(|(name, ..)| worktree.head_name.as_deref() == Some(*name))?;
+            Some((git.at(&worktree.directory), index))
+        })
+        .collect();
+    if let Err(error) = update_all(git, &moves, &back, &heads, reason).await {
         let objects = Objects::new(git.clone(), repository.format);
         check_unmoved(&objects, &computed.plan.refs).await?;
         return Err(error.into());
@@ -642,10 +661,8 @@ pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: 
         };
         let git_there = git.at(&worktree.directory);
         if let Err(error) = move_files(&git_there, (old, new), false).await {
-            let backwards = updates
-                .iter()
-                .map(|update| (&update.name[..], update.new, Some(update.old)));
-            update_refs(git, backwards, "rewrite: failed, going back").await?;
+            let reason = "rewrite: failed, going back";
+            update_all(git, &back, &moves, &heads, reason).await?;
             for (git_there, trees) in done {
                 move_files(&git_there, trees, false).await?;
             }
@@ -656,10 +673,44 @@ pub(super) async fn apply(repository: &Repository, computed: &Computed, reason: 
     Ok(())
 }
 
-/// Moves, deletes or creates refs in one transaction, if they all have their expected value.
-async fn update_refs<'a>(
+/// The name of a ref, where it is, and where it goes.
+type Move<'a> = (&'a [u8], Option<Oid>, Option<Oid>);
+
+/// Moves refs in one transaction, then the detached HEADs of other worktrees that cannot be in it:
+/// with reftable, git 2.54 says that it moved them, but does not. `back` is the reverse of `moves`,
+/// and `heads` are indexes in both.
+async fn update_all(
     git: &Git,
-    updates: impl Iterator<Item = (&'a [u8], Option<Oid>, Option<Oid>)>,
+    moves: &[Move<'_>],
+    back: &[Move<'_>],
+    heads: &[(Git, usize)],
+    reason: &str,
+) -> Result<()> {
+    let together = |all: &[Move<'_>]| -> Vec<(Vec<u8>, Option<Oid>, Option<Oid>)> {
+        all.iter()
+            .enumerate()
+            .filter(|(index, _)| !heads.iter().any(|(_, head)| head == index))
+            .map(|(_, (name, old, new))| (name.to_vec(), *old, *new))
+            .collect()
+    };
+    let of_head = |(_, old, new): Move<'_>| vec![(b"HEAD".to_vec(), old, new)];
+    update_refs(git, together(moves), reason).await?;
+    for (position, (there, index)) in heads.iter().enumerate() {
+        if let Err(error) = update_refs(there, of_head(moves[*index]), reason).await {
+            for (there, index) in &heads[..position] {
+                update_refs(there, of_head(back[*index]), reason).await?;
+            }
+            update_refs(git, together(back), reason).await?;
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
+/// Moves, deletes or creates refs in one transaction, if they all have their expected value.
+async fn update_refs(
+    git: &Git,
+    updates: Vec<(Vec<u8>, Option<Oid>, Option<Oid>)>,
     reason: &str,
 ) -> Result<()> {
     let mut input = Vec::new();
@@ -674,7 +725,7 @@ async fn update_refs<'a>(
         };
         input.extend_from_slice(verb.as_bytes());
         input.push(b' ');
-        input.extend_from_slice(name);
+        input.extend_from_slice(&name);
         input.push(0);
         for oid in oids {
             input.extend_from_slice(oid.to_string().as_bytes());
