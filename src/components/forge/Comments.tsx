@@ -142,7 +142,6 @@ export function MarkdownInput({
           aria-label={label}
           placeholder={placeholder}
           rows={rows}
-          // biome-ignore lint/a11y/noAutofocus: opened by the user to write
           autoFocus={autoFocus}
           value={value}
           onChange={(event) => onChange(event.target.value)}

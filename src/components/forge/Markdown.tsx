@@ -24,6 +24,7 @@ function Link({ href, base, children }: { href: string | undefined; base: string
   const address = webAddress(href, base);
   if (!address) return <span>{children}</span>;
   return (
+    // biome-ignore lint/a11y/useSemanticElements: an <a> would navigate this window
     <button
       type="button"
       role="link"
