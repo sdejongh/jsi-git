@@ -3,7 +3,7 @@
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use tokio_util::sync::CancellationToken;
@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 use super::{
     Computed, RefRewrite, Repository, RewriteRefusal, RewriteScope, RewrittenRefKind, Step, Stop,
     WorktreeRewrite,
+    edit::diff_trees,
     history::TextFilter,
     objects::{Headed, Kind, Objects, Oid},
 };
@@ -509,8 +510,78 @@ pub(super) async fn check_worktrees(
             }
             return Err(error.into());
         }
+        let ignored = ignored_in_the_way(objects, &worktree.directory, trees).await?;
+        if !ignored.is_empty() {
+            return Err(Stop::Refused(RewriteRefusal::DirtyWorktree {
+                worktree: worktree.dto.path.clone(),
+                detail: format!("ignored files would be overwritten: {}", ignored.join(", ")),
+            }));
+        }
     }
     Ok(concerned)
+}
+
+/// The ignored files that new ones would replace. Git considers that they can be lost, but they are
+/// often the only copy of a local configuration, and a restore point does not contain them.
+async fn ignored_in_the_way(
+    objects: &Objects,
+    directory: &Path,
+    (old, new): (Oid, Oid),
+) -> Result<Vec<String>> {
+    // The file systems of Windows and macOS usually do not distinguish case.
+    let fold = |path: &[u8]| -> Vec<u8> {
+        if cfg!(any(windows, target_os = "macos")) {
+            String::from_utf8_lossy(path).to_lowercase().into_bytes()
+        } else {
+            path.to_vec()
+        }
+    };
+    let mut added = HashSet::new();
+    let mut parents = HashSet::new();
+    let mut is_occupied = false;
+    for (path, (before, _)) in diff_trees(objects, old, new).await? {
+        if before.is_some() {
+            continue;
+        }
+        let mut ends = (0..path.len()).filter(|end| path[*end] == b'/');
+        let exists = |path: &[u8], is_parent: bool| -> Result<bool> {
+            let path = directory.join(os_string_from_bytes(path.to_vec())?);
+            Ok(fs::symlink_metadata(path).is_ok_and(|data| !(is_parent && data.is_dir())))
+        };
+        is_occupied = is_occupied
+            || exists(&path, false)?
+            || ends.try_fold(false, |found, end| {
+                Ok::<_, GitError>(found || exists(&path[..end], true)?)
+            })?;
+        parents.extend(
+            (0..path.len())
+                .filter(|end| path[*end] == b'/')
+                .map(|end| fold(&path[..end])),
+        );
+        added.insert(fold(&path));
+    }
+    if !is_occupied {
+        return Ok(Vec::new());
+    }
+    let output = objects
+        .git
+        .at(directory)
+        .read("ls-files")
+        .args(["--others", "--ignored", "--exclude-standard", "-z"])
+        .run()
+        .await?;
+    let is_replaced = |path: &[u8]| {
+        let path = fold(path);
+        parents.contains(&path)
+            || added.contains(&path)
+            || (0..path.len()).any(|end| path[end] == b'/' && added.contains(&path[..end]))
+    };
+    Ok(output
+        .nul_fields()
+        .filter(|path| !path.is_empty() && is_replaced(path))
+        .take(10)
+        .map(text::escape)
+        .collect())
 }
 
 /// Goes from one tree to another as when switching branches, keeping local changes.

@@ -2197,3 +2197,35 @@ async fn a_merge_that_loses_its_first_parent_is_compared_with_the_other() {
     assert!(files(&repo, "main").is_empty());
     assert_eq!(files(&repo, "main~1"), ["b"]);
 }
+
+/// Git would replace them, and a restore point does not contain them.
+#[tokio::test]
+async fn ignored_files_are_not_overwritten() {
+    for (new, local) in [
+        (".env", ".env"),
+        ("local/file", "local"),
+        ("local", "local/file"),
+    ] {
+        let sandbox = Sandbox::new();
+        let repo = sandbox.repo("repo");
+        repo.commit_file(new, "old", "one");
+        repo.run(&["rm", "--quiet", "--", new]);
+        let ignoring = repo.commit_file(".gitignore", ".env\nlocal\n", "ignore it instead");
+        repo.write(local, "the only copy");
+        let rewrite = Rewrite::DropCommit {
+            commit: rev(&ignoring),
+        };
+        let reason = refused(&repo, &rewrite, &RewriteOptions::default()).await;
+        assert!(
+            matches!(&reason, RewriteRefusal::DirtyWorktree { detail, .. } if detail.contains(local)),
+            "{reason:?}"
+        );
+        // Others are not concerned.
+        std::fs::remove_file(repo.path().join(local)).unwrap();
+        let _ = std::fs::remove_dir(repo.path().join("local"));
+        repo.write("dir/.env", "the only copy");
+        rewritten(&repo, &rewrite).await;
+        assert_eq!(repo.read(new), b"old");
+        assert_eq!(repo.read("dir/.env"), b"the only copy");
+    }
+}

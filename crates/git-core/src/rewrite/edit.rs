@@ -813,7 +813,7 @@ async fn diff_many(objects: &Objects, pairs: &[(Oid, Oid)]) -> Result<Vec<Change
     Ok(all)
 }
 
-async fn diff_trees(objects: &Objects, old: Oid, new: Oid) -> Result<Changes> {
+pub(super) async fn diff_trees(objects: &Objects, old: Oid, new: Oid) -> Result<Changes> {
     if old == new {
         return Ok(Changes::new());
     }
