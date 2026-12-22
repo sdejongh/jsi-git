@@ -207,6 +207,8 @@ export function ListCore<T>({
       event.stopPropagation();
       return;
     }
+    // Alt with an arrow is a shortcut of the view, such as "next conflict".
+    if (event.altKey) return;
     const page = Math.max(1, Math.floor((scroller.current?.clientHeight ?? 400) / height) - 1);
     const mod = event.ctrlKey || event.metaKey;
     switch (event.key) {
