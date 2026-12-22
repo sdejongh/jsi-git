@@ -51,12 +51,7 @@ const initial: Settings = {
   tools: { gitPath: null, editor: null, terminal: null, diffTool: null, mergeTool: null },
 };
 
-const flat = ({ interface: shown, ...rest }: Settings) => ({
-  ...shown,
-  ...rest,
-  // A preference added since the last run is missing from what was saved: keep its default.
-  diff: { ...defaultDiffPreferences, ...(shown.views.diff as Partial<DiffPreferences> | undefined) },
-});
+const flat = ({ interface: shown, ...rest }: Settings) => ({ ...shown, ...rest });
 
 /** The settings of the backend, saved in its configuration folder. */
 export const useSettings = create<SettingsState>()((set, get) => {
@@ -70,11 +65,6 @@ export const useSettings = create<SettingsState>()((set, get) => {
     ...flat(initial),
     set: change,
     update: async (patch) => set(flat(await updateSettings(patch))),
-    setDiff: (values) => {
-      const diff = { ...get().diff, ...values };
-      set({ diff });
-      change({ views: { ...get().views, diff } });
-    },
     dismissTip: (id) => change({ dismissedTips: [...new Set([...get().dismissedTips, id])] }),
     toggleSidebar: () => {
       const { mode, sidebarCollapsed } = get();

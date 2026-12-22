@@ -18,7 +18,7 @@ import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import { logCommand, type MockHandlers, mockError, mockRepo } from "@/ipc/mock";
 import { baseHandlers } from "@/ipc/mock/handlers";
-import { bodyOf, filesOf, hunksOf, pushGraph, seedOf } from "@/ipc/mock/history";
+import { bodyOf, filesOf, hunksOf, madeCommits, pushGraph, seedOf } from "@/ipc/mock/history";
 import type { RepoId } from "@/ipc/types";
 import { keepsGraph } from "./query";
 
@@ -47,6 +47,9 @@ function resolve(repoId: RepoId, revision: string): Commit {
   if (stash) {
     const parent = index.get(stash.base) as Commit;
     return { ...parent, oid: stash.oid, parents: [stash.base], subject: stash.message, refs: [] };
+  }
+  if (madeCommits.has(base) && !index.has(base)) {
+    return { ...(repo.commits[0] as Commit), oid: base, parents: [], refs: [] };
   }
   let commit = index.get(base);
   commit ??=

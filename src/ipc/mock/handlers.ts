@@ -27,6 +27,7 @@ import {
 } from "./core";
 import { createMockRepo, createMockState, type MockRepo, type MockState, undoEntry } from "./data";
 import { createDiff, createSides, type DiffRequest } from "./diffs";
+import { swapState } from "./restore";
 
 interface MockOptions {
   settings?: SettingsPatch;
@@ -333,6 +334,7 @@ function revert(direction: "undo" | "redo") {
     if (!target) throw mockError("nothingToUndo", "There is nothing to undo.");
     const entry = { ...undoEntry("undo", target.operation), reverts: target.id };
     reverted.push(target);
+    swapState(mockRepo(repoId), target, entry);
     to.unshift(entry);
     changed(repoId, "refs", "status", "stash", "operation");
     return { type: "done", redo: entry.id };

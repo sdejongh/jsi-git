@@ -238,8 +238,13 @@ const changedPaths = [
 
 const fileKinds = ["modified", "modified", "modified", "added", "deleted", "renamed"] as const;
 
+/** Files of the commits made while the mock runs, such as stashes, which no list of commits has. */
+export const madeCommits = new Map<string, FileChange[]>();
+
 /** The files a commit changed, always the same for a commit. */
 export function filesOf(oid: string): FileChange[] {
+  const made = madeCommits.get(oid);
+  if (made) return made;
   const random = createRandom(seedOf(oid));
   const paths = changedPaths.filter(() => random.next() < 0.28);
   return (paths.length > 0 ? paths : ["src/config.rs"]).map((path) => {
