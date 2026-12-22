@@ -237,7 +237,9 @@ pub struct RewritePlan {
     pub published_commits: u32,
     /// The remote-tracking branches that contain them. Pushing there will need force.
     pub published_refs: Vec<String>,
-    /// Other refs that keep old commits, such as tags that do not move.
+    /// Other refs that keep old commits, such as tags that do not move. For
+    /// [`Rewrite::FilterHistory`], also those that designate a file or a directory rather than a
+    /// commit: they are not filtered, so they can keep what is removed elsewhere.
     pub retained_refs: Vec<String>,
     /// Stashes made on old commits, such as `stash@{0}`. They still work, and keep old commits.
     pub stashes: Vec<String>,
@@ -597,6 +599,12 @@ async fn compute(
             }
         }
     }
+    let without_commit: Vec<String> = moving
+        .iter()
+        .chain(&staying)
+        .filter(|reference| is_filter && reference.commit(&tags).is_none())
+        .map(|reference| text::escape(&reference.name))
+        .collect();
     let tips: Vec<Oid> = moving
         .iter()
         .filter_map(|reference| reference.commit(&tags))
@@ -662,7 +670,8 @@ async fn compute(
         .filter_map(|reference| Some((text::escape(&reference.name), reference.commit(&tags)?)))
         .partition(|(name, _)| name.starts_with("refs/remotes/"));
     let (published_refs, published_commits) = refs::holders(&objects, &affected, &remote).await?;
-    let (retained_refs, _) = refs::holders(&objects, &affected, &other).await?;
+    let (mut retained_refs, _) = refs::holders(&objects, &affected, &other).await?;
+    retained_refs.extend(without_commit);
     let entries = refs::stashes(git, &all_worktrees).await?;
     let (stashes, _) = refs::holders(&objects, &affected, &entries).await?;
 

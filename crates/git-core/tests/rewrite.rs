@@ -2156,3 +2156,21 @@ async fn text_to_replace_is_found_in_utf_16_files() {
     let plan = planned(&repo, &rewrite, &RewriteOptions::default()).await;
     assert_eq!(plan.skipped_paths, [path("password.reg")]);
 }
+
+#[tokio::test]
+async fn tags_of_files_are_announced_because_they_are_not_filtered() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file("a", "1", "one");
+    repo.commit_file("secret", "hunter2", "two");
+    repo.run(&["tag", "file", "main:secret"]);
+    repo.run(&["tag", "-a", "-m", "all", "directory", "main^{tree}"]);
+    let options = RewriteOptions::default();
+    let rewrite = Rewrite::FilterHistory {
+        filter: remove(&["secret"]),
+    };
+    let plan = planned(&repo, &rewrite, &options).await;
+    assert_eq!(plan.retained_refs, ["refs/tags/directory", "refs/tags/file"]);
+    let plan = planned(&repo, &reword("main", "new"), &options).await;
+    assert!(plan.retained_refs.is_empty());
+}
