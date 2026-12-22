@@ -15,8 +15,8 @@ Everything needed to resume development is in this repository. Do not rely on lo
 - Ask all necessary questions up front before a large piece of work.
 - Delegate whatever can be delegated to sub-agents, choosing Opus, Sonnet or Haiku by task complexity. **Never more than 5 in parallel.**
 - Commit coherent steps on a work branch. The maintainer reviews and merges to `master`.
-- Push the work branch only (it triggers Windows and Linux CI). Never push `master`, never force-push.
-- **Before any push, the real application must run on Linux on this machine**: `npm run e2e` passes and the change was seen working in the app, not only in the browser mock or in unit tests. CI is not the place to find out.
+- **No push until the application is complete and works locally** (maintainer, 2026-12-22): work, merge and test on this machine. Then push the work branch only (it triggers Windows and Linux CI). Never push `master`, never force-push.
+- **Before that push, the real application must run on Linux on this machine**: `npm run e2e` passes and the change was seen working in the app, not only in the browser mock or in unit tests. CI is not the place to find out.
 - All of git, daily and advanced, must be complete before presenting the app as ready.
 
 ## Setup and commands
