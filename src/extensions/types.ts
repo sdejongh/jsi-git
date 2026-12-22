@@ -152,6 +152,8 @@ export interface Targets {
   branches: { repoId: RepoId; branches: Branch[] };
   remote: { repoId: RepoId; remote: Remote };
   tag: { repoId: RepoId; tag: Tag };
+  /** Several tags selected together. */
+  tags: { repoId: RepoId; tags: Tag[] };
   stash: { repoId: RepoId; stash: StashEntry };
   file: {
     repoId: RepoId;

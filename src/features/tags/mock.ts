@@ -1,25 +1,14 @@
 import type { CreateTagOptions } from "@/bindings/CreateTagOptions";
-import type { PushedRef } from "@/bindings/PushedRef";
-import type { PushResult } from "@/bindings/PushResult";
 import type { TagDetail } from "@/bindings/TagDetail";
 import type { TagVerification } from "@/bindings/TagVerification";
-import {
-  asOperation,
-  logCommand,
-  type MockHandlers,
-  mockError,
-  mockRepo,
-  pause,
-  playProgress,
-} from "@/ipc/mock";
+import { asOperation, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
-import { findCommit, moveLabel, newOid, refsChanged, serverOf } from "@/ipc/mock/refs";
+import { findCommit, moveLabel, newOid, refsChanged } from "@/ipc/mock/refs";
 import { restorePoint } from "@/ipc/mock/restore";
 import type { RepoId, Tag } from "@/ipc/types";
 
 type Repo = { repoId: RepoId };
 type Named = Repo & { name: string };
-type OnServer = Repo & { remote: string; names: string[]; opId: string };
 
 /** Messages of the tags made while the mock runs, by the id of the tag object. */
 const messages = new Map<string, string>();
@@ -94,42 +83,6 @@ function verify({ repoId, name }: Named): TagVerification {
   };
 }
 
-async function push({
-  repoId,
-  remote,
-  names,
-  force,
-  opId,
-}: OnServer & { force: boolean }): Promise<PushResult> {
-  const repo = mockRepo(repoId);
-  const server = serverOf(repo, remote);
-  await playProgress(opId, repoId, ["Writing objects"], 700);
-  const refs = names.map((name): PushedRef => {
-    const { fullName, target } = tagOf(repo, name);
-    const old = server.get(fullName);
-    const status =
-      old === undefined ? "created" : old === target ? "upToDate" : force ? "forced" : "alreadyExists";
-    if (status !== "alreadyExists") server.set(fullName, target);
-    const summary = status === "alreadyExists" ? "[rejected] (already exists)" : "[new tag]";
-    return { url: remote, source: fullName, destination: fullName, status, summary };
-  });
-  logCommand(repoId, ["push", ...(force ? ["--force"] : []), remote, ...refs.map((ref) => ref.destination)]);
-  return { success: refs.every((ref) => ref.status !== "alreadyExists"), refs, messages: "" };
-}
-
-async function removeRemote({ repoId, remote, names }: OnServer): Promise<PushResult> {
-  const server = serverOf(mockRepo(repoId), remote);
-  await pause(400);
-  const refs = names.map((name): PushedRef => {
-    const destination = `refs/tags/${name}`;
-    const had = server.delete(destination);
-    const status = had ? "deleted" : "rejected";
-    return { url: remote, source: null, destination, status, summary: had ? "[deleted]" : "[rejected]" };
-  });
-  logCommand(repoId, ["push", "--delete", remote, ...refs.map((ref) => ref.destination)]);
-  return { success: refs.every((ref) => ref.status === "deleted"), refs, messages: "" };
-}
-
 export const mockHandlers: MockHandlers = {
   tag_detail: detail,
   tag_create: asOperation("tag_create", create),
@@ -146,6 +99,4 @@ export const mockHandlers: MockHandlers = {
     await pause(250);
     return verify(args);
   },
-  tag_push: asOperation("tag_push", push),
-  tag_delete_remote: asOperation("tag_delete_remote", removeRemote),
 };
