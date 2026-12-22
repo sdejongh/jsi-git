@@ -1,0 +1,101 @@
+{
+  "title": "Notes",
+  "command": "Open the notes",
+  "menu": "Write a note…",
+  "purpose": "A note adds a text to a commit without changing it, even after it was shared: the result of a test, a reference, a remark.",
+  "how": "You can also right-click any commit of the history and choose “Write a note”.",
+  "none": "No notes yet",
+  "notes": "Notes",
+  "note": "Note",
+  "hasNote": "Has a note",
+  "choose": "Choose a note",
+  "notSent": "Notes stay on this computer: a push does not send them unless a remote is set up for that.",
+  "emptyList": "This list is empty",
+  "current": "The current commit",
+  "addToCurrent": "Note on the current commit",
+  "write": "Note on a commit",
+  "explain": "The commit itself does not change. Its note is shown below its message.",
+  "text": "Text",
+  "paragraph": "New paragraph",
+  "empty": "Write something",
+  "save": "Save",
+  "cancel": "Cancel",
+  "change": "Change",
+  "edit": "Change the note",
+  "remove": "Remove the note",
+  "more": "Other actions",
+  "addParagraph": "Add a paragraph",
+  "openCommit": "See the commit",
+  "notCommit": "Not a commit, or it no longer exists",
+  "changing": "Changing notes",
+  "added": "Note added",
+  "saved": "Note saved",
+  "removed": "Note removed",
+  "copied": "Note copied",
+  "pruned": "Notes of vanished commits removed",
+  "prune": "Remove the notes of vanished commits",
+  "list": {
+    "label": "List of notes",
+    "other": "Put it in another list",
+    "help": "Separate lists keep, for example, reviews apart from tests.",
+    "new": "New list…",
+    "name": "Name of the list",
+    "nameHelp": "Such as review.",
+    "wrong": "Type a name without spaces or special characters"
+  },
+  "copy": {
+    "open": "Copy to another commit…",
+    "title": "Copy the note to another commit",
+    "target": "Commit",
+    "targetHelp": "A branch, a tag or the id of a commit.",
+    "taken": "This commit already has a note",
+    "replace": "Replace its note",
+    "submit": "Copy"
+  },
+  "merge": {
+    "open": "Merge another list…",
+    "title": "Merge into “{{name}}”",
+    "help": "Brings in the notes of another list, for example one received from a colleague.",
+    "source": "Take the notes of",
+    "strategy": "When both have a note on the same commit",
+    "submit": "Merge",
+    "running": "Merging notes",
+    "done": "Notes merged",
+    "manual": {
+      "label": "Let me decide",
+      "help": "You choose the text of each one."
+    },
+    "union": {
+      "label": "Keep both texts",
+      "help": "One after the other."
+    },
+    "ours": {
+      "label": "Keep mine",
+      "help": "The other text is ignored."
+    },
+    "theirs": {
+      "label": "Take theirs",
+      "help": "My text is replaced."
+    },
+    "catSortUniq": {
+      "label": "Keep all the lines, sorted",
+      "help": "Without repeating the same one. For notes that are lists."
+    },
+    "toDecide_one": "{{count}} note needs your decision",
+    "toDecide_other": "{{count}} notes need your decision",
+    "left_one": "{{count}} note to decide",
+    "left_other": "{{count}} notes to decide",
+    "leftHelp": "Edit each text as you want to keep it, without the lines of marks.",
+    "ready": "Every note is decided",
+    "list": "Notes that both sides changed",
+    "undecided": "To decide",
+    "decided": "Decided",
+    "keep": "Keep this text",
+    "finish": "Finish the merge",
+    "abort": "Abandon the merge",
+    "abortTitle": "Abandon this merge of notes?",
+    "abortHelp": "Your notes go back to what they were. The texts you decided here are lost.",
+    "abortList": "Decisions that will be lost",
+    "aborted": "Merge of notes abandoned"
+  }
+}
