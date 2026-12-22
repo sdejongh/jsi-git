@@ -33,9 +33,9 @@ export default function StashList({ repoId, viewId, params }: ViewProps) {
     if (typeof params.sha === "string") setSelected([params.sha]);
   }, [params, setSelected]);
   usePruneSelection(
+    repoId,
+    viewId,
     useMemo(() => stashes?.map(keyOf), [stashes]),
-    selected,
-    setSelected,
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col">

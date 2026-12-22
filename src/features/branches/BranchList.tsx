@@ -93,9 +93,9 @@ export default function BranchList({ repoId, viewId, params }: ViewProps) {
   }, [params, setSelected]);
 
   usePruneSelection(
+    repoId,
+    viewId,
     useMemo(() => branches?.map((branch) => branch.fullName), [branches]),
-    selected,
-    setSelected,
   );
 
   const filtered = text.trim() !== "" || show !== "all";

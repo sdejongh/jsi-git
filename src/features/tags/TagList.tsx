@@ -38,9 +38,9 @@ export default function TagList({ repoId, viewId, params }: ViewProps) {
     if (typeof params.name === "string") setSelected([params.name]);
   }, [params, setSelected]);
   usePruneSelection(
+    repoId,
+    viewId,
     useMemo(() => tags?.map(keyOf), [tags]),
-    selected,
-    setSelected,
   );
   const options: MenuEntry[] = [
     { type: "label", id: "sort", label: t("sort.label") },

@@ -34,9 +34,9 @@ export default function WorktreeList({ repoId, viewId, params }: ViewProps) {
     if (typeof params.path === "string") setSelected([params.path]);
   }, [params, setSelected]);
   usePruneSelection(
+    repoId,
+    viewId,
     useMemo(() => worktrees?.map(keyOf), [worktrees]),
-    selected,
-    setSelected,
   );
   const isAlone = worktrees?.length === 1;
   const place = (worktree: Worktree) => {

@@ -27,9 +27,9 @@ export default function RemoteList({ repoId, viewId, params }: ViewProps) {
     if (first && remotes?.length === 1 && selected.length === 0) setSelected([first.name]);
   }, [first, remotes, selected, setSelected]);
   usePruneSelection(
+    repoId,
+    viewId,
     useMemo(() => remotes?.map(keyOf), [remotes]),
-    selected,
-    setSelected,
   );
   const create = (
     <Button size="sm" icon={Plus} onClick={() => void openAdd(repoId)}>

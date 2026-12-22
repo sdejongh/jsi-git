@@ -46,7 +46,7 @@ export default function ModuleList({ repoId, viewId, params }: ViewProps) {
     () => (submodules && subtrees ? keysOf(nodes) : undefined),
     [nodes, submodules, subtrees],
   );
-  usePruneSelection(keys, selected, setSelected);
+  usePruneSelection(repoId, viewId, keys);
 
   const remarkText = (data: ModuleNode) =>
     data.type === "submodule"
