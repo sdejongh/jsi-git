@@ -17,6 +17,7 @@ import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import { logCommand, type MockHandlers, mockError, mockRepo } from "@/ipc/mock";
 import { bodyOf, filesOf, hunksOf, pushGraph, seedOf } from "@/ipc/mock/history";
+import { worktreeChanges } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 import { keepsGraph } from "./query";
 
@@ -186,6 +187,7 @@ function detail(repoId: RepoId, revision: string): CommitDetail {
 
 function targetFiles(repoId: RepoId, target: DiffTarget): FileChange[] {
   if (target.type === "commit") return filesOf(resolve(repoId, target.revision).oid);
+  if (target.type === "staged" || target.type === "unstaged") return worktreeChanges(repoId, target.type);
   if (target.type !== "revisions") return [];
   const from = resolve(repoId, target.from);
   const to = resolve(repoId, target.to);

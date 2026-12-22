@@ -1,20 +1,23 @@
 import { useTranslation } from "react-i18next";
 import { cn, type Tone, toneClass } from "@/components";
-import type { ChangeKind } from "@/ipc/types";
+import type { RowKind } from "./entries";
 
-const marks: Record<ChangeKind | "conflicted", { letter: string; tone: Tone }> = {
+const marks: Record<RowKind, { letter: string; tone: Tone }> = {
   added: { letter: "A", tone: "added" },
-  untracked: { letter: "U", tone: "added" },
+  untracked: { letter: "N", tone: "added" },
   modified: { letter: "M", tone: "modified" },
   typeChanged: { letter: "T", tone: "modified" },
   deleted: { letter: "D", tone: "removed" },
   renamed: { letter: "R", tone: "renamed" },
   copied: { letter: "C", tone: "renamed" },
+  unmerged: { letter: "!", tone: "conflict" },
   conflicted: { letter: "!", tone: "conflict" },
+  hidden: { letter: "H", tone: "neutral" },
+  ignored: { letter: "I", tone: "neutral" },
 };
 
 /** The letter git uses for a change, with its meaning as a tooltip. */
-export function ChangeIcon({ kind }: { kind: ChangeKind | "conflicted" }) {
+export function ChangeIcon({ kind }: { kind: RowKind }) {
   const { t } = useTranslation("changes");
   const { letter, tone } = marks[kind];
   const label = t(`kind.${kind}`);
