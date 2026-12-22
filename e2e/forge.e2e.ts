@@ -38,11 +38,25 @@ async function open(folder: string): Promise<App> {
   return ui;
 }
 
+/** Clicks a button of the dialog that is above the others. */
+async function clickOnTop(ui: App, name: string): Promise<void> {
+  const dialog = "(//*[@role='dialog' or @role='alertdialog'])[last()]";
+  const button = ui.browser.$(`${dialog}//button[normalize-space(.)='${name}']`);
+  await button.waitForClickable({ timeout: 15_000, timeoutMsg: `No button "${name}" on top` });
+  await button.click();
+}
+
+/** The address of the server: the dialog below can have a field of the same name. */
+async function fillAddress(ui: App): Promise<void> {
+  const label = "(//*[@role='dialog'])[last()]//label[normalize-space(.)='Address']";
+  await ui.browser.$(`//input[@id=${label}/@for]`).setValue(server.url);
+}
+
 /** Adds the account in the dialog that is open. The token also serves git. */
 async function signIn(ui: App): Promise<void> {
   await ui.find("dialog", "Add an account");
   await ui.click("radio", "Gitea");
-  await ui.fill("Address", server.url);
+  await fillAddress(ui);
   await ui.fill("Access token", server.token);
   await ui.tick("Also use the token for git");
   await ui.click("button", "Add the account");
@@ -84,7 +98,7 @@ describe("an account", () => {
     await ui.click("button", "Clone", { part: true });
     await ui.click("button", "Add an account");
     await ui.click("radio", "Gitea");
-    await ui.fill("Address", server.url);
+    await fillAddress(ui);
     await ui.fill("Access token", "wrong");
     await ui.click("button", "Add the account");
     await ui.see("The platform refused the token");
@@ -109,6 +123,7 @@ describe("an account", () => {
     let ui = await open(folder);
     await ui.click("button", "Pull requests");
     await ui.see("No account for 127.0.0.1");
+    await ui.goneFrom("dialog", "Open a repository");
     await ui.screenshot("forge-no-account");
     await ui.click("button", "Add an account");
     await signIn(ui);
@@ -145,7 +160,7 @@ describe("a repository that is only here", () => {
     await ui.screenshot("forge-publish");
     await ui.click("button", "Create as public…");
     await ui.see("Everyone will see on 127.0.0.1");
-    await ui.click("button", "Cancel");
+    await clickOnTop(ui, "Cancel");
     expect(existsSync(server.folder("robin/ete-2026"))).toBe(false);
     await ui.tick("Private");
     await ui.click("button", "Create and push");
@@ -209,7 +224,7 @@ describe("a pull request", () => {
     await ui.see("#1 is merged");
     expect(server.git("robin/garden", "log", "-1", "--format=%P", "main").split(" ")[1]).toBe(roses);
     expect(server.git("robin/garden", "branch", "--list", "feat/roses")).toBe("");
-    await ui.click("button", "Fetch");
+    await ui.clickAbove("Fetch");
     await expect
       .poll(() => desk.git(folder, "rev-parse", "origin/main"), { timeout: 15_000 })
       .toBe(server.git("robin/garden", "rev-parse", "main"));
@@ -257,7 +272,7 @@ describe("an issue", () => {
     await ui.click("button", "Create and switch");
     await ui.find("button", "Current branch: 1-ete-les-roses-gelent. Switch branch");
     expect(desk.git(folder, "branch", "--show-current")).toBe("1-ete-les-roses-gelent");
-    await ui.click("button", "Close");
+    await ui.browser.$("//main//button[normalize-space(.)='Close']").click();
     await ui.see("#1 is closed");
     expect(server.issues[0]?.state).toBe("closed");
   });
@@ -277,7 +292,7 @@ describe("builds and releases", () => {
     await ui.screenshot("forge-builds");
     await ui.click("button", "History");
     await ui.browser
-      .$("//main//*[@role='img' and @aria-label='Failed']")
+      .$("//main//*[@aria-label='History']//*[@role='img' and @aria-label='Failed']")
       .waitForDisplayed({ timeout: 15_000 });
     await ui.screenshot("forge-history");
 
@@ -287,6 +302,7 @@ describe("builds and releases", () => {
     await ui.see("The release v1.0.0 is published");
     expect(server.releases[0]).toMatchObject({ tag_name: "v1.0.0", body: "The first one.", draft: false });
     expect(server.git("robin/garden", "rev-parse", "v1.0.0")).toBe(desk.git(folder, "rev-parse", "v1.0.0"));
+    await ui.find("option", "v1.0.0", { part: true });
     await ui.screenshot("forge-releases");
   });
 });

@@ -21,7 +21,7 @@ import { Dialog } from "../Dialog";
 import { Banner } from "../Feedback";
 import { Field } from "../Field";
 import { Input } from "../Input";
-import { useDialogHandle } from "../overlays";
+import { useDialogHandle, useIsOnlyDialog } from "../overlays";
 import { RadioList } from "../RadioList";
 import { toast } from "../Toast";
 import { Checkbox, Segmented } from "../Toggle";
@@ -116,6 +116,7 @@ export function AccountDialog({
 }) {
   const { t } = useTranslation("forge");
   const { open, close } = useDialogHandle<string>();
+  const isAlone = useIsOnlyDialog();
   const keyringProblem = useKeyringProblem();
   const [platform, setPlatform] = useState<PlatformKind>(initialPlatform ?? "github");
   // Undefined follows the platform.
@@ -157,7 +158,10 @@ export function AccountDialog({
         useForGit: forGit,
       });
       await accountsChanged(added.id);
-      announce(added, hostOf(webUrl), t("account.added", { login: added.login }));
+      // Asked for by another dialog, it is selected there: a message would only cover its buttons.
+      if (isAlone || added.missingScopes.length > 0) {
+        announce(added, hostOf(webUrl), t("account.added", { login: added.login }));
+      }
       close(added.id);
     } catch (cause) {
       setError(normalizeError(cause));

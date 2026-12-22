@@ -51,7 +51,7 @@ export function IssueIcon({ state, className }: { state: IssueState; className?:
       role="img"
       aria-label={t(`state.${state}`)}
       title={t(`state.${state}`)}
-      className="inline-flex shrink-0"
+      className="inline-flex shrink-0 align-[-0.2em]"
     >
       <Icon
         className={cn("size-icon", state === "open" ? "text-added" : "text-renamed", className)}

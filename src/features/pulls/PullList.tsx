@@ -61,7 +61,7 @@ export function PullIcon({ pull, className }: { pull: PullRequest; className?: s
       role="img"
       aria-label={t(`state.${kind}`)}
       title={t(`state.${kind}`)}
-      className="inline-flex shrink-0"
+      className="inline-flex shrink-0 align-[-0.2em]"
     >
       <Icon className={cn("size-icon", colour, className)} aria-hidden />
     </span>
