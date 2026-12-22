@@ -15,8 +15,13 @@ use crate::{
     ids::{OpId, RepoId},
 };
 
-/// Commits. A refusal by a hook fails with `hookFailed`, its output in `stderr`. Amending can be
-/// undone.
+fn before(options: &CommitOptions) -> SnapshotRequest {
+    // Hooks can change files.
+    SnapshotRequest::worktree(if options.amend { "amend" } else { "commit" })
+}
+
+/// Commits. A refusal by a hook fails with `hookFailed`, its output in `stderr`. Undo gives back
+/// what was staged, and the merge in progress if the commit ended one.
 #[tauri::command]
 pub async fn commit_create(
     state: State<'_>,
@@ -25,11 +30,11 @@ pub async fn commit_create(
     op_id: Option<OpId>,
 ) -> AppResult<CommitResult> {
     let options = options.unwrap_or_default();
-    let mut job = state.write(&repo_id, "commit_create").op(op_id);
-    if options.amend {
-        job = job.undoable(SnapshotRequest::worktree("amend"));
-    }
-    job.run(|git| async move { commit::commit(&git, &options).await })
+    state
+        .write(&repo_id, "commit_create")
+        .op(op_id)
+        .undoable(before(&options))
+        .run(|git| async move { commit::commit(&git, &options).await })
         .await
 }
 
@@ -44,11 +49,11 @@ pub async fn commit_fixup(
     op_id: Option<OpId>,
 ) -> AppResult<CommitResult> {
     let options = options.unwrap_or_default();
-    let mut job = state.write(&repo_id, "commit_fixup").op(op_id);
-    if options.amend {
-        job = job.undoable(SnapshotRequest::worktree("amend"));
-    }
-    job.run(|git| async move { commit::fixup(&git, &target, &kind, &options).await })
+    state
+        .write(&repo_id, "commit_fixup")
+        .op(op_id)
+        .undoable(before(&options))
+        .run(|git| async move { commit::fixup(&git, &target, &kind, &options).await })
         .await
 }
 

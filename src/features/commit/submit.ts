@@ -77,8 +77,8 @@ export async function submit({
         }
       },
       success: i18n.t(`commit:done.${kind}`, { summary: draft.summary.trim() }),
-      // Only what replaces a commit takes a restore point.
-      undoable: isAmend,
+      // Once pushed, taking the commit back here would only make the branches diverge.
+      undoable: !pushes,
       refresh: ["status", "refs", "operation", "stash"],
       onError: (error) => {
         if (!explained(error)) return false;
