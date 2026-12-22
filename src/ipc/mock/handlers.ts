@@ -1,3 +1,5 @@
+import type { ForgeAccount } from "@/bindings/ForgeAccount";
+import type { PlatformKind } from "@/bindings/forge/PlatformKind";
 import type { LocalChanges } from "@/bindings/LocalChanges";
 import type { PromptAnswer } from "@/bindings/PromptAnswer";
 import type { PullOptions } from "@/bindings/PullOptions";
@@ -33,7 +35,19 @@ interface MockOptions {
   openTabs?: RepoId[];
   /** The view each repository was left on. */
   views?: Record<RepoId, string>;
+  /** An account on the server of most repositories, which then runs this platform. */
+  account?: PlatformKind;
 }
+
+const demoAccount = (platform: PlatformKind): ForgeAccount => ({
+  id: "account-1",
+  platform,
+  webUrl: "https://git.example.org",
+  login: "robin",
+  name: "Robin Mercier",
+  allowInsecureHttp: false,
+  useForGit: false,
+});
 
 function patchSettings(patch: SettingsPatch): void {
   const { settings } = state;
@@ -43,8 +57,9 @@ function patchSettings(patch: SettingsPatch): void {
 }
 
 /** Chooses what the backend saved in an earlier session. Call before the interface reads it. */
-export function configureMock({ settings, openTabs, views }: MockOptions): void {
+export function configureMock({ settings, openTabs, views, account }: MockOptions): void {
   if (settings) patchSettings(settings);
+  if (account) state.settings.forge.accounts = [demoAccount(account)];
   const { registry } = state;
   if (openTabs) Object.assign(registry, { openTabs: [...openTabs], activeTab: openTabs[0] ?? null });
   for (const repo of registry.repositories) repo.lastView = views?.[repo.id] ?? repo.lastView;
@@ -55,7 +70,7 @@ let state: MockState = createMockState();
 
 /**
  * In a browser, the address chooses how to start, to see a screen without clicking to it:
- * `?mode=compact&theme=dark&language=fr`, `?welcome`, `?git=missing`.
+ * `?mode=compact&theme=dark&language=fr`, `?welcome`, `?git=missing`, `?account=gitlab`.
  */
 function readAddress(): void {
   const address = new URLSearchParams(window.location.search);
@@ -65,6 +80,8 @@ function readAddress(): void {
   });
   patchSettings({ interface: { ...Object.fromEntries(values), onboarded: !address.has("welcome") } });
   gitMissing = address.get("git") === "missing";
+  const account = address.get("account");
+  if (account) state.settings.forge.accounts = [demoAccount(account as PlatformKind)];
 }
 readAddress();
 

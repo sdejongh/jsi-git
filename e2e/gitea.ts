@@ -152,7 +152,10 @@ export class FakeGitea {
     if (route === "GET /user") return [200, user];
     if (route === "GET /user/orgs") return [200, []];
     if (route === "GET /user/repos") {
-      return [200, query.get("page") === "2" ? [] : [...this.repositories.keys()].map((it) => this.repository(it))];
+      return [
+        200,
+        query.get("page") === "2" ? [] : [...this.repositories.keys()].map((it) => this.repository(it)),
+      ];
     }
     if (route === "GET /repos/search") {
       const text = query.get("q") ?? "";
@@ -248,12 +251,22 @@ export class FakeGitea {
       return [200, this.issue(issue, repo)];
     }
     if (kind === "commits") {
-      const check = { status: "success", context: "tests", description: "2 min", target_url: `${this.url}/log` };
+      const check = {
+        status: "success",
+        context: "tests",
+        description: "2 min",
+        target_url: `${this.url}/log`,
+      };
       return [200, { state: "success", statuses: [check] }];
     }
     if (rest === "actions/runs") {
       const sha = this.git(repo, "rev-parse", "main");
-      const run = { id: 7, display_title: "docs: describe the project", status: "completed", conclusion: "failure" };
+      const run = {
+        id: 7,
+        display_title: "docs: describe the project",
+        status: "completed",
+        conclusion: "failure",
+      };
       const more = { head_branch: "main", head_sha: sha, event: "push", created_at: now() };
       return [200, { total_count: 1, workflow_runs: [{ ...run, ...more }] }];
     }

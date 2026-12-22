@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { NewPullRequest } from "@/bindings/forge/NewPullRequest";
@@ -31,13 +32,12 @@ import {
   WithHosting,
 } from "@/components/forge";
 import { CommitLines } from "@/components/refs";
+import { navigate } from "@/extensions";
 import { accepted } from "@/extensions/push";
 import { useBranchComparison, useBranches } from "@/ipc/branch";
 import { createPull, getRepository, refreshPlace, usePlace } from "@/ipc/forge";
 import { getPushDestination, pushRefs } from "@/ipc/remote";
 import type { Branch, RepoId } from "@/ipc/types";
-import { Pencil } from "lucide-react";
-import { navigate } from "@/extensions";
 import { titleOf } from "./model";
 
 const same = (a: RepoRef, b: RepoRef) => a.owner === b.owner && a.name === b.name;
@@ -60,7 +60,15 @@ export function CreatePullDialog({ repoId, branch }: { repoId: RepoId; branch?: 
   );
 }
 
-function Form({ hosted, choices, branch }: { hosted: Hosted; choices: Hosted[]; branch: string | undefined }) {
+function Form({
+  hosted,
+  choices,
+  branch,
+}: {
+  hosted: Hosted;
+  choices: Hosted[];
+  branch: string | undefined;
+}) {
   const { t } = useTranslation("pulls");
   const { repoId, account, accountId } = hosted;
   const { open, close } = useDialogHandle<number>();
@@ -108,7 +116,11 @@ function Form({ hosted, choices, branch }: { hosted: Hosted; choices: Hosted[]; 
     (targets.some((item) => item.shortName === "main") ? "main" : (targets[0]?.shortName ?? ""));
   const targetRef = targets.find((item) => item.shortName === target);
 
-  const { data: comparison } = useBranchComparison(repoId, targetRef?.fullName ?? null, from?.fullName ?? null);
+  const { data: comparison } = useBranchComparison(
+    repoId,
+    targetRef?.fullName ?? null,
+    from?.fullName ?? null,
+  );
   const remoteTip = branches.find((item) => item.remote === origin.remote && item.shortName === source);
   const mustPush = from !== undefined && remoteTip?.sha !== from.sha;
   const isSameBranch = same(origin.repo, base) && source === target;
@@ -291,7 +303,9 @@ function Form({ hosted, choices, branch }: { hosted: Hosted; choices: Hosted[]; 
             help={t("create.draftHelp")}
           />
         )}
-        {mustPush && <p className="text-muted text-sm">{t("create.pushes", { name: source, remote: origin.remote })}</p>}
+        {mustPush && (
+          <p className="text-muted text-sm">{t("create.pushes", { name: source, remote: origin.remote })}</p>
+        )}
       </div>
     </Dialog>
   );

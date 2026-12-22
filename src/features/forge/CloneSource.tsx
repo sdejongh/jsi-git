@@ -3,8 +3,8 @@ import { BookMarked, GitFork, Lock, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ForgeAccountInfo } from "@/bindings/ForgeAccountInfo";
-import type { Repository } from "@/bindings/forge/Repository";
 import type { RepoScope } from "@/bindings/forge/RepoScope";
+import type { Repository } from "@/bindings/forge/Repository";
 import { Button, EmptyState, SearchInput, Segmented, SkeletonRows, VirtualList } from "@/components";
 import {
   AccountSelect,
@@ -145,12 +145,17 @@ function Browser({
                 {visibility === "public" ? (
                   <BookMarked className="size-icon shrink-0 text-subtle" aria-hidden />
                 ) : (
-                  <Lock className="size-icon shrink-0 text-subtle" aria-label={t(`visibility.${visibility}`)} />
+                  <Lock
+                    className="size-icon shrink-0 text-subtle"
+                    aria-label={t(`visibility.${visibility}`)}
+                  />
                 )}
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate font-medium">{fullName}</span>
-                    {fork && <GitFork className="size-3.5 shrink-0 text-subtle" aria-label={t("clone.fork")} />}
+                    {fork && (
+                      <GitFork className="size-3.5 shrink-0 text-subtle" aria-label={t("clone.fork")} />
+                    )}
                   </span>
                   {description && <span className="block truncate text-muted text-sm">{description}</span>}
                 </span>

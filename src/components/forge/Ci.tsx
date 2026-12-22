@@ -61,8 +61,7 @@ export function Checks({ hosted, sha }: { hosted: Hosted; sha: string }) {
   const { t } = useTranslation("forge");
   const { data, error, refetch } = useCommitStatus(hosted, sha);
   if (!data) {
-    if (error)
-      return <ForgeProblem error={error} account={hosted.account} onRetry={() => void refetch()} />;
+    if (error) return <ForgeProblem error={error} account={hosted.account} onRetry={() => void refetch()} />;
     return <SkeletonRows count={4} />;
   }
   if (data.checks.length === 0) {

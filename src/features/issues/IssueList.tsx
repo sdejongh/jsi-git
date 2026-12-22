@@ -1,4 +1,12 @@
-import { CircleCheck, CircleDot, GitBranchPlus, MessageSquare, Plus, SlidersHorizontal, Tag } from "lucide-react";
+import {
+  CircleCheck,
+  CircleDot,
+  GitBranchPlus,
+  MessageSquare,
+  Plus,
+  SlidersHorizontal,
+  Tag,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { IssueState } from "@/bindings/forge/IssueState";
@@ -39,7 +47,12 @@ export function IssueIcon({ state, className }: { state: IssueState; className?:
   const { t } = useTranslation("issues");
   const Icon = state === "open" ? CircleDot : CircleCheck;
   return (
-    <span role="img" aria-label={t(`state.${state}`)} title={t(`state.${state}`)} className="inline-flex shrink-0">
+    <span
+      role="img"
+      aria-label={t(`state.${state}`)}
+      title={t(`state.${state}`)}
+      className="inline-flex shrink-0"
+    >
       <Icon
         className={cn("size-icon", state === "open" ? "text-added" : "text-renamed", className)}
         aria-hidden
@@ -116,12 +129,7 @@ function Listed({
       <div className="flex shrink-0 flex-col gap-1.5 px-pad py-2 compact:px-1.5 compact:py-1.5">
         <HostedPicker hosted={hosted} choices={choices} onChoose={() => setSelected([])} />
         <div className="flex items-center gap-1.5">
-          <SearchInput
-            value={text}
-            onValueChange={setText}
-            label={t("search")}
-            className="min-w-0 flex-1"
-          />
+          <SearchInput value={text} onValueChange={setText} label={t("search")} className="min-w-0 flex-1" />
           <Select<IssueStateFilter>
             label={t("filter.state")}
             value={state}
@@ -204,7 +212,11 @@ function Listed({
                       onSelect: () => void openBranch(hosted, issue),
                     },
                     { type: "separator", id: "after" },
-                    { id: "browse", label: t("forge:openInBrowser"), onSelect: () => void browse(issue.webUrl) },
+                    {
+                      id: "browse",
+                      label: t("forge:openInBrowser"),
+                      onSelect: () => void browse(issue.webUrl),
+                    },
                     { id: "copy", label: t("forge:copyLink"), onSelect: () => void copyText(issue.webUrl) },
                   ]
                 : []

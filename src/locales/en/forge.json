@@ -1,7 +1,17 @@
 {
   "words": {
-    "pull": { "one": "pull request", "many": "pull requests", "One": "Pull request", "Many": "Pull requests" },
-    "merge": { "one": "merge request", "many": "merge requests", "One": "Merge request", "Many": "Merge requests" }
+    "pull": {
+      "one": "pull request",
+      "many": "pull requests",
+      "One": "Pull request",
+      "Many": "Pull requests"
+    },
+    "merge": {
+      "one": "merge request",
+      "many": "merge requests",
+      "One": "Merge request",
+      "Many": "Merge requests"
+    }
   },
   "refresh": "Refresh",
   "more": "More actions",

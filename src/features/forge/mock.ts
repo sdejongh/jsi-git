@@ -31,10 +31,11 @@ import type { User } from "@/bindings/forge/User";
 import type { HostedRemote } from "@/bindings/HostedRemote";
 import type { PullRequestRange } from "@/bindings/PullRequestRange";
 import type { PullRequestSource } from "@/bindings/PullRequestSource";
+import type { Settings } from "@/bindings/Settings";
 import { asOperation, logCommand, type MockHandlers, mockError, mockRepo, pause } from "@/ipc/mock";
 import { emitMock } from "@/ipc/mock/core";
 import { baseHandlers } from "@/ipc/mock/handlers";
-import type { ErrorKind, RepoId, Settings } from "@/ipc/types";
+import type { ErrorKind, RepoId } from "@/ipc/types";
 
 /**
  * A platform in memory. Any token opens an account, except "expired", which is refused, and "limited",
@@ -138,7 +139,7 @@ function platform(): Platform {
 function accountOf(id: string): ForgeAccount {
   return (
     settings().forge.accounts.find((account) => account.id === id) ??
-    fail("notFound", `There is no account "${id}".`)
+    fail("unknown", `There is no account "${id}".`)
   );
 }
 
@@ -198,7 +199,11 @@ function tipsOf(repo: RepoRef): { main: string; recent: string[]; branch: string
     const recent = mock.commits.slice(0, 12).map((commit) => commit.oid);
     const branch = mock.branches.remote.find((item) => item.name !== "main");
     const main = mock.branches.remote.find((item) => item.name === "main");
-    return { recent, main: main?.tip.oid ?? (recent[0] as string), branch: branch?.tip.oid ?? (recent[0] as string) };
+    return {
+      recent,
+      main: main?.tip.oid ?? (recent[0] as string),
+      branch: branch?.tip.oid ?? (recent[0] as string),
+    };
   }
   return { main: "0".repeat(40), recent: [], branch: "0".repeat(40) };
 }
@@ -210,7 +215,8 @@ function hosted(at: At): Hosted {
   const known = all.get(key);
   if (known) return known;
   const { main, branch, recent } = tipsOf(at.repo);
-  const path = account.platform === "gitlab" ? "-/merge_requests" : account.platform === "github" ? "pull" : "pulls";
+  const path =
+    account.platform === "gitlab" ? "-/merge_requests" : account.platform === "github" ? "pull" : "pulls";
   const pull = (number: number, more: Partial<PullRequest>): PullRequest => ({
     number,
     title: "",
@@ -304,14 +310,24 @@ function hosted(at: At): Hosted {
       [
         42,
         [
-          { id: "t1", resolved: null, path: null, oldLine: null, newLine: null, comments: [comment(tomasz, "Works here with an account in **Tokyo**.", 20)] },
+          {
+            id: "t1",
+            resolved: null,
+            path: null,
+            oldLine: null,
+            newLine: null,
+            comments: [comment(tomasz, "Works here with an account in **Tokyo**.", 20)],
+          },
           {
             id: "t2",
             resolved: false,
             path: "src/app.ts",
             oldLine: null,
             newLine: 2,
-            comments: [comment(robin, "Could this name say what it holds?", 12), comment(amina, "Yes, I will rename it.", 10)],
+            comments: [
+              comment(robin, "Could this name say what it holds?", 12),
+              comment(amina, "Yes, I will rename it.", 10),
+            ],
           },
           {
             id: "t3",
@@ -327,9 +343,7 @@ function hosted(at: At): Hosted {
     reviews: new Map([
       [42, [{ id: "r1", author: tomasz, state: "approved", body: "Thank you!", submittedAt: ago(8) }]],
     ]),
-    comments: new Map([
-      [41, [comment(robin, "I can see it too.", 60), comment(amina, "Fixed by #42.", 28)]],
-    ]),
+    comments: new Map([[41, [comment(robin, "I can see it too.", 60), comment(amina, "Fixed by #42.", 28)]]]),
     runs: recent.map((sha, i) =>
       run(90 - i, sha, (["running", "success", "failure", "success"] as const)[i % 4] ?? "success"),
     ),
@@ -498,7 +512,8 @@ export const mockHandlers: MockHandlers = {
     if (created.visibility === "public" && !confirmed) fail("confirmationRequired", "A public repository.");
     const repo = { owner: created.owner ?? accountOf(accountId).login, name: created.name };
     const { repositories } = platform();
-    if (repositories.has(nameOf(repo))) fail("forgeConflict", "The repository with the same name already exists.");
+    if (repositories.has(nameOf(repo)))
+      fail("forgeConflict", "The repository with the same name already exists.");
     const made = repository(
       { accountId, repo },
       { visibility: created.visibility, description: created.description },
@@ -520,7 +535,9 @@ export const mockHandlers: MockHandlers = {
   forge_pulls: async ({ filter, ...at }: At & { filter: PullRequestFilter }) => {
     await pause(250);
     const { state } = filter;
-    return page(hosted(at).pulls.filter((it) => (state === "all" || it.state === state) && matches(it, filter)));
+    return page(
+      hosted(at).pulls.filter((it) => (state === "all" || it.state === state) && matches(it, filter)),
+    );
   },
   forge_pull: (at: Numbered) => pullOf(at),
   forge_pull_commits: (at: Numbered) =>
@@ -537,7 +554,11 @@ export const mockHandlers: MockHandlers = {
   forge_pull_reviews: (at: Numbered) => all(hosted(at).reviews.get(at.number) ?? []),
   forge_fetch_pull: asOperation(
     "forge_fetch_pull",
-    async (args: { repoId: RepoId; remote: string; source: PullRequestSource }): Promise<PullRequestRange> => {
+    async (args: {
+      repoId: RepoId;
+      remote: string;
+      source: PullRequestSource;
+    }): Promise<PullRequestRange> => {
       const { repoId, remote, source } = args;
       await pause(600);
       logCommand(repoId, ["fetch", "--no-tags", "--no-write-fetch-head", remote, source.headRef]);
@@ -583,21 +604,32 @@ export const mockHandlers: MockHandlers = {
   forge_comment_diff: ({ comment: sent, ...at }: Numbered & { comment: DiffComment }) => {
     const { path, oldLine, newLine, body } = sent;
     const comments = [comment(me(at), body, 0)];
-    addTo(hosted(at).threads, at.number, { id: `t${++ids}`, resolved: false, path, oldLine, newLine, comments });
+    addTo(hosted(at).threads, at.number, {
+      id: `t${++ids}`,
+      resolved: false,
+      path,
+      oldLine,
+      newLine,
+      comments,
+    });
   },
   forge_reply: ({ threadId, body, ...at }: Numbered & { threadId: string; body: string }) => {
-    const thread = hosted(at).threads.get(at.number)?.find(({ id }) => id === threadId);
+    const thread = hosted(at)
+      .threads.get(at.number)
+      ?.find(({ id }) => id === threadId);
     thread?.comments.push(comment(me(at), body, 0));
   },
   forge_resolve: ({ threadId, resolved, ...at }: Numbered & { threadId: string; resolved: boolean }) => {
-    const thread = hosted(at).threads.get(at.number)?.find(({ id }) => id === threadId);
+    const thread = hosted(at)
+      .threads.get(at.number)
+      ?.find(({ id }) => id === threadId);
     if (thread) thread.resolved = resolved;
   },
   forge_review: ({ review, ...at }: Numbered & { review: NewReview }) => {
     const { verdict, body } = review;
-    const state = ({ approve: "approved", requestChanges: "changesRequested", comment: "commented" } as const)[
-      verdict
-    ];
+    const state = (
+      { approve: "approved", requestChanges: "changesRequested", comment: "commented" } as const
+    )[verdict];
     addTo(hosted(at).reviews, at.number, {
       id: `r${++ids}`,
       author: me(at),
@@ -690,7 +722,8 @@ export const mockHandlers: MockHandlers = {
     await pause(250);
     return page(
       hosted(at).runs.filter(
-        ({ branch, sha }) => (!filter.branch || branch === filter.branch) && (!filter.sha || sha === filter.sha),
+        ({ branch, sha }) =>
+          (!filter.branch || branch === filter.branch) && (!filter.sha || sha === filter.sha),
       ),
     );
   },

@@ -18,14 +18,15 @@ import { commentPull, listPullReviews, listPullThreads, usePlace } from "@/ipc/f
 import { timeline } from "./model";
 import { Thread } from "./Thread";
 
-const verdicts: Partial<Record<Review["state"], { tone: "added" | "removed" | "neutral"; icon: typeof Check }>> = {
+const verdicts: Partial<
+  Record<Review["state"], { tone: "added" | "removed" | "neutral"; icon: typeof Check }>
+> = {
   approved: { tone: "added", icon: Check },
   changesRequested: { tone: "removed", icon: X },
 };
 
 /** The page of the repository, from the one of the pull request. */
-export const baseOf = ({ webUrl }: PullRequest) =>
-  webUrl.replace(/\/(-\/merge_requests|pulls?)\/\d+.*$/, "");
+export const baseOf = ({ webUrl }: PullRequest) => webUrl.replace(/\/(-\/merge_requests|pulls?)\/\d+.*$/, "");
 
 export function Conversation({
   hosted,
@@ -76,7 +77,10 @@ export function Conversation({
           <Property name={t("reviewers")}>{reviewers.map(({ login }) => login).join(", ")}</Property>
         )}
       </div>
-      <CommentCard comment={{ author: pull.author, body: pull.body, createdAt: pull.createdAt }} base={base} />
+      <CommentCard
+        comment={{ author: pull.author, body: pull.body, createdAt: pull.createdAt }}
+        base={base}
+      />
       {!events ? (
         error ? (
           <ForgeProblem error={error} account={account} onRetry={retry} />

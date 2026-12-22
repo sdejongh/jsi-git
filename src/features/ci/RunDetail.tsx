@@ -150,11 +150,7 @@ function One({ hosted, id }: { hosted: Hosted; id: number }) {
             </Button>
           )}
         </div>
-        <StaleNotice
-          error={data ? error : null}
-          updatedAt={dataUpdatedAt}
-          onRetry={() => void refetch()}
-        />
+        <StaleNotice error={data ? error : null} updatedAt={dataUpdatedAt} onRetry={() => void refetch()} />
         {!data ? (
           error ? (
             <ForgeProblem error={error} account={hosted.account} onRetry={() => void refetch()} />
@@ -164,7 +160,10 @@ function One({ hosted, id }: { hosted: Hosted; id: number }) {
         ) : jobs.length === 0 ? (
           <EmptyState title={t("noJobs")} />
         ) : (
-          <ul className="mt-4 divide-y divide-line rounded-panel border border-line bg-raised" aria-label={t("jobs")}>
+          <ul
+            className="mt-4 divide-y divide-line rounded-panel border border-line bg-raised"
+            aria-label={t("jobs")}
+          >
             {jobs.map((job) => {
               const { logUrl } = job;
               const entries: MenuEntry[] = capabilities.rerunJob

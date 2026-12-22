@@ -19,7 +19,14 @@ import { browse, hostOf, platformNames, TokenDialog, tokenPage } from "@/compone
 import { reportError } from "@/extensions";
 import { useKeyringProblem } from "@/ipc/credential";
 import { describeError, normalizeError } from "@/ipc/errors";
-import { accountsChanged, checkAccount, linkHost, removeAccount, setUseForGit, useAccounts } from "@/ipc/forge";
+import {
+  accountsChanged,
+  checkAccount,
+  linkHost,
+  removeAccount,
+  setUseForGit,
+  useAccounts,
+} from "@/ipc/forge";
 import { useSettings } from "@/stores/settings";
 import { openAccount } from "./actions";
 
@@ -95,7 +102,15 @@ function Account({ account }: { account: ForgeAccountInfo }) {
         tone: "success",
         title: t("account.removed", { login }),
         description: t("account.revoke", { host }),
-        action: { label: t("account.revokeOpen"), onSelect: () => void browse(tokenPage(platform, webUrl).replace(/\?.*$/, "").replace(/\/new$/, "")) },
+        action: {
+          label: t("account.revokeOpen"),
+          onSelect: () =>
+            void browse(
+              tokenPage(platform, webUrl)
+                .replace(/\?.*$/, "")
+                .replace(/\/new$/, ""),
+            ),
+        },
       });
     } catch (error) {
       reportError(error);
@@ -142,7 +157,13 @@ function Account({ account }: { account: ForgeAccountInfo }) {
         <Button size="sm" icon={ExternalLink} onClick={() => void browse(webUrl)}>
           {t("openInBrowser")}
         </Button>
-        <Button size="sm" variant="danger-ghost" icon={Trash2} className="ml-auto" onClick={() => void remove()}>
+        <Button
+          size="sm"
+          variant="danger-ghost"
+          icon={Trash2}
+          className="ml-auto"
+          onClick={() => void remove()}
+        >
           {t("account.remove")}
         </Button>
       </div>

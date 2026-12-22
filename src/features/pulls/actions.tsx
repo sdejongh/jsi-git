@@ -33,7 +33,12 @@ export function downloadPull(
 ): Promise<PullRequestRange> {
   const { headRef, headSha, baseSha, targetBranch } = pull;
   if (!headSha || !targetBranch) throw new Error("The platform did not name the commits.");
-  const source = { headRef, head: headSha, base: baseSha ?? `refs/remotes/${remote}/${targetBranch}`, targetBranch };
+  const source = {
+    headRef,
+    head: headSha,
+    base: baseSha ?? `refs/remotes/${remote}/${targetBranch}`,
+    targetBranch,
+  };
   return fetchPull(repoId, remote, source, opId);
 }
 

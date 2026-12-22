@@ -1,11 +1,20 @@
-import { CloudOff, ExternalLink, Hourglass, KeyRound, Link2, RotateCw, ServerOff, UserPlus } from "lucide-react";
+import {
+  CloudOff,
+  ExternalLink,
+  Hourglass,
+  KeyRound,
+  Link2,
+  RotateCw,
+  ServerOff,
+  UserPlus,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ForgeAccountInfo } from "@/bindings/ForgeAccountInfo";
 import type { HostedRemote } from "@/bindings/HostedRemote";
 import { hasCommand, runCommand } from "@/extensions/actions";
-import { useAccounts } from "@/ipc/forge";
 import { describeError, normalizeError } from "@/ipc/errors";
+import { useAccounts } from "@/ipc/forge";
 import type { RepoId } from "@/ipc/types";
 import { Button } from "../Button";
 import { Banner, EmptyState, ErrorState, SkeletonRows } from "../Feedback";
@@ -40,7 +49,11 @@ export function ForgeProblem({
   if (!error.kind.startsWith("forge")) return <ErrorState error={error} onRetry={onRetry} />;
   const { title, help } = describeError(error);
   const { forge } = error;
-  const names = { login: account.login, host: hostOf(account.webUrl), platform: platformNames[account.platform] };
+  const names = {
+    login: account.login,
+    host: hostOf(account.webUrl),
+    platform: platformNames[account.platform],
+  };
   const needsToken = ["forgeNoToken", "forgeUnauthorized", "forgeForbidden"].includes(error.kind);
   const resetAt = forge?.kind === "rateLimited" ? forge.resetAt : null;
   const scopes =
@@ -146,7 +159,10 @@ function NoAccount({ remotes, what }: { remotes: HostedRemote[]; what: string })
             icon={UserPlus}
             onClick={() =>
               void openDialog(
-                <AccountDialog platform={remote?.platform ?? undefined} webUrl={remote?.webUrl ?? undefined} />,
+                <AccountDialog
+                  platform={remote?.platform ?? undefined}
+                  webUrl={remote?.webUrl ?? undefined}
+                />,
               )
             }
           >

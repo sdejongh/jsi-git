@@ -1,7 +1,7 @@
 import { PackageCheck, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { Release } from "@/bindings/forge/Release";
 import type { Page } from "@/bindings/forge/Page";
+import type { Release } from "@/bindings/forge/Release";
 import { Badge, Button, EmptyState, PanelHeader, SkeletonRows, VirtualList } from "@/components";
 import {
   browse,
@@ -23,7 +23,11 @@ import { openCreate } from "./actions";
 export const keyOf = ({ tagName, createdAt }: Release) => `${tagName}\n${createdAt}`;
 
 export const useReleases = (hosted: Hosted | null) =>
-  usePlacePages<Release>(hosted, ["releases"], (place, cursor): Promise<Page<Release>> => listReleases(place, cursor));
+  usePlacePages<Release>(
+    hosted,
+    ["releases"],
+    (place, cursor): Promise<Page<Release>> => listReleases(place, cursor),
+  );
 
 export default function ReleaseList(props: ViewProps) {
   const { t } = useTranslation("releases");

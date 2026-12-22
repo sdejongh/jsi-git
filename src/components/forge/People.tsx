@@ -28,7 +28,9 @@ export function LabelChip({ label, className }: { label: Label; className?: stri
       <span
         aria-hidden
         className="size-2 shrink-0 rounded-full border border-fg/20"
-        style={{ background: /^#[0-9a-f]{6}$/i.test(label.color ?? "") ? (label.color as string) : undefined }}
+        style={{
+          background: /^#[0-9a-f]{6}$/i.test(label.color ?? "") ? (label.color as string) : undefined,
+        }}
       />
       <span className="truncate">{label.name}</span>
     </span>

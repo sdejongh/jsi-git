@@ -11,7 +11,17 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PullRequest } from "@/bindings/forge/PullRequest";
-import { Badge, Button, EmptyState, IconButton, Menu, openDialog, PanelHeader, SkeletonRows, Tabs } from "@/components";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  IconButton,
+  Menu,
+  openDialog,
+  PanelHeader,
+  SkeletonRows,
+  Tabs,
+} from "@/components";
 import {
   browse,
   Checks,
@@ -122,7 +132,11 @@ function One({ hosted, number }: { hosted: Hosted; number: number }) {
             value: "checks",
             label: t("tab.checks"),
             icon: status?.state ? () => <CiIcon state={status.state ?? "unknown"} /> : undefined,
-            content: pull.headSha ? <Checks hosted={hosted} sha={pull.headSha} /> : <EmptyState title={t("forge:ci.none")} />,
+            content: pull.headSha ? (
+              <Checks hosted={hosted} sha={pull.headSha} />
+            ) : (
+              <EmptyState title={t("forge:ci.none")} />
+            ),
           },
         ]}
       />
@@ -193,7 +207,12 @@ function More({ hosted, pull }: { hosted: Hosted; pull: PullRequest }) {
       align="end"
       trigger={<IconButton icon={MoreHorizontal} size="sm" label={t("forge:more")} />}
       entries={[
-        { id: "browse", label: t("forge:openInBrowser"), icon: ExternalLink, onSelect: () => void browse(webUrl) },
+        {
+          id: "browse",
+          label: t("forge:openInBrowser"),
+          icon: ExternalLink,
+          onSelect: () => void browse(webUrl),
+        },
         { id: "copy", label: t("forge:copyLink"), icon: Link2, onSelect: () => void copyText(webUrl) },
         ...(state === "merged"
           ? []

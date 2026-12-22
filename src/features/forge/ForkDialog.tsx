@@ -67,9 +67,16 @@ export function ForkDialog({ hosted }: { hosted: Hosted }) {
         <Field
           label={t("publish.remote")}
           help={t("fork.remoteHelp")}
-          error={problem ? t(problem === "taken" ? "publish.remoteTaken" : "publish.remoteInvalid") : undefined}
+          error={
+            problem ? t(problem === "taken" ? "publish.remoteTaken" : "publish.remoteInvalid") : undefined
+          }
         >
-          <Input mono className="max-w-60" value={remote} onChange={(event) => setRemote(event.target.value)} />
+          <Input
+            mono
+            className="max-w-60"
+            value={remote}
+            onChange={(event) => setRemote(event.target.value)}
+          />
         </Field>
       </div>
     </Dialog>

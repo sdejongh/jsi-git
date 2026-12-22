@@ -45,7 +45,9 @@ function Listed({ repoId, viewId, hosted, choices }: ViewProps & { hosted: Hoste
   );
   const items = query.data?.pages.flatMap((page) => page.items);
   const retry = () => void query.refetch();
-  const names = [...new Set(branches.filter(({ remote }) => remote === hosted.remote).map((it) => it.shortName))];
+  const names = [
+    ...new Set(branches.filter(({ remote }) => remote === hosted.remote).map((it) => it.shortName)),
+  ];
   return (
     <>
       <PanelHeader title={t("title")} actions={<RefreshButton busy={query.isFetching} onClick={retry} />} />

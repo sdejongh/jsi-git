@@ -1,15 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  EmptyState,
-  Field,
-  Input,
-  Select,
-  useDialogHandle,
-} from "@/components";
+import { Button, Checkbox, Dialog, EmptyState, Field, Input, Select, useDialogHandle } from "@/components";
 import {
   type Hosted,
   hostOf,
@@ -120,7 +111,11 @@ function Form({ hosted, tags, tag }: { hosted: Hosted; tags: Tag[]; tag: string 
           <Select<string>
             value={chosen}
             onValueChange={setChosen}
-            options={sorted.map((item) => ({ value: item.name, label: item.name, description: item.subject }))}
+            options={sorted.map((item) => ({
+              value: item.name,
+              label: item.name,
+              description: item.subject,
+            }))}
           />
         </Field>
         <Field label={t("create.name")}>

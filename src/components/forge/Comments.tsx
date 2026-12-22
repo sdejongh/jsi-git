@@ -55,8 +55,7 @@ export function CommentCard({
 }) {
   const { t } = useTranslation("forge");
   const { author, body, createdAt, updatedAt, webUrl } = comment;
-  const isEdited =
-    createdAt && updatedAt && (timeOf(updatedAt) ?? 0) - (timeOf(createdAt) ?? 0) > 60_000;
+  const isEdited = createdAt && updatedAt && (timeOf(updatedAt) ?? 0) - (timeOf(createdAt) ?? 0) > 60_000;
   return (
     <article className={cn("rounded-panel border border-line bg-raised", className)}>
       <header className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-0.5 px-3 pt-2 text-sm compact:min-h-7 compact:pt-1">

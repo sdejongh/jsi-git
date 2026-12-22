@@ -14,8 +14,7 @@ function useRecentStates(repoId: RepoId, enabled: boolean) {
   const { data } = usePlace(
     useHosted(repoId),
     ["ci", "recent"],
-    async (place) =>
-      (await listRuns(place, { branch: null, sha: null, cursor: null, perPage: 100 })).items,
+    async (place) => (await listRuns(place, { branch: null, sha: null, cursor: null, perPage: 100 })).items,
     {
       enabled,
       refetchInterval: ({ state }) =>

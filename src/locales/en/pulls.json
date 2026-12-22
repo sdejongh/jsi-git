@@ -46,7 +46,11 @@
     "done": "Created “{{title}}”"
   },
   "checkout": { "action": "Check out here", "running": "Downloading {{number}}" },
-  "close": { "action": "Close without merging", "running": "Closing {{number}}", "done": "{{number}} is closed" },
+  "close": {
+    "action": "Close without merging",
+    "running": "Closing {{number}}",
+    "done": "{{number}} is closed"
+  },
   "reopen": { "action": "Reopen", "running": "Reopening {{number}}", "done": "{{number}} is open again" },
   "comment": {
     "label": "Comment",

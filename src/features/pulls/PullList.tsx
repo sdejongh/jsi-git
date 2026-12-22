@@ -57,7 +57,12 @@ export function PullIcon({ pull, className }: { pull: PullRequest; className?: s
     closed: [GitPullRequestClosed, "text-removed"] as const,
   }[kind];
   return (
-    <span role="img" aria-label={t(`state.${kind}`)} title={t(`state.${kind}`)} className="inline-flex shrink-0">
+    <span
+      role="img"
+      aria-label={t(`state.${kind}`)}
+      title={t(`state.${kind}`)}
+      className="inline-flex shrink-0"
+    >
       <Icon className={cn("size-icon", colour, className)} aria-hidden />
     </span>
   );
@@ -70,13 +75,21 @@ export default function PullList(props: ViewProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <WithHosting repoId={props.repoId} what={t("what")}>
-        {(hosted, choices) => <Listed key={hosted.accountId + hosted.remote} {...props} hosted={hosted} choices={choices} />}
+        {(hosted, choices) => (
+          <Listed key={hosted.accountId + hosted.remote} {...props} hosted={hosted} choices={choices} />
+        )}
       </WithHosting>
     </div>
   );
 }
 
-function Listed({ repoId, viewId, params, hosted, choices }: ViewProps & { hosted: Hosted; choices: Hosted[] }) {
+function Listed({
+  repoId,
+  viewId,
+  params,
+  hosted,
+  choices,
+}: ViewProps & { hosted: Hosted; choices: Hosted[] }) {
   const { t } = useTranslation("pulls");
   const { account } = hosted;
   const words = useWords(account.platform);
@@ -206,7 +219,11 @@ function Listed({ repoId, viewId, params, hosted, choices }: ViewProps & { hoste
                       onSelect: () => void checkOut(hosted, pull),
                     },
                     { type: "separator", id: "after" },
-                    { id: "browse", label: t("forge:openInBrowser"), onSelect: () => void browse(pull.webUrl) },
+                    {
+                      id: "browse",
+                      label: t("forge:openInBrowser"),
+                      onSelect: () => void browse(pull.webUrl),
+                    },
                     { id: "copy", label: t("forge:copyLink"), onSelect: () => void copyText(pull.webUrl) },
                   ]
                 : []

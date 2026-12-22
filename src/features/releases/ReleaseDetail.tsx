@@ -40,7 +40,10 @@ export default function ReleaseDetail({ repoId, viewId }: ViewProps) {
         </div>
         <div className="mt-4 border-line border-t pt-4">
           {body.trim() ? (
-            <Markdown text={body} base={(webUrl ?? hosted.account.webUrl).replace(/\/(-\/)?releases\/.*$/, "")} />
+            <Markdown
+              text={body}
+              base={(webUrl ?? hosted.account.webUrl).replace(/\/(-\/)?releases\/.*$/, "")}
+            />
           ) : (
             <p className="text-muted italic">{t("noNotes")}</p>
           )}

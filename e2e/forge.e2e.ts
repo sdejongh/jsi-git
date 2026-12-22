@@ -175,7 +175,11 @@ describe("a pull request", () => {
     await ui.click("button", "Push and create");
     await ui.find("heading", "Pull request #1");
     expect(server.git("robin/garden", "rev-parse", "feat/roses")).toBe(roses);
-    expect(server.pulls[0]).toMatchObject({ title: "feat: plant roses", source: "feat/roses", target: "main" });
+    expect(server.pulls[0]).toMatchObject({
+      title: "feat: plant roses",
+      source: "feat/roses",
+      target: "main",
+    });
 
     await ui.fill("Comment", "Lovely.");
     await ui.click("button", "Send");
@@ -272,7 +276,9 @@ describe("builds and releases", () => {
     await ui.find("button", "Run the failed jobs again");
     await ui.screenshot("forge-builds");
     await ui.click("button", "History");
-    await ui.browser.$("//main//*[@role='img' and @aria-label='Failed']").waitForDisplayed({ timeout: 15_000 });
+    await ui.browser
+      .$("//main//*[@role='img' and @aria-label='Failed']")
+      .waitForDisplayed({ timeout: 15_000 });
     await ui.screenshot("forge-history");
 
     await ui.command("Create a release");

@@ -8,7 +8,14 @@ import type { PlatformKind } from "@/bindings/forge/PlatformKind";
 import { reportError } from "@/extensions/actions";
 import { useKeyringProblem } from "@/ipc/credential";
 import { describeError, type GitError, normalizeError } from "@/ipc/errors";
-import { accountsChanged, addAccount, detectPlatform, linkHost, replaceToken, useAccounts } from "@/ipc/forge";
+import {
+  accountsChanged,
+  addAccount,
+  detectPlatform,
+  linkHost,
+  replaceToken,
+  useAccounts,
+} from "@/ipc/forge";
 import { Button } from "../Button";
 import { Dialog } from "../Dialog";
 import { Banner } from "../Feedback";
@@ -122,7 +129,9 @@ export function AccountDialog({
   const webUrl = toAddress(typed ?? publicServers[platform]);
   const inClear = isInsecure(webUrl);
   const ready = webUrl !== "" && token.trim() !== "" && (!inClear || insecure);
-  const isAddress = error !== undefined && ["forgeAddress", "forgeNetwork", "forgeCertificate", "forgeUnexpected"].includes(error.kind);
+  const isAddress =
+    error !== undefined &&
+    ["forgeAddress", "forgeNetwork", "forgeCertificate", "forgeUnexpected"].includes(error.kind);
 
   const detect = async () => {
     if (webUrl === "" || webUrl === publicServers[platform] || inClear) return;
@@ -189,9 +198,7 @@ export function AccountDialog({
         <Field
           label={t("account.address")}
           help={
-            detected
-              ? t("account.detected", { platform: platformNames[detected] })
-              : t("account.addressHelp")
+            detected ? t("account.detected", { platform: platformNames[detected] }) : t("account.addressHelp")
           }
           error={error && isAddress ? explain(error) : undefined}
         >

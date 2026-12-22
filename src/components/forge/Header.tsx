@@ -1,8 +1,8 @@
 import { RotateCw } from "lucide-react";
-import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
-import { cn } from "../cn";
+import { useTranslation } from "react-i18next";
 import { IconButton } from "../Button";
+import { cn } from "../cn";
 import { Select } from "../Select";
 import { type Hosted, keyOfHosted, useChooseHosted } from "./hosted";
 import { hostOf, platformNames } from "./platforms";

@@ -57,7 +57,10 @@ export function Thread({
   };
   if (path === null && !canResolve) return <CommentCard comment={first} base={base} />;
   return (
-    <section className="rounded-panel border border-line bg-surface p-2" aria-label={t("thread.label", { path })}>
+    <section
+      className="rounded-panel border border-line bg-surface p-2"
+      aria-label={t("thread.label", { path })}
+    >
       <div className="flex flex-wrap items-center gap-2 px-1 pb-1.5 text-sm">
         {path !== null && onShowFile && (
           <button

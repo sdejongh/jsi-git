@@ -76,7 +76,7 @@ Run `npm run bindings` after you change a DTO in Rust, and commit the result. CI
 - **Bindings check.** `npm run bindings` followed by `git diff --exit-code src/bindings`. CI runs it.
 - **Versions of git (`scripts/test-git-versions.sh`).** The git-core tests with several versions of git. See below.
 
-`npm run dev` shows the interface in a browser on the mock backend. The address chooses how it starts: `?mode=compact&theme=dark&language=fr`, `?welcome` for the first start, `?git=missing` when git is not installed.
+`npm run dev` shows the interface in a browser on the mock backend. The address chooses how it starts: `?mode=compact&theme=dark&language=fr`, `?welcome` for the first start, `?git=missing` when git is not installed, `?account=github` (or `gitlab`, `gitea`, `forgejo`) for an account on a hosting platform.
 
 ### Fuzzing the rewrite of history
 

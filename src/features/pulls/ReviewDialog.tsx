@@ -29,7 +29,12 @@ export function ReviewDialog({ hosted, pull }: { hosted: Hosted; pull: PullReque
       place: hosted,
       title: t("review.running", names),
       run: () =>
-        reviewPull(hosted, pull.number, { verdict, body: body.trim(), comments: [], commitSha: pull.headSha }),
+        reviewPull(hosted, pull.number, {
+          verdict,
+          body: body.trim(),
+          comments: [],
+          commitSha: pull.headSha,
+        }),
       success: t(`review.done.${verdict}`, names),
       reads: [["pulls"]],
     });
