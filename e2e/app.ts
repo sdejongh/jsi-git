@@ -262,15 +262,16 @@ export class App {
     });
   }
 
-  /** Types in the field with this label. */
-  async fill(label: string, value: string): Promise<void> {
+  /** Types in the field with this label. `within` is the path of the part of the page to look in. */
+  async fill(label: string, value: string, { within = "" } = {}): Promise<void> {
     const field = this.browser.$(
-      `//*[self::input or self::textarea][@aria-label=${literal(label)} or @id=//label[normalize-space(.)=${literal(label)}]/@for]`,
+      `${within}//*[self::input or self::textarea][@aria-label=${literal(label)} or @id=//label[normalize-space(.)=${literal(label)}]/@for]`,
     );
     await field.waitForDisplayed({ timeout: 15_000, timeoutMsg: `No field labelled "${label}"` });
     await field.setValue(value);
     if ((await field.getValue()) === value) return;
-    // After a click with the right button, the driver of WebKit types without Shift.
+    // After a click with the right button, the driver of WebKit types without Shift. On a busy computer, it
+    // can also type twice.
     await this.browser.execute(
       (element: HTMLElement, text: string) => {
         const type = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;

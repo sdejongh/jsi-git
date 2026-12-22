@@ -47,10 +47,7 @@ async function clickOnTop(ui: App, name: string): Promise<void> {
 }
 
 /** The address of the server: the dialog below can have a field of the same name. */
-async function fillAddress(ui: App): Promise<void> {
-  const label = "(//*[@role='dialog'])[last()]//label[normalize-space(.)='Address']";
-  await ui.browser.$(`//input[@id=${label}/@for]`).setValue(server.url);
-}
+const fillAddress = (ui: App) => ui.fill("Address", server.url, { within: "(//*[@role='dialog'])[last()]" });
 
 /** Adds the account in the dialog that is open. The token also serves git. */
 async function signIn(ui: App): Promise<void> {
