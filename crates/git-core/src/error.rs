@@ -300,6 +300,13 @@ const RULES: &[(&[&str], GitErrorKind)] = {
         (&["is already used by worktree"], BranchCheckedOut),
         (&["checked out at"], BranchCheckedOut),
         (&["already exists"], AlreadyExists),
+        // Blame, tree and search
+        (&["no such path"], PathNotFound),
+        (&["not a tree object"], PathNotFound),
+        (&["fatal: file ", " has only "], InvalidInput),
+        (&["fatal: -e option, "], InvalidInput),
+        (&["fatal: command line, '"], InvalidInput),
+        (&["cannot use Perl-compatible regexes"], Unsupported),
         (&["did not match any file"], PathNotFound),
         (&["does not exist in"], PathNotFound),
         (&["is outside repository"], PathNotFound),

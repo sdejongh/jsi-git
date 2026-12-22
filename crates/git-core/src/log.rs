@@ -222,7 +222,8 @@ pub struct LogPage {
     pub next: Option<LogCursor>,
 }
 
-const COMMIT_FORMAT: &str = "%H%x00%P%x00%aN%x00%aE%x00%ad%x00%cN%x00%cE%x00%cd%x00%D%x00%s";
+pub(crate) const COMMIT_FORMAT: &str =
+    "%H%x00%P%x00%aN%x00%aE%x00%ad%x00%cN%x00%cE%x00%cd%x00%D%x00%s";
 
 /// Reads at most `limit` commits. Give the same query with the cursor of the previous page.
 pub async fn page(
@@ -359,7 +360,7 @@ async fn ref_tips(git: &Git) -> Result<Vec<String>> {
 }
 
 /// A `log` command printing records for [`parse_commits`], whatever the user's configuration.
-fn commit_log(git: &Git) -> Cmd {
+pub(crate) fn commit_log(git: &Git) -> Cmd {
     git.read("log")
         .args(["-z", "--date=raw", "--decorate=full"])
         // Naming what to show overrides `log.excludeDecoration` and leaves the restore points out.
@@ -379,7 +380,7 @@ fn parse_commits<'a>(fields: impl Iterator<Item = &'a [u8]>) -> Result<Vec<Commi
     Ok(commits)
 }
 
-fn parse_commit<'a>(
+pub(crate) fn parse_commit<'a>(
     oid: &[u8],
     fields: &mut Fields<'a, impl Iterator<Item = &'a [u8]>>,
 ) -> Result<Commit> {

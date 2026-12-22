@@ -49,6 +49,8 @@ pub enum Feature {
     LastModified,
     /// `git history`.
     History,
+    /// `worktree add --orphan`.
+    WorktreeOrphan,
 }
 
 impl Feature {
@@ -62,6 +64,7 @@ impl Feature {
             Self::StashExport => (2, 51),
             Self::LastModified => (2, 52),
             Self::History => (2, 54),
+            Self::WorktreeOrphan => (2, 42),
         }
     }
 }
