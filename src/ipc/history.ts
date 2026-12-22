@@ -8,24 +8,24 @@ import type { FileChange } from "@/bindings/FileChange";
 import type { FileDiff } from "@/bindings/FileDiff";
 import type { FileHistoryOptions } from "@/bindings/FileHistoryOptions";
 import type { FileHistoryPage } from "@/bindings/FileHistoryPage";
+import type { HistoryPage } from "@/bindings/HistoryPage";
 import type { LineRange } from "@/bindings/LineRange";
 import type { LineRevision } from "@/bindings/LineRevision";
-import type { LogCursor } from "@/bindings/LogCursor";
-import type { LogPage } from "@/bindings/LogPage";
 import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import type { StashEntry } from "@/bindings/StashEntry";
 import { call } from "./client";
-import { repoKey, useRepoQuery } from "./queries";
+import { normalizeError } from "./errors";
+import { queryClient, repoKey, useRepoQuery } from "./queries";
 import type { RepoId } from "./types";
 
 /** Rows asked for at a time. */
 export const logPageSize = 500;
 
-export const getLogPage = (repoId: RepoId, query: LogQuery, cursor: LogCursor | null, limit = logPageSize) =>
-  call<LogPage>("log_page", { repoId, query, cursor, limit });
+export const getLogPage = (repoId: RepoId, query: LogQuery, cursor: string | null, limit = logPageSize) =>
+  call<HistoryPage>("history_page", { repoId, query, cursor, limit });
 export const getCommit = (repoId: RepoId, revision: string) =>
-  call<CommitDetail>("log_commit", { repoId, revision });
+  call<CommitDetail>("history_commit", { repoId, revision });
 export const getSignatures = (repoId: RepoId, revisions: string[]) =>
   call<CommitSignature[]>("history_signatures", { repoId, revisions });
 export const getDiffFiles = (repoId: RepoId, target: DiffTarget) =>
@@ -35,7 +35,7 @@ export const getHistoryDiff = (
   target: DiffTarget,
   path: string,
   originalPath: string | null,
-) => call<FileDiff | null>("history_diff", { repoId, target, path, originalPath });
+) => call<FileDiff | null>("diff_file", { repoId, target, path, originalPath });
 export const getFileHistory = (repoId: RepoId, path: string, options: FileHistoryOptions) =>
   call<FileHistoryPage>("history_file", { repoId, path, options });
 export const getLineHistory = (repoId: RepoId, path: string, range: LineRange, revision: string | null) =>
@@ -50,8 +50,18 @@ export const getLogStashes = (repoId: RepoId) => call<StashEntry[]>("stash_list"
 export const useLog = (repoId: RepoId, query: LogQuery) =>
   useInfiniteQuery({
     queryKey: repoKey(repoId, "refs", "log", query),
-    queryFn: ({ pageParam }) => getLogPage(repoId, query, pageParam),
-    initialPageParam: null as LogCursor | null,
+    queryFn: async ({ pageParam, queryKey }) => {
+      try {
+        return await getLogPage(repoId, query, pageParam);
+      } catch (error) {
+        // The backend only keeps recent cursors: with an older one, the history is read from the start.
+        if (pageParam !== null && normalizeError(error).kind === "staleDiff") {
+          setTimeout(() => void queryClient.resetQueries({ queryKey, exact: true }));
+        }
+        throw error;
+      }
+    },
+    initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next,
     // The previous results stay on screen while a new filter is read.
     placeholderData: keepPreviousData,

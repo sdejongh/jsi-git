@@ -13,7 +13,8 @@ import {
 } from "@/components";
 import { Decorations, targetMenuEntries, type ViewProps } from "@/extensions";
 import { useStatus } from "@/ipc/status";
-import { useViewSelection, useWorkspace } from "@/stores/workspace";
+import { useSettings } from "@/stores/settings";
+import { useViewSelection } from "@/stores/workspace";
 import { ChangeIcon } from "./ChangeIcon";
 import { type Area, type ChangeRow, toRows } from "./entries";
 
@@ -25,9 +26,9 @@ export default function ChangesList({ repoId, viewId }: ViewProps) {
   const { t } = useTranslation("changes");
   const { data, error, isPending, refetch } = useStatus(repoId);
   const [selected, setSelected] = useViewSelection(repoId, viewId);
-  const collapsed = useWorkspace((state) => state.collapsedSections);
-  const toggleSection = useWorkspace((state) => state.toggleSection);
-  const rows = useMemo(() => toRows(data ?? []), [data]);
+  const collapsed = useSettings((state) => state.collapsedSections);
+  const toggleSection = useSettings((state) => state.toggleSection);
+  const rows = useMemo(() => toRows(data?.files ?? []), [data]);
   const nodes = useMemo(
     () =>
       areas.flatMap<TreeNode<Node>>((area) => {
@@ -48,7 +49,7 @@ export default function ChangesList({ repoId, viewId }: ViewProps) {
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
     <>
-      <PanelHeader title={t("title")} meta={data && <CountBadge count={data.length} />} />
+      <PanelHeader title={t("title")} meta={data && <CountBadge count={data.files.length} />} />
       {isPending ? (
         <SkeletonRows />
       ) : (
@@ -74,7 +75,11 @@ export default function ChangesList({ repoId, viewId }: ViewProps) {
             return targetMenuEntries("file", {
               repoId,
               area: first.area,
-              files: files.map(({ entry, kind }) => ({ path: entry.path, origPath: entry.origPath, kind })),
+              files: files.map(({ entry, kind }) => ({
+                path: entry.path,
+                originalPath: entry.originalPath,
+                kind,
+              })),
             });
           }}
           empty={
@@ -88,14 +93,16 @@ export default function ChangesList({ repoId, viewId }: ViewProps) {
           renderRow={({ data: node }) =>
             isRow(node) ? (
               <div className="flex min-w-0 flex-1 items-center gap-2.5 compact:gap-1.5">
-                <ChangeIcon kind={node.area === "conflicted" ? "conflicted" : node.kind} />
+                <ChangeIcon kind={node.kind} />
                 <FilePath path={node.entry.path} className="flex-1" />
                 <Decorations
                   type="file"
                   target={{
                     repoId,
                     area: node.area,
-                    files: [{ path: node.entry.path, origPath: node.entry.origPath, kind: node.kind }],
+                    files: [
+                      { path: node.entry.path, originalPath: node.entry.originalPath, kind: node.kind },
+                    ],
                   }}
                 />
               </div>

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { cn, type Tone, toneClass } from "@/components";
 import type { ChangeKind } from "@/ipc/types";
 
-const marks: Record<ChangeKind | "conflicted", { letter: string; tone: Tone }> = {
+const marks: Record<ChangeKind | "untracked", { letter: string; tone: Tone }> = {
   added: { letter: "A", tone: "added" },
   untracked: { letter: "U", tone: "added" },
   modified: { letter: "M", tone: "modified" },
@@ -10,14 +10,14 @@ const marks: Record<ChangeKind | "conflicted", { letter: string; tone: Tone }> =
   deleted: { letter: "D", tone: "removed" },
   renamed: { letter: "R", tone: "renamed" },
   copied: { letter: "C", tone: "renamed" },
-  conflicted: { letter: "!", tone: "conflict" },
+  unmerged: { letter: "!", tone: "conflict" },
 };
 
-/** The letter git uses for a change, with its meaning as a tooltip. */
-export function ChangeIcon({ kind }: { kind: ChangeKind | "conflicted" }) {
+/** The letter git uses for a change, with its meaning as a tooltip. Null is an untracked file. */
+export function ChangeIcon({ kind }: { kind: ChangeKind | null }) {
   const { t } = useTranslation("changes");
-  const { letter, tone } = marks[kind];
-  const label = t(`kind.${kind}`);
+  const { letter, tone } = marks[kind ?? "untracked"];
+  const label = t(`kind.${kind ?? "untracked"}`);
   return (
     <span
       role="img"

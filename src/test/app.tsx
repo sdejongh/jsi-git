@@ -7,9 +7,10 @@ import { OverlayHost } from "@/components/overlays";
 import { Toaster } from "@/components/Toast";
 import { TooltipProvider } from "@/components/Tooltip";
 import { changeLanguage, type Language } from "@/i18n";
-import { resetMockState } from "@/ipc/mock";
-import { appKey, queryClient } from "@/ipc/queries";
-import { getRegistry } from "@/ipc/repo";
+import { configureMock, resetMockState } from "@/ipc/mock";
+import { queryClient } from "@/ipc/queries";
+import { loadRegistry } from "@/ipc/repo";
+import { getSettings } from "@/ipc/settings";
 import { type Mode, useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 import { useWorkspace } from "@/stores/workspace";
@@ -34,19 +35,20 @@ export async function prepare({
   started ??= start();
   await started;
   resetMockState();
-  queryClient.clear();
-  useSettings.setState({ mode, language, onboarded: true, dismissedTips: [] });
-  await changeLanguage(language);
-  const [active = null] = tabs;
-  useWorkspace.setState({
-    tabs,
-    activeTab: active,
-    closedTabs: [],
-    selections: {},
-    repos: active && viewId ? { [active]: { viewId, params: {} } } : {},
+  const [active] = tabs;
+  configureMock({
+    settings: { interface: { mode, language } },
+    openTabs: tabs,
+    views: active && viewId ? { [active]: viewId } : {},
   });
+  queryClient.clear();
+  const { interface: shown, ...sections } = await getSettings();
+  useSettings.setState({ ...shown, ...sections });
+  await changeLanguage(language);
+  useWorkspace.setState({ closedTabs: [], selections: {}, repos: {} });
+  // The tabs follow the list.
+  await loadRegistry();
   useUi.setState({ paletteOpen: false, settingsPanel: null, cheatSheetOpen: false, activityOpen: false });
-  await queryClient.prefetchQuery({ queryKey: appKey("registry"), queryFn: getRegistry });
 }
 
 /** Renders the whole application on the mock backend. */

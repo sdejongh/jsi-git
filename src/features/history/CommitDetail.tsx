@@ -84,7 +84,7 @@ function Stash({ repoId, stash }: { repoId: RepoId; stash: StashEntry }) {
       <div className="shrink-0 border-line border-b px-pad py-3 compact:py-2">
         <h3 className="select-text font-semibold text-lg">{stash.message}</h3>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-muted text-sm">
-          <RelativeTime value={new Date(stash.time * 1000).toISOString()} />
+          <RelativeTime value={stash.time * 1000} />
           <span>{t("stashBase")}</span>
           <Link repoId={repoId} oid={stash.base} />
         </p>

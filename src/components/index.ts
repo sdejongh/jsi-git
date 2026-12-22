@@ -1,6 +1,7 @@
 export { Avatar, type AvatarProps, initialsOf, laneIndexOf } from "./Avatar";
 export { Badge, type BadgeProps, CountBadge, type Tone, toneClass } from "./Badge";
 export { Button, type ButtonProps, IconButton, type IconButtonProps } from "./Button";
+export { type Choice, type ChoiceOptions, chooseAction, PathList } from "./ChoiceDialog";
 export { CommandPreview, CommandText, formatCommand, quoteArgument } from "./CommandPreview";
 export { type ConfirmDestructiveOptions, confirmDestructive } from "./ConfirmDialog";
 export { cn } from "./cn";

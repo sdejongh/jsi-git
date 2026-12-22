@@ -1,6 +1,6 @@
 import { QueryClient, type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { subscribe } from "./events";
-import type { RepoId, Scope } from "./types";
+import type { Registry, RepoId, Scope } from "./types";
 
 /**
  * Data stays fresh until the watcher says otherwise, so there is no polling and no refetch on focus.
@@ -22,9 +22,14 @@ export function appKey(...rest: readonly unknown[]) {
   return ["app", ...rest] as const;
 }
 
+/** Key of the summary, which every scope can change. */
+export function summaryKey(repoId: RepoId) {
+  return [repoId, "summary"] as const;
+}
+
 export function invalidateRepo(repoId: RepoId, scopes: readonly Scope[]): void {
   for (const scope of scopes) void queryClient.invalidateQueries({ queryKey: [repoId, scope] });
-  void queryClient.invalidateQueries({ queryKey: appKey("registry") });
+  void queryClient.invalidateQueries({ queryKey: summaryKey(repoId) });
 }
 
 /**
@@ -44,7 +49,15 @@ export function useRepoQuery<T>(
   return useQuery({ queryKey: repoKey(repoId, scope, ...name), queryFn: read, ...options });
 }
 
-/** Connects the watcher to the query cache. Called once at startup. */
+/** Connects the changes reported by the backend to the query cache. Called once at startup. */
 export function watchRepositories(): () => void {
-  return subscribe("repo:changed", ({ repoId, scopes }) => invalidateRepo(repoId, scopes));
+  const stops = [
+    subscribe("repo:changed", ({ repoId, scopes }) => invalidateRepo(repoId, scopes)),
+    subscribe("registry:changed", (registry) => {
+      queryClient.setQueryData<Registry>(appKey("registry"), registry);
+    }),
+  ];
+  return () => {
+    for (const stop of stops) stop();
+  };
 }

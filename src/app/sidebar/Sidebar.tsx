@@ -2,6 +2,8 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronRight,
   CircleDashed,
   Copy,
@@ -33,32 +35,39 @@ import { Tooltip } from "@/components/Tooltip";
 import type { MenuEntry } from "@/components/types";
 import { guard, hasCommand, runCommand } from "@/extensions/actions";
 import { TargetMenu } from "@/extensions/targets";
-import { appKey, queryClient } from "@/ipc/queries";
-import { deleteGroup, forgetRepository, moveRepository, useRegistry } from "@/ipc/repo";
-import type { RepoGroup, RepoSummary } from "@/ipc/types";
+import {
+  collapseGroup,
+  deleteGroup,
+  forgetRepository,
+  moveGroup,
+  moveRepository,
+  useRegistry,
+  useRepositories,
+} from "@/ipc/repo";
+import type { RepoGroup, Repository } from "@/ipc/types";
 import { useRunningOperation } from "@/stores/operations";
 import { useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 import { useWorkspace } from "@/stores/workspace";
+import { headLabel } from "../header/BranchSwitcher";
 import { fold } from "../palette/match";
 import { fetchAll } from "./bulk";
-import { editGroup } from "./GroupDialog";
+import { editGroup, renameInList } from "./GroupDialog";
 
 interface Section {
   group: RepoGroup | null;
-  repos: RepoSummary[];
+  repos: Repository[];
 }
 
 function useSections(search: string): { sections: Section[]; isPending: boolean; total: number } {
   const { data, isPending } = useRegistry();
+  const all = useRepositories();
   const wanted = fold(search.trim());
-  const repos = data.repos.filter((repo) =>
-    fold(`${repo.name} ${repo.branch ?? ""} ${repo.path}`).includes(wanted),
-  );
+  const repos = all.filter((repo) => fold(`${repo.name} ${repo.branch ?? ""} ${repo.path}`).includes(wanted));
   const sections = [...data.groups, null]
     .map((group) => ({ group, repos: repos.filter((repo) => repo.groupId === (group?.id ?? null)) }))
     .filter((section) => section.repos.length > 0 || (section.group !== null && wanted === ""));
-  return { sections, isPending, total: data.repos.length };
+  return { sections, isPending, total: all.length };
 }
 
 export function useAddEntries(): MenuEntry[] {
@@ -194,9 +203,12 @@ export function Sidebar() {
 
 function GroupSection({ group, repos }: Section) {
   const { t } = useTranslation("shell");
-  const id = `group.${group?.id ?? "none"}`;
-  const collapsed = useWorkspace((state) => state.collapsedSections.includes(id));
-  const toggleSection = useWorkspace((state) => state.toggleSection);
+  const ungrouped = "sidebar.ungrouped";
+  const ungroupedCollapsed = useSettings((state) => state.collapsedSections.includes(ungrouped));
+  const collapsed = group ? group.collapsed : ungroupedCollapsed;
+  const toggleSection = useSettings((state) => state.toggleSection);
+  const groups = useRegistry().data.groups;
+  const index = groups.findIndex((item) => item.id === group?.id);
   const { setNodeRef, isOver, active } = useDroppable({
     id: `group:${group?.id ?? "none"}`,
     data: { sort: "group", groupId: group?.id ?? null },
@@ -207,7 +219,9 @@ function GroupSection({ group, repos }: Section) {
       type="button"
       ref={setNodeRef}
       aria-expanded={!collapsed}
-      onClick={() => toggleSection(id)}
+      onClick={() =>
+        group ? void guard(null, () => collapseGroup(group.id, !collapsed)) : toggleSection(ungrouped)
+      }
       className={cn(
         "flex h-8 w-full items-center gap-1 rounded-control px-1 text-left font-medium text-chrome-muted text-sm hover:text-chrome-fg compact:h-6",
         receiving && "bg-chrome-active text-chrome-fg outline-2 outline-focus -outline-offset-2",
@@ -238,14 +252,24 @@ function GroupSection({ group, repos }: Section) {
               onSelect: () => void editGroup(group),
             },
             {
+              id: "up",
+              label: t("sidebar.moveGroupUp"),
+              icon: ArrowUp,
+              disabled: index < 1,
+              onSelect: () => void guard(null, () => moveGroup(group.id, groups[index - 1]?.id ?? null)),
+            },
+            {
+              id: "down",
+              label: t("sidebar.moveGroupDown"),
+              icon: ArrowDown,
+              disabled: index === groups.length - 1,
+              onSelect: () => void guard(null, () => moveGroup(group.id, groups[index + 2]?.id ?? null)),
+            },
+            {
               id: "delete",
               label: t("sidebar.deleteGroup"),
               icon: Trash2,
-              onSelect: () =>
-                void guard(null, async () => {
-                  await deleteGroup(group.id);
-                  await queryClient.invalidateQueries({ queryKey: appKey("registry") });
-                }),
+              onSelect: () => void guard(null, () => deleteGroup(group.id)),
             },
           ]}
         >
@@ -271,20 +295,22 @@ function GroupSection({ group, repos }: Section) {
   );
 }
 
-function useRepoEntries(repo: RepoSummary): () => MenuEntry[] {
+function useRepoEntries(repo: Repository): () => MenuEntry[] {
   const { t } = useTranslation("shell");
   const { data } = useRegistry();
-  const move = (groupId: string | null) =>
-    guard(repo.id, async () => {
-      await moveRepository(repo.id, groupId, null);
-      await queryClient.invalidateQueries({ queryKey: appKey("registry") });
-    });
+  const move = (groupId: string | null) => guard(repo.id, () => moveRepository(repo.id, groupId, null));
   return () => [
     {
       id: "copy-path",
       label: t("sidebar.copyPath"),
       icon: Copy,
       onSelect: () => void navigator.clipboard.writeText(repo.path),
+    },
+    {
+      id: "rename",
+      label: t("sidebar.renameRepository"),
+      icon: Pencil,
+      onSelect: () => void renameInList(repo),
     },
     {
       id: "move",
@@ -304,8 +330,6 @@ function useRepoEntries(repo: RepoSummary): () => MenuEntry[] {
       onSelect: () =>
         void guard(repo.id, async () => {
           await forgetRepository(repo.id);
-          useWorkspace.getState().closeTab(repo.id);
-          await queryClient.invalidateQueries({ queryKey: appKey("registry") });
           toast({
             title: t("sidebar.forgotten", { name: repo.name }),
             description: t("sidebar.forgottenHelp"),
@@ -316,14 +340,14 @@ function useRepoEntries(repo: RepoSummary): () => MenuEntry[] {
 }
 
 /** Conflicts first, then an unfinished operation, a missing folder, changes, and the distance to the remote. */
-function RepoState({ repo }: { repo: RepoSummary }) {
+function RepoState({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
   const running = useRunningOperation(repo.id);
   if (running)
     return (
       <RefreshCw className="size-3.5 shrink-0 animate-spin text-chrome-muted" aria-label={running.title} />
     );
-  if (repo.missing) return null;
+  if (repo.missing || !repo.loaded) return null;
   return (
     <span className="tabular flex shrink-0 items-center gap-2 text-chrome-muted text-sm compact:gap-1.5">
       {repo.behind > 0 && (
@@ -361,13 +385,15 @@ function RepoState({ repo }: { repo: RepoSummary }) {
   );
 }
 
-function secondLine(repo: RepoSummary, t: (key: string) => string): string {
+function secondLine(repo: Repository, t: (key: string) => string): string {
   if (repo.missing) return t("sidebar.missing");
+  if (repo.error && !repo.loaded) return t("sidebar.unreadable");
+  if (!repo.loaded) return "…";
   if (repo.operation) return t(`operation.short.${repo.operation.kind}`);
-  return repo.branch ?? t("branch.detached");
+  return headLabel(repo, t("branch.detached"));
 }
 
-function RepoRow({ repo }: { repo: RepoSummary }) {
+function RepoRow({ repo }: { repo: Repository }) {
   const { t } = useTranslation("shell");
   const mode = useSettings((state) => state.mode);
   const openTab = useWorkspace((state) => state.openTab);
@@ -418,7 +444,7 @@ function RepoRow({ repo }: { repo: RepoSummary }) {
   );
 }
 
-function RepoTile({ repo, group }: { repo: RepoSummary; group: RepoGroup | null }) {
+function RepoTile({ repo, group }: { repo: Repository; group: RepoGroup | null }) {
   const { t } = useTranslation("shell");
   const openTab = useWorkspace((state) => state.openTab);
   const active = useWorkspace((state) => state.activeTab === repo.id);

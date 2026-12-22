@@ -1,11 +1,10 @@
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import type { DiffHunk } from "@/bindings/DiffHunk";
 import { Badge, cn, EmptyState, ErrorState, FilePath, PanelHeader, SkeletonRows } from "@/components";
 import type { ViewProps } from "@/extensions";
 import { useRepoQuery } from "@/ipc/queries";
-import { getFileDiff } from "@/ipc/status";
+import { getFileDiff, useStatus } from "@/ipc/status";
 import { useViewSelection } from "@/stores/workspace";
-import { type DiffLine, parseDiff } from "./parseDiff";
 
 /** A plain unified diff. The diff feature will replace it with the full viewer. */
 export default function FileDiff({ repoId, viewId }: ViewProps) {
@@ -15,25 +14,32 @@ export default function FileDiff({ repoId, viewId }: ViewProps) {
   const area = key.slice(0, key.indexOf(":"));
   const path = key.slice(key.indexOf(":") + 1);
   const staged = area === "staged";
+  const file = useStatus(repoId).data?.files.find((item) => item.path === path);
+  const originalPath = file?.originalPath ?? null;
   const { data, error, isPending, refetch } = useRepoQuery(
     repoId,
     "status",
-    ["diff", path, staged],
-    () => getFileDiff(repoId, path, staged),
+    ["diff", path, originalPath, staged],
+    () => getFileDiff(repoId, { target: { type: staged ? "staged" : "unstaged" }, path, originalPath }),
     { enabled: selected.length === 1 },
   );
-  const lines = useMemo(() => parseDiff(data ?? ""), [data]);
   if (selected.length > 1) return <EmptyState title={t("several", { count: selected.length })} />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
     <>
       <PanelHeader title={<FilePath path={path} />} actions={<Badge>{t(`area.${area}`)}</Badge>} />
-      {isPending ? <SkeletonRows /> : <DiffLines lines={lines} label={path} />}
+      {isPending ? (
+        <SkeletonRows />
+      ) : data?.content.type === "text" ? (
+        <DiffLines hunks={data.content.hunks} label={path} />
+      ) : (
+        <EmptyState title={t("noText")} />
+      )}
     </>
   );
 }
 
-function DiffLines({ lines, label }: { lines: DiffLine[]; label: string }) {
+function DiffLines({ hunks, label }: { hunks: readonly DiffHunk[]; label: string }) {
   return (
     <section
       aria-label={label}
@@ -43,33 +49,40 @@ function DiffLines({ lines, label }: { lines: DiffLine[]; label: string }) {
     >
       <table className="min-w-full border-collapse font-mono text-sm leading-[1.6] [font-variant-ligatures:none]">
         <tbody>
-          {lines.map((line) => (
-            <tr
-              key={line.id}
-              className={cn(
-                line.type === "added" && "bg-added-soft",
-                line.type === "removed" && "bg-removed-soft",
-                line.type === "hunk" && "bg-sunken text-subtle",
-              )}
-            >
-              <td className="tabular w-px select-none whitespace-nowrap pr-2 pl-3 text-right text-subtle text-xs">
-                {line.oldNumber}
+          {hunks.flatMap(({ oldStart, oldCount, newStart, newCount, heading, lines }) => [
+            <tr key={`@${oldStart}:${newStart}`} className="bg-sunken text-subtle">
+              <td colSpan={3} />
+              <td className="whitespace-pre py-0 pr-6 pl-2">
+                @@ -{oldStart},{oldCount} +{newStart},{newCount} @@ {heading}
               </td>
-              <td className="tabular w-px select-none whitespace-nowrap px-2 text-right text-subtle text-xs">
-                {line.newNumber}
-              </td>
-              <td
+            </tr>,
+            ...lines.map((line) => (
+              <tr
+                key={`${line.oldLine}:${line.newLine}`}
                 className={cn(
-                  "w-px select-none pl-1 font-semibold",
-                  line.type === "added" && "text-added",
-                  line.type === "removed" && "text-removed",
+                  line.kind === "added" && "bg-added-soft",
+                  line.kind === "deleted" && "bg-removed-soft",
                 )}
               >
-                {line.type === "added" ? "+" : line.type === "removed" ? "−" : ""}
-              </td>
-              <td className="whitespace-pre py-0 pr-6 pl-2">{line.text || " "}</td>
-            </tr>
-          ))}
+                <td className="tabular w-px select-none whitespace-nowrap pr-2 pl-3 text-right text-subtle text-xs">
+                  {line.oldLine}
+                </td>
+                <td className="tabular w-px select-none whitespace-nowrap px-2 text-right text-subtle text-xs">
+                  {line.newLine}
+                </td>
+                <td
+                  className={cn(
+                    "w-px select-none pl-1 font-semibold",
+                    line.kind === "added" && "text-added",
+                    line.kind === "deleted" && "text-removed",
+                  )}
+                >
+                  {line.kind === "added" ? "+" : line.kind === "deleted" ? "−" : ""}
+                </td>
+                <td className="whitespace-pre py-0 pr-6 pl-2">{line.text || " "}</td>
+              </tr>
+            )),
+          ])}
         </tbody>
       </table>
     </section>
