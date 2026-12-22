@@ -487,3 +487,10 @@ export const stashed = (): Fixture[] => [
 `,
   ]),
 ];
+
+/** The same conflict in each of these files. */
+export const conflictsIn = (paths: readonly string[]): Fixture[] =>
+  paths.map((path) => {
+    const [fixture] = billing() as [Fixture];
+    return { ...fixture, file: { ...fixture.file, path } };
+  });

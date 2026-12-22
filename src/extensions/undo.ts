@@ -139,3 +139,23 @@ const start = (repoId: RepoId, direction: Direction) =>
 
 export const undoOperation = (repoId: RepoId) => start(repoId, "undo");
 export const redoOperation = (repoId: RepoId) => start(repoId, "redo");
+
+/** Takes back several operations that were made as one, the last first. */
+export async function undoOperations(repoId: RepoId, count: number): Promise<void> {
+  if (count === 1) return undoOperation(repoId);
+  const done = await runOperation({
+    repoId,
+    title: i18n.t("shell:undo.running"),
+    run: async (opId) => {
+      for (let i = 0; i < count; i++) {
+        const outcome = await undoLast(repoId, false, `${opId}-${i}`);
+        if (outcome.type === "changedSince") return false;
+      }
+      return true;
+    },
+    refresh: everything,
+  });
+  if (done) toast({ tone: "success", title: i18n.t("shell:undo.done") });
+  // Something changed since: the usual way asks what to do.
+  else if (done === false) await undoOperation(repoId);
+}

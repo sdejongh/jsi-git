@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   ArrowDown,
   ArrowDownToLine,
@@ -16,7 +17,7 @@ import { cn } from "@/components/cn";
 import { Menu } from "@/components/Menu";
 import { RelativeTime } from "@/components/Text";
 import { Tooltip } from "@/components/Tooltip";
-import type { IconType } from "@/components/types";
+import type { IconType, MenuEntry } from "@/components/types";
 import { availableCommands, executeCommand } from "@/extensions/actions";
 import type { Repository } from "@/ipc/types";
 import { useBackgroundFetch, useRunningOperation } from "@/stores/operations";
@@ -80,7 +81,7 @@ export function GuidedHeader({ repo }: { repo: Repository }) {
               <ChevronDown className="size-4" aria-hidden />
             </Button>
           }
-          entries={[
+          entries={() => [
             {
               id: "fetch",
               label: t("sync.fetch"),
@@ -104,6 +105,7 @@ export function GuidedHeader({ repo }: { repo: Repository }) {
               hint: repo.ahead > 0 ? `↑${repo.ahead}` : undefined,
               onSelect: () => void runPush(repo),
             },
+            ...syncCommands(t),
           ]}
         />
       </div>
@@ -117,6 +119,24 @@ export function GuidedHeader({ repo }: { repo: Repository }) {
       <HeaderProgress repo={repo} />
     </header>
   );
+}
+
+/** What features add under fetch, pull and push. */
+function syncCommands(t: TFunction<"shell">): MenuEntry[] {
+  const commands = availableCommands()
+    .filter((command) => command.syncMenu !== undefined)
+    .sort((a, b) => (a.syncMenu ?? 0) - (b.syncMenu ?? 0));
+  if (commands.length === 0) return [];
+  return [
+    { type: "separator", id: "features" },
+    ...commands.map((command) => ({
+      id: command.id,
+      label: t(command.title),
+      icon: command.icon,
+      shortcut: command.shortcut,
+      onSelect: () => void executeCommand(command),
+    })),
+  ];
 }
 
 function LastFetch({ repo, className }: { repo: Repository; className?: string }) {
@@ -251,7 +271,7 @@ export function VisualHeader({ repo }: { repo: Repository }) {
           <ToolbarButton
             key={command.id}
             icon={command.icon ?? RefreshCw}
-            label={t(command.title)}
+            label={t(command.toolbarTitle ?? command.title)}
             onClick={() => void executeCommand(command)}
           />
         ))}

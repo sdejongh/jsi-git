@@ -26,5 +26,32 @@
   "undo": "Annuler",
   "willBeLost_many": "Ces {{count}} éléments seront perdus",
   "willBeLost_one": "Cet élément sera perdu",
-  "willBeLost_other": "Ces {{count}} éléments seront perdus"
+  "willBeLost_other": "Ces {{count}} éléments seront perdus",
+  "refs": {
+    "label": "Branches et tags",
+    "local": "Branche locale",
+    "remote": "Branche distante",
+    "tag": "Tag",
+    "firstOf": "Les {{count}} premiers sur {{total}}",
+    "more_one": "et {{count}} autre",
+    "more_many": "et {{count}} autres",
+    "more_other": "et {{count}} autres"
+  },
+  "files": {
+    "label": "Fichiers modifiés",
+    "none": "Aucun fichier modifié",
+    "noDifference": "Aucune différence dans ce fichier",
+    "binary": "binaire",
+    "choose": "Choisir {{path}}",
+    "change": {
+      "added": "Ajouté",
+      "modified": "Modifié",
+      "deleted": "Supprimé",
+      "renamed": "Renommé",
+      "copied": "Copié",
+      "typeChanged": "Type modifié",
+      "unmerged": "En conflit"
+    }
+  },
+  "moreOptions": "Plus d’options"
 }

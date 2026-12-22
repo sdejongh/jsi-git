@@ -21,7 +21,9 @@
     }
   },
   "branch": {
-    "create": "New branch…",
+    "create": "New branch from {{name}}…",
+    "createNamed": "Create the branch “{{name}}”",
+    "commit": "commit {{hash}}",
     "current": "Current branch",
     "currentLabel": "Current branch",
     "detached": "Detached at",

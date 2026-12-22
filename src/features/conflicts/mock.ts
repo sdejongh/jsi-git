@@ -22,7 +22,16 @@ import {
 } from "@/ipc/mock";
 import type { MockRepo } from "@/ipc/mock/data";
 import type { FileStatus, Operation, OperationKind, RepoId, RepoSummary } from "@/ipc/types";
-import { billing, everyKind, type Fixture, shaders, shadersLater, stashed, writeRegions } from "./mockData";
+import {
+  billing,
+  conflictsIn,
+  everyKind,
+  type Fixture,
+  shaders,
+  shadersLater,
+  stashed,
+  writeRegions,
+} from "./mockData";
 import { choiceText, compose, findMarkers, type TextContent, toPieces } from "./model/regions";
 
 interface Entry extends Fixture {
@@ -34,6 +43,8 @@ interface State {
   open: Map<RepoPath, Entry>;
   /** What the operation left, to bring conflicts back. */
   initial: Map<RepoPath, Fixture>;
+  /** The files of the repository when last seen. */
+  files: FileStatus[];
   rerere: { isEnabled: boolean; autoUpdate: boolean; forgotten: Set<RepoPath> };
 }
 
@@ -54,10 +65,17 @@ function stateOf(repoId: RepoId): State {
     state = {
       open: new Map(),
       initial: new Map(),
+      files: repo.files,
       rerere: { isEnabled: true, autoUpdate: false, forgotten: new Set() },
     };
     states.set(repo, state);
     if (repo.summary.conflicts > 0) load(state, fixtures[repo.repo.name]?.() ?? []);
+  }
+  // Another list means that another operation started since, or was undone.
+  if (state.files !== repo.files) {
+    state.files = repo.files;
+    const paths = repo.files.filter((file) => file.conflict !== null).map((file) => file.path);
+    if (state.open.size === 0 && paths.length > 0) load(state, conflictsIn(paths));
   }
   return state;
 }

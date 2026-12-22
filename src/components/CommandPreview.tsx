@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "./Button";
 import { cn } from "./cn";
 
-/** Quotes one argument for display. The backend receives arguments as a list, never this text. */
+/** Quotes one argument for display, "…" being one still to fill in. Never sent to the backend. */
 export function quoteArgument(argument: string): string {
-  return /^[\w@%+=:,./~^{}-]+$/.test(argument) ? argument : `'${argument.replaceAll("'", "'\\''")}'`;
+  return argument === "…" || /^[\w@%+=:,./~^{}-]+$/.test(argument)
+    ? argument
+    : `'${argument.replaceAll("'", "'\\''")}'`;
 }
 
 /** Builds the text of a command from its arguments, leaving out empty optional ones. */
@@ -28,6 +30,7 @@ export function CommandPreview({ command, className }: CommandPreviewProps) {
   const [copied, setCopied] = useState(false);
   return (
     <div
+      data-command
       className={cn(
         "flex items-center gap-2 rounded-control border border-line bg-sunken py-1 pr-1 pl-3 compact:pl-2",
         className,

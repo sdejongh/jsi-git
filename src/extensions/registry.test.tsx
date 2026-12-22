@@ -1,5 +1,4 @@
 import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GitError } from "@/ipc/errors";
 import { changed, overrideMock } from "@/ipc/mock";
@@ -8,6 +7,7 @@ import { getRepositoryInfo } from "@/ipc/repo";
 import type { Branch } from "@/ipc/types";
 import { useOperations } from "@/stores/operations";
 import { prepare, renderInApp } from "@/test/app";
+import { clickInToast } from "@/test/toast";
 import { availableCommands, getAppContext, runCommand, runOperation } from "./actions";
 import { dropActionsFor } from "./dnd";
 import { buildRegistry, findConflicts, getRegistry, setRegistry } from "./registry";
@@ -130,13 +130,7 @@ describe("runOperation", () => {
     });
     expect(result).toBe(42);
     expect(await screen.findByText("Branch reset")).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Undo" });
-    // Radix ignores clicks in the toast area until the first toast has registered, one render later.
-    await vi.waitFor(
-      () => expect(button.closest("[role=region]")).not.toHaveStyle({ pointerEvents: "none" }),
-      { timeout: 5000, interval: 1 },
-    );
-    await userEvent.click(button);
+    await clickInToast("Undo");
     await vi.waitFor(() => expect(undo).toHaveBeenCalled());
   });
 
@@ -169,7 +163,7 @@ describe("runOperation", () => {
       title: "Switching",
       run: () => Promise.reject({ kind: "dirtyWorktree", message: "dirty" }),
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Reopen closed tab" }));
+    await clickInToast("Reopen closed tab");
     expect(run).toHaveBeenCalled();
     setRegistry(original);
   });

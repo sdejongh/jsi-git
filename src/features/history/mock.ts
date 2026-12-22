@@ -18,7 +18,7 @@ import type { LogQuery } from "@/bindings/LogQuery";
 import type { ShortlogOptions } from "@/bindings/ShortlogOptions";
 import { logCommand, type MockHandlers, mockError, mockRepo } from "@/ipc/mock";
 import type { DiffRequest } from "@/ipc/mock/diffs";
-import { bodyOf, filesOf, hunksOf, pushGraph, seedOf } from "@/ipc/mock/history";
+import { bodyOf, filesOf, hunksOf, isMade, pushGraph, seedOf } from "@/ipc/mock/history";
 import { worktreeChanges, worktreeDiff } from "@/ipc/mock/worktree";
 import type { RepoId } from "@/ipc/types";
 import { keepsGraph } from "./query";
@@ -48,6 +48,9 @@ function resolve(repoId: RepoId, revision: string): Commit {
   if (stash) {
     const parent = index.get(stash.base) as Commit;
     return { ...parent, oid: stash.oid, parents: [stash.base], subject: stash.message, refs: [] };
+  }
+  if (isMade(base) && !index.has(base)) {
+    return { ...(repo.commits[0] as Commit), oid: base, parents: [], refs: [] };
   }
   let commit = index.get(base);
   commit ??=

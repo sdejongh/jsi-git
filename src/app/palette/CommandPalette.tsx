@@ -43,8 +43,8 @@ function Palette({ onDone }: { onDone: () => void }) {
   const repositories = useRepositories();
   const openTab = useWorkspace((state) => state.openTab);
   const openSettings = useUi((state) => state.openSettings);
-  // Read once: the palette is modal, so what is available cannot change under it.
-  const [ctx] = useState(getAppContext);
+  // Read again when a repository changes: it may still be loading when the palette opens.
+  const ctx = getAppContext();
   // English titles are searched too, since many people know git's own words.
   const english = i18n.getFixedT("en");
   const run = (action: () => unknown) => () => {

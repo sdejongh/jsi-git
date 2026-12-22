@@ -371,11 +371,12 @@ function refresh(repo: MockRepo, path: string, own: Contents, origin: string | n
 /** Remembers how things are, so that the undo of this session puts them back. */
 export function restorePoint(repoId: RepoId, operation: string, detail: string | null = null): void {
   const repo = mockRepo(repoId);
-  const moves = operation === "commit" || operation === "amend";
+  const moves = ["commit", "amend", "merge", "rebase", "pull"].includes(operation);
   const changedRefs = moves ? [`refs/heads/${repo.summary.branch.name}`] : [];
   const entry = { ...undoEntry(operation, detail), changedRefs };
   repo.restores.set(entry.id, capture(repo));
   repo.undo.unshift(entry);
+  repo.redo.length = 0;
 }
 
 function capture(repo: MockRepo): Restore {
@@ -384,12 +385,16 @@ function capture(repo: MockRepo): Restore {
     files: repo.files,
     summary: repo.summary,
     branches: repo.branches,
+    tags: repo.tags,
+    stashes: repo.stashes,
     tree,
   });
   const { commits } = repo;
   return () => {
     const back = capture(repo);
     repo.files = saved.files;
+    repo.tags = saved.tags;
+    repo.stashes = saved.stashes;
     Object.assign(repo.summary, saved.summary);
     Object.assign(repo.branches, saved.branches);
     Object.assign(tree, saved.tree);

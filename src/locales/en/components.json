@@ -25,5 +25,31 @@
   "showDetails": "Show details",
   "undo": "Undo",
   "willBeLost_one": "This will be lost",
-  "willBeLost_other": "These {{count}} items will be lost"
+  "willBeLost_other": "These {{count}} items will be lost",
+  "refs": {
+    "label": "Branches and tags",
+    "local": "Local branch",
+    "remote": "Remote branch",
+    "tag": "Tag",
+    "firstOf": "The first {{count}} of {{total}}",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more"
+  },
+  "files": {
+    "label": "Changed files",
+    "none": "No file changed",
+    "noDifference": "No difference in this file",
+    "binary": "binary",
+    "choose": "Choose {{path}}",
+    "change": {
+      "added": "Added",
+      "modified": "Modified",
+      "deleted": "Deleted",
+      "renamed": "Renamed",
+      "copied": "Copied",
+      "typeChanged": "Type changed",
+      "unmerged": "In conflict"
+    }
+  },
+  "moreOptions": "More options"
 }

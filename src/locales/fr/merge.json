@@ -1,0 +1,203 @@
+{
+  "command": {
+    "merge": "Fusionner dans la branche actuelle…",
+    "toolbar": "Fusionner",
+    "rebase": "Rebaser la branche actuelle…"
+  },
+  "menu": {
+    "merge": "Fusionner dans {{into}}…",
+    "mergeCommit": "Fusionner jusqu’ici dans {{into}}…",
+    "mergeAll_one": "Fusionner {{count}} branche dans {{into}}…",
+    "mergeAll_many": "Fusionner {{count}} branches dans {{into}}…",
+    "mergeAll_other": "Fusionner {{count}} branches dans {{into}}…",
+    "mergeHere": "Fusionner une autre branche dans celle-ci…",
+    "switchAndMerge": "Passer à {{name}} et y fusionner une autre branche…",
+    "rebase": "Rebaser {{name}} sur cette branche…",
+    "rebaseThis": "Rebaser cette branche…",
+    "switchAndRebase": "Passer à {{name}} et la rebaser…"
+  },
+  "drop": {
+    "merge": "Fusionner {{source}} dans {{target}}…",
+    "switchAndMerge": "Passer à {{target}}, puis y fusionner {{source}}…",
+    "rebase": "Rebaser {{source}} sur {{target}}…",
+    "switchAndRebase": "Passer à {{source}}, puis la rebaser sur {{target}}…"
+  },
+  "merge": {
+    "title": "Fusionner dans {{into}}",
+    "running": "Fusion de {{names}}",
+    "done": "{{names}} : fusion dans {{into}} terminée",
+    "upToDate": "{{into}} a déjà tout ce que contient {{names}}",
+    "stopped": "La fusion de {{names}} n’est pas terminée"
+  },
+  "rebase": {
+    "title": "Rebaser {{name}}",
+    "running": "Rebase sur {{names}}",
+    "done": "{{into}} part maintenant de {{names}}",
+    "upToDate": "{{into}} part déjà de {{names}}",
+    "stopped": "Le rebase sur {{names}} n’est pas terminé",
+    "submit": "Rebaser",
+    "explain": "Un rebase retire vos commits puis les remet, un par un, au-dessus d’une autre branche. L’historique reste une ligne droite, mais les commits changent d’identifiant.",
+    "onto": "Au-dessus de",
+    "nothing": "{{name}} part déjà de {{onto}}. Il n’y a rien à faire.",
+    "forward": "{{name}} n’a aucun commit à elle. Elle avancera simplement jusqu’à {{onto}}.",
+    "preview_one": "{{count}} commit sera rejoué au-dessus de {{onto}}",
+    "preview_many": "{{count}} commits seront rejoués au-dessus de {{onto}}",
+    "preview_other": "{{count}} commits seront rejoués au-dessus de {{onto}}",
+    "pushed_one": "{{count}} de ces commits est déjà sur le dépôt distant",
+    "pushed_many": "{{count}} de ces commits sont déjà sur le dépôt distant",
+    "pushed_other": "{{count}} de ces commits sont déjà sur le dépôt distant",
+    "pushedHelp": "Leur identifiant changera : le prochain push devra remplacer la branche distante. À éviter si d’autres y travaillent.",
+    "merges": "Garder les commits de fusion",
+    "mergesHelp": "Sinon, leurs commits sont mis sur une seule ligne.",
+    "updateRefs": "Déplacer les branches rencontrées en chemin",
+    "updateRefsHelp": "Pour des branches empilées : chacune suit ses commits."
+  },
+  "result": {
+    "conflicts_one": "{{count}} fichier à résoudre",
+    "conflicts_many": "{{count}} fichiers à résoudre",
+    "conflicts_other": "{{count}} fichiers à résoudre",
+    "conflictsHelp": "Les deux côtés ont modifié les mêmes lignes. Choisissez ce qu’il faut garder, puis continuez.",
+    "refused": "Git n’a pas pu créer le commit. Un hook, la signature ou l’identité peuvent en être la cause : voyez l’activité.",
+    "stopped": "Le dépôt attend que vous continuiez ou que vous abandonniez.",
+    "autostash": "Vos modifications locales entrent en conflit avec le résultat",
+    "autostashHelp": "Elles sont aussi gardées dans un stash : rien n’est perdu.",
+    "ready": "Les changements de {{names}} sont prêts à être validés",
+    "readyHelp": "Vérifiez-les, puis créez le commit quand tout vous convient."
+  },
+  "dirty": {
+    "title": "Des modifications locales bloquent l’opération",
+    "help": "L’opération écraserait des fichiers que vous avez modifiés sans les valider. Rien n’a été fait.",
+    "autostash": "Les mettre de côté et réessayer",
+    "autostashHelp": "Git les remet tout seul en place à la fin."
+  },
+  "submit": {
+    "commit": "Fusionner",
+    "fastForward": "Avancer",
+    "conflicts": "Fusionner et résoudre les conflits",
+    "squash": "Préparer le commit",
+    "squashConflicts": "Préparer et résoudre les conflits",
+    "prepared": "Fusionner sans valider"
+  },
+  "sources": {
+    "title": "Intégrer les commits de",
+    "choose": "Choisir une branche, un tag ou un commit",
+    "add": "Ajouter une autre branche",
+    "remove": "Ne pas fusionner {{name}}",
+    "commits_one": "{{count}} commit",
+    "commits_many": "{{count}} commits",
+    "commits_other": "{{count}} commits"
+  },
+  "how": {
+    "title": "Comment",
+    "auto": "Laisser git choisir",
+    "autoHelp": "Avance simplement la branche quand cela suffit, et crée un commit de fusion sinon.",
+    "commit": "Toujours créer un commit de fusion",
+    "commitHelp": "Garde une trace de la branche dans l’historique.",
+    "squash": "Tout réunir en un seul commit (squash)",
+    "squashHelp": "Apporte les changements sans l’historique de la branche. Vous rédigez vous-même le commit.",
+    "forwardOnly": "Seulement si une avance rapide suffit",
+    "forwardOnlyHelp": "Refuse de fusionner quand les deux branches se sont séparées."
+  },
+  "message": "Message du commit de fusion",
+  "messageLater": "Il servira quand vous terminerez la fusion.",
+  "option": {
+    "autostash": "Mettre mes modifications locales de côté pendant ce temps",
+    "autostashHelp": "Git les range d’abord dans un stash, puis les remet à la fin.",
+    "stopsBeforeCommit": "S’arrêter avant le commit",
+    "stopsBeforeCommitHelp": "Pour vérifier ou ajuster d’abord le résultat.",
+    "signoff": "Ajouter une ligne Signed-off-by",
+    "signoffHelp": "Certains projets la demandent.",
+    "signs": "Signer le commit",
+    "signsHelp": "Avec la clé indiquée dans la configuration.",
+    "verifySignatures": "Refuser les branches non signées",
+    "verifySignaturesHelp": "Le dernier commit de chacune doit avoir une signature valide.",
+    "skipHooks": "Ignorer les hooks",
+    "skipHooksHelp": "Les vérifications du projet ne seront pas lancées.",
+    "allowsUnrelated": "Fusionner des historiques sans rapport",
+    "allowsUnrelatedHelp": "Pour deux dépôts commencés séparément."
+  },
+  "preview": {
+    "upToDate": "{{into}} a déjà tout",
+    "upToDateHelp": "Aucun commit de {{names}} ne manque. Il n’y a rien à fusionner.",
+    "fastForward": "{{into}} avancera jusqu’à {{names}}",
+    "fastForwardHelp_one": "{{count}} commit est ajouté. Pas besoin de commit de fusion, car {{into}} n’a rien de plus.",
+    "fastForwardHelp_many": "{{count}} commits sont ajoutés. Pas besoin de commit de fusion, car {{into}} n’a rien de plus.",
+    "fastForwardHelp_other": "{{count}} commits sont ajoutés. Pas besoin de commit de fusion, car {{into}} n’a rien de plus.",
+    "commit": "Un commit de fusion réunira {{names}} et {{into}}",
+    "commitHelp": "Il n’y a aucun conflit.",
+    "prepared": "La fusion sera prête à être validée",
+    "preparedHelp": "Il n’y a aucun conflit. Le commit vous attend.",
+    "conflicts_one": "{{count}} fichier demandera votre décision",
+    "conflicts_many": "{{count}} fichiers demanderont votre décision",
+    "conflicts_other": "{{count}} fichiers demanderont votre décision",
+    "conflictsHelp": "Les deux côtés ont modifié le même endroit. Vous choisissez ce qu’il faut garder, et vous pouvez abandonner à tout moment.",
+    "squash_one": "Les changements seront prêts à être validés sur {{into}}",
+    "squash_many": "Les changements seront prêts à être validés sur {{into}}",
+    "squash_other": "Les changements seront prêts à être validés sur {{into}}",
+    "squashHelp_one": "Le {{count}} commit de {{names}} n’en fait plus qu’un, dont vous écrivez le message.",
+    "squashHelp_many": "Les {{count}} commits de {{names}} n’en font plus qu’un, dont vous écrivez le message.",
+    "squashHelp_other": "Les {{count}} commits de {{names}} n’en font plus qu’un, dont vous écrivez le message.",
+    "squashConflicts_one": "{{count}} fichier demandera votre décision",
+    "squashConflicts_many": "{{count}} fichiers demanderont votre décision",
+    "squashConflicts_other": "{{count}} fichiers demanderont votre décision",
+    "squashConflictsHelp": "Résolvez-les, puis validez le tout.",
+    "notForward": "{{into}} ne peut pas simplement avancer",
+    "notForwardHelp": "Elle a des commits que {{names}} n’a pas. Choisissez une autre façon de fusionner.",
+    "unrelated": "{{names}} et {{into}} n’ont aucun commit en commun",
+    "unrelatedHelp": "Elles ont sans doute été commencées séparément. Les fusionner est rarement ce que l’on veut.",
+    "severalConflicts": "Ces branches ne peuvent pas être fusionnées d’un coup",
+    "severalConflictsHelp": "Git refuse de fusionner plusieurs branches quand il y a des conflits, et {{culprit}} en provoque. Fusionnez-les une par une.",
+    "files": "Fichiers en conflit",
+    "commits_one": "{{count}} commit ajouté",
+    "commits_many": "{{count}} commits ajoutés",
+    "commits_other": "{{count}} commits ajoutés",
+    "changes_one": "{{count}} fichier modifié",
+    "changes_many": "{{count}} fichiers modifiés",
+    "changes_other": "{{count}} fichiers modifiés"
+  },
+  "strategy": {
+    "favor": {
+      "label": "En cas de conflit, préférer",
+      "help": "Tranche sans demander, seulement là où les deux côtés ont modifié les mêmes lignes.",
+      "none": "Me demander",
+      "ours": "La branche actuelle",
+      "theirs": "La branche fusionnée"
+    },
+    "name": {
+      "label": "Stratégie",
+      "none": "Automatique",
+      "ort": "ort, l’habituelle",
+      "resolve": "resolve, pour les historiques simples",
+      "octopus": "octopus, pour plusieurs branches",
+      "ours": "ours, ignorer l’autre branche",
+      "subtree": "subtree, pour un projet dans un dossier",
+      "oursHelp": "Rien de l’autre branche n’est gardé : elle est seulement marquée comme fusionnée."
+    },
+    "whitespace": {
+      "label": "Différences d’espaces",
+      "none": "En tenir compte",
+      "carriageReturnAtLineEnd": "Ignorer les fins de ligne Windows",
+      "atLineEnd": "Ignorer celles en fin de ligne",
+      "amount": "Ignorer leur nombre",
+      "all": "Les ignorer toutes"
+    },
+    "algorithm": {
+      "label": "Méthode de comparaison",
+      "none": "Automatique",
+      "myers": "Myers",
+      "minimal": "Minimale",
+      "patience": "Patience",
+      "histogram": "Histogramme"
+    },
+    "renames": {
+      "label": "Ressemblance des fichiers renommés, en %",
+      "help": "À partir de quelle part commune un fichier déplacé est reconnu."
+    },
+    "subtree": {
+      "label": "Dossier de l’autre projet",
+      "help": "Quand ses fichiers sont dans un dossier de celui-ci."
+    },
+    "renormalize": "Normaliser les fins de ligne",
+    "renormalizeHelp": "Évite des conflits quand les règles de fin de ligne ont changé."
+  }
+}

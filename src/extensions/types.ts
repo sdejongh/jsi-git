@@ -91,6 +91,10 @@ interface CommandBase {
   danger?: boolean;
   /** Shows the command in the toolbar of Visual mode, in this order. */
   toolbar?: number;
+  /** Order in the menu next to the button of the header that fetches, pulls and pushes. */
+  syncMenu?: number;
+  /** One word for the toolbar, when the title is too long. */
+  toolbarTitle?: I18nKey;
 }
 
 export interface RepoCommand extends CommandBase {
@@ -144,8 +148,12 @@ export interface Targets {
   /** Several commits when several rows are selected, newest first. */
   commit: { repoId: RepoId; commits: CommitTarget[] };
   branch: { repoId: RepoId; branch: Branch };
+  /** Several branches selected together, local or remote. */
+  branches: { repoId: RepoId; branches: Branch[] };
   remote: { repoId: RepoId; remote: Remote };
   tag: { repoId: RepoId; tag: Tag };
+  /** Several tags selected together. */
+  tags: { repoId: RepoId; tags: Tag[] };
   stash: { repoId: RepoId; stash: StashEntry };
   file: {
     repoId: RepoId;
@@ -248,6 +256,8 @@ export interface Slots {
   "changes.footer": { repoId: RepoId };
   /** Under "Nothing to commit": other useful actions, as buttons. */
   "changes.clean": { repoId: RepoId };
+  /** Under the title of a commit in its details: what to do with it, as buttons. */
+  "history.commit": { repoId: RepoId; commit: CommitTarget };
 }
 
 export type SlotName = keyof Slots;

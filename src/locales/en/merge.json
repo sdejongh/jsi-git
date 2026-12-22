@@ -1,0 +1,191 @@
+{
+  "command": {
+    "merge": "Merge into the current branch…",
+    "toolbar": "Merge",
+    "rebase": "Rebase the current branch…"
+  },
+  "menu": {
+    "merge": "Merge into {{into}}…",
+    "mergeCommit": "Merge up to here into {{into}}…",
+    "mergeAll_one": "Merge {{count}} branch into {{into}}…",
+    "mergeAll_other": "Merge {{count}} branches into {{into}}…",
+    "mergeHere": "Merge another branch into this one…",
+    "switchAndMerge": "Switch to {{name}} and merge another branch into it…",
+    "rebase": "Rebase {{name}} onto this branch…",
+    "rebaseThis": "Rebase this branch…",
+    "switchAndRebase": "Switch to {{name}} and rebase it…"
+  },
+  "drop": {
+    "merge": "Merge {{source}} into {{target}}…",
+    "switchAndMerge": "Switch to {{target}}, then merge {{source}} into it…",
+    "rebase": "Rebase {{source}} onto {{target}}…",
+    "switchAndRebase": "Switch to {{source}}, then rebase it onto {{target}}…"
+  },
+  "merge": {
+    "title": "Merge into {{into}}",
+    "running": "Merging {{names}}",
+    "done": "{{names}} merged into {{into}}",
+    "upToDate": "{{into}} already has everything from {{names}}",
+    "stopped": "The merge of {{names}} did not finish"
+  },
+  "rebase": {
+    "title": "Rebase {{name}}",
+    "running": "Rebasing onto {{names}}",
+    "done": "{{into}} now starts from {{names}}",
+    "upToDate": "{{into}} already starts from {{names}}",
+    "stopped": "The rebase onto {{names}} did not finish",
+    "submit": "Rebase",
+    "explain": "A rebase takes your commits off and puts them back, one by one, on top of another branch. The history stays a straight line, but the commits get new ids.",
+    "onto": "On top of",
+    "nothing": "{{name}} already starts from {{onto}}. There is nothing to do.",
+    "forward": "{{name}} has no commit of its own. It will simply move to {{onto}}.",
+    "preview_one": "{{count}} commit will be replayed on top of {{onto}}",
+    "preview_other": "{{count}} commits will be replayed on top of {{onto}}",
+    "pushed_one": "{{count}} of these commits is already on the remote",
+    "pushed_other": "{{count}} of these commits are already on the remote",
+    "pushedHelp": "They will get new ids, so the next push will have to replace the remote branch. Avoid this if others work on it.",
+    "merges": "Keep the merge commits",
+    "mergesHelp": "Otherwise their commits are put in a single line.",
+    "updateRefs": "Move the branches found along the way",
+    "updateRefsHelp": "For branches stacked on one another: each follows its commits."
+  },
+  "result": {
+    "conflicts_one": "{{count}} file to resolve",
+    "conflicts_other": "{{count}} files to resolve",
+    "conflictsHelp": "Both sides changed the same lines. Choose what to keep, then continue.",
+    "refused": "Git could not make the commit. A hook, the signature or the identity may be the cause: see Activity.",
+    "stopped": "The repository is waiting for you to continue or to abort.",
+    "autostash": "Your local changes conflict with the result",
+    "autostashHelp": "They are also kept in a stash, so nothing is lost.",
+    "ready": "The changes of {{names}} are ready to commit",
+    "readyHelp": "Check them, then commit when you are satisfied."
+  },
+  "dirty": {
+    "title": "Local changes are in the way",
+    "help": "The operation would overwrite files that you have changed and not committed. Nothing was done.",
+    "autostash": "Set them aside and try again",
+    "autostashHelp": "Git puts them back by itself when it is done."
+  },
+  "submit": {
+    "commit": "Merge",
+    "fastForward": "Move forward",
+    "conflicts": "Merge and resolve conflicts",
+    "squash": "Prepare the commit",
+    "squashConflicts": "Prepare and resolve conflicts",
+    "prepared": "Merge without committing"
+  },
+  "sources": {
+    "title": "Bring in the commits of",
+    "choose": "Choose a branch, a tag or a commit",
+    "add": "Add another branch",
+    "remove": "Do not merge {{name}}",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits"
+  },
+  "how": {
+    "title": "How",
+    "auto": "Let git choose",
+    "autoHelp": "Moves the branch forward when that is enough, and makes a merge commit otherwise.",
+    "commit": "Always make a merge commit",
+    "commitHelp": "Keeps a trace of the branch in the history.",
+    "squash": "Squash into one commit",
+    "squashHelp": "Brings the changes without the history of the branch. You write the commit yourself.",
+    "forwardOnly": "Only if a simple move forward is enough",
+    "forwardOnlyHelp": "Refuses to merge when the two branches have separated."
+  },
+  "message": "Message of the merge commit",
+  "messageLater": "Used when you finish the merge.",
+  "option": {
+    "autostash": "Set my local changes aside meanwhile",
+    "autostashHelp": "Git stashes them first, and puts them back at the end.",
+    "stopsBeforeCommit": "Stop before committing",
+    "stopsBeforeCommitHelp": "To check or adjust the result first.",
+    "signoff": "Add a Signed-off-by line",
+    "signoffHelp": "Some projects ask for it.",
+    "signs": "Sign the commit",
+    "signsHelp": "With the key set in the configuration.",
+    "verifySignatures": "Refuse unsigned branches",
+    "verifySignaturesHelp": "The last commit of each one must have a valid signature.",
+    "skipHooks": "Skip the hooks",
+    "skipHooksHelp": "The checks of the project will not run.",
+    "allowsUnrelated": "Merge unrelated histories",
+    "allowsUnrelatedHelp": "For two repositories that were started separately."
+  },
+  "preview": {
+    "upToDate": "{{into}} already has everything",
+    "upToDateHelp": "No commit of {{names}} is missing. There is nothing to merge.",
+    "fastForward": "{{into}} will move forward to {{names}}",
+    "fastForwardHelp_one": "{{count}} commit is added. No merge commit is needed, because {{into}} has nothing of its own.",
+    "fastForwardHelp_other": "{{count}} commits are added. No merge commit is needed, because {{into}} has nothing of its own.",
+    "commit": "A merge commit will join {{names}} and {{into}}",
+    "commitHelp": "There is no conflict.",
+    "prepared": "The merge will be ready to commit",
+    "preparedHelp": "There is no conflict. The commit waits for you.",
+    "conflicts_one": "{{count}} file will need your decision",
+    "conflicts_other": "{{count}} files will need your decision",
+    "conflictsHelp": "Both sides changed the same place. You choose what to keep, and you can abort at any time.",
+    "squash_one": "The changes will be ready to commit on {{into}}",
+    "squash_other": "The changes will be ready to commit on {{into}}",
+    "squashHelp_one": "The {{count}} commit of {{names}} becomes one, whose message you write.",
+    "squashHelp_other": "The {{count}} commits of {{names}} become one, whose message you write.",
+    "squashConflicts_one": "{{count}} file will need your decision",
+    "squashConflicts_other": "{{count}} files will need your decision",
+    "squashConflictsHelp": "Resolve them, then commit the whole.",
+    "notForward": "{{into}} cannot simply move forward",
+    "notForwardHelp": "It has commits that {{names}} does not have. Choose another way to merge.",
+    "unrelated": "{{names}} and {{into}} have no commit in common",
+    "unrelatedHelp": "They were probably started separately. Merging them is rarely what one wants.",
+    "severalConflicts": "These branches cannot be merged at once",
+    "severalConflictsHelp": "Git refuses to merge several branches when there are conflicts, and {{culprit}} causes some. Merge them one by one.",
+    "files": "Files in conflict",
+    "commits_one": "{{count}} commit added",
+    "commits_other": "{{count}} commits added",
+    "changes_one": "{{count}} file changed",
+    "changes_other": "{{count}} files changed"
+  },
+  "strategy": {
+    "favor": {
+      "label": "In a conflict, prefer",
+      "help": "Decides without asking, only where both sides changed the same lines.",
+      "none": "Ask me",
+      "ours": "The current branch",
+      "theirs": "The merged branch"
+    },
+    "name": {
+      "label": "Strategy",
+      "none": "Automatic",
+      "ort": "ort, the usual one",
+      "resolve": "resolve, for simple histories",
+      "octopus": "octopus, for several branches",
+      "ours": "ours, ignore the other branch",
+      "subtree": "subtree, for a project in a folder",
+      "oursHelp": "Nothing of the other branch is kept: it is only marked as merged."
+    },
+    "whitespace": {
+      "label": "Differences in spaces",
+      "none": "Count them",
+      "carriageReturnAtLineEnd": "Ignore Windows line endings",
+      "atLineEnd": "Ignore those at the end of lines",
+      "amount": "Ignore their number",
+      "all": "Ignore them all"
+    },
+    "algorithm": {
+      "label": "Comparison method",
+      "none": "Automatic",
+      "myers": "Myers",
+      "minimal": "Minimal",
+      "patience": "Patience",
+      "histogram": "Histogram"
+    },
+    "renames": {
+      "label": "Similarity of renamed files, in %",
+      "help": "From how much in common a moved file is recognised."
+    },
+    "subtree": {
+      "label": "Folder of the other project",
+      "help": "When its files are in a folder of this one."
+    },
+    "renormalize": "Normalise line endings",
+    "renormalizeHelp": "Avoids conflicts when the line ending rules have changed."
+  }
+}

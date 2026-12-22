@@ -1,5 +1,6 @@
 import type { Commit } from "@/bindings/Commit";
 import type { ConflictKind } from "@/bindings/ConflictKind";
+import type { RefLabel } from "@/bindings/RefLabel";
 import type { Settings } from "@/bindings/Settings";
 import type {
   BranchList,
@@ -15,7 +16,7 @@ import type {
   Tag,
   UndoEntry,
 } from "../types";
-import { createHistory, createOid, createRandom, type Random } from "./history";
+import { createHistory, createOid, createRandom, refLabel } from "./history";
 
 /** Everything the mock backend knows about one repository. */
 export interface MockRepo {
@@ -63,7 +64,7 @@ const file = (path: string, staged: ChangeKind | null, unstaged: ChangeKind | nu
   unstaged,
 });
 export const untracked = (path: string): FileStatus => ({ ...noChange, path, kind: "untracked" });
-const conflicted = (path: string, conflict: ConflictKind = "bothModified"): FileStatus => ({
+export const conflicted = (path: string, conflict: ConflictKind = "bothModified"): FileStatus => ({
   ...noChange,
   path,
   kind: "conflicted",
@@ -265,55 +266,109 @@ const defaults: Settings = {
   tools: { gitPath: null, editor: null, terminal: null, diffTool: null, mergeTool: null },
 };
 
-/** The branch checked out comes first in `local`. */
-function createBranches(random: Random, repo: RegisteredRepo, seed: RepoSeed, commits: Commit[]): BranchList {
-  const at = (i: number) => {
-    const { oid, subject, author, committer } = commits[Math.min(i, commits.length - 1)] as Commit;
+const mainBranches = ["main", "develop", "release/4.2"];
+
+/** Commits of `tip` that `other` does not have. Looks at the recent history only. */
+export function countOnly(commits: readonly Commit[], tip: string, other: string): number {
+  const own = new Set([tip]);
+  const theirs = new Set([other]);
+  let count = 0;
+  for (const { oid, parents } of commits.slice(0, 3000)) {
+    for (const seen of [own, theirs]) if (seen.has(oid)) for (const parent of parents) seen.add(parent);
+    if (own.has(oid) && !theirs.has(oid)) count++;
+  }
+  return count;
+}
+
+/** The branch checked out comes first in `local`. The others are those labelled in the history, and more. */
+function createBranches(repo: RegisteredRepo, seed: RepoSeed, commits: Commit[]): BranchList {
+  const byOid = new Map(commits.slice(0, 3000).map((commit) => [commit.oid, commit]));
+  const at = (i: number) => (commits[Math.min(i, commits.length - 1)] as Commit).oid;
+  const labels = new Map(
+    commits.slice(0, 3000).flatMap((commit) => commit.refs.map((ref) => [ref.fullName, commit.oid] as const)),
+  );
+  const back = (oid: string, steps: number): string => {
+    const [parent] = byOid.get(oid)?.parents ?? [];
+    return steps === 0 || parent === undefined ? oid : back(parent, steps - 1);
+  };
+  const tip = (oid: string) => {
+    const { subject, author, committer } = byOid.get(oid) as Commit;
     return { oid, subject, authorName: author.name, time: committer.time };
   };
   const current = seed.branch ?? "main";
-  const names = [
-    "main",
-    "develop",
-    "feat/csv-export",
-    "feat/audit-log",
-    "fix/session-expiry",
-    "release/4.2",
-    "chore/deps",
-  ];
-  const upstreamOf = (name: string, ahead: number, behind: number, gone = false) => ({
-    name: `origin/${name}`,
-    fullName: `refs/remotes/origin/${name}`,
-    remote: "origin",
-    gone,
-    ahead,
-    behind,
-  });
+  const release = labels.get("refs/heads/release/4.2") ?? at(20);
+  const remoteTips: Record<string, string> = {
+    main: at(9),
+    develop: at(6),
+    "feat/csv-export": at(13),
+    "feat/audit-log": back(at(4), 1),
+    "release/4.2": release,
+    "renovate/all": at(24),
+  };
+  const localTips: Record<string, string> = {
+    main: remoteTips.main as string,
+    develop: back(remoteTips.develop as string, 3),
+    "feat/csv-export": remoteTips["feat/csv-export"] as string,
+    "feat/audit-log": at(4),
+    "fix/session-expiry": at(3),
+    "release/4.2": release,
+    "chore/deps": at(28),
+  };
+  for (const [name, oid] of labels) {
+    const [, kind, short = ""] = /^refs\/(heads|remotes\/origin)\/(.*)$/.exec(name) ?? [];
+    if (kind === "heads") localTips[short] = oid;
+    if (kind === "remotes/origin") remoteTips[short] = oid;
+  }
+  const isPublished = seed.upstream !== null;
+  if (!isPublished) for (const name in remoteTips) delete remoteTips[name];
+  const upstreamOf = (name: string, isHead: boolean) => {
+    const remote = remoteTips[name];
+    const isGone = remote === undefined;
+    if (isGone && (name !== "chore/deps" || !isPublished)) return null;
+    const local = localTips[name] as string;
+    return {
+      name: `origin/${name}`,
+      fullName: `refs/remotes/origin/${name}`,
+      remote: "origin",
+      gone: isGone,
+      ahead: isHead ? (seed.ahead ?? 0) : isGone ? 0 : countOnly(commits, local, remote),
+      behind: isHead ? (seed.behind ?? 0) : isGone ? 0 : countOnly(commits, remote, local),
+    };
+  };
   return {
-    local: [...new Set([current, ...names])].map((name, i) => {
+    local: [...new Set([current, ...mainBranches, ...Object.keys(localTips).sort()])].map((name) => {
       const isHead = name === current;
-      const published = isHead ? seed.upstream !== null : name !== "fix/session-expiry";
-      const ahead = isHead ? (seed.ahead ?? 0) : name === "feat/audit-log" ? 1 : 0;
-      const behind = isHead ? (seed.behind ?? 0) : name === "develop" ? 4 : 0;
       return {
         name,
         fullName: `refs/heads/${name}`,
         isHead,
-        upstream: published ? upstreamOf(name, ahead, behind, name === "chore/deps") : null,
-        worktree: isHead ? repo.path : null,
-        tip: at(isHead ? 0 : 3 + i * 4 + random.int(6)),
+        upstream: upstreamOf(name, isHead),
+        worktree: isHead ? repo.path : name === "release/4.2" ? `${repo.path}-release` : null,
+        tip: tip(localTips[name] as string),
       };
     }),
-    remote: ["main", "develop", "feat/csv-export", "feat/audit-log", "release/4.2", "renovate/all"].map(
-      (name, i) => ({
-        name,
-        fullName: `refs/remotes/origin/${name}`,
-        remote: "origin",
-        isDefault: name === "main",
-        tip: at(2 + i * 5),
-      }),
-    ),
+    remote: Object.keys(remoteTips).map((name) => ({
+      name,
+      fullName: `refs/remotes/origin/${name}`,
+      remote: "origin",
+      isDefault: name === "main",
+      tip: tip(remoteTips[name] as string),
+    })),
   };
+}
+
+/** Puts the names of the branches on the commits they lead to. */
+function labelCommits(commits: Commit[], { local, remote }: BranchList): Commit[] {
+  const labels = new Map<string, RefLabel[]>();
+  const add = (oid: string, label: RefLabel) => labels.set(oid, [...(labels.get(oid) ?? []), label]);
+  for (const branch of local) add(branch.tip.oid, refLabel("localBranch", branch.name, branch.isHead));
+  for (const branch of remote) add(branch.tip.oid, refLabel("remoteBranch", `origin/${branch.name}`));
+  return commits.map((commit) => {
+    const added = labels.get(commit.oid);
+    if (!added) return commit;
+    const known = new Set(commit.refs.map((ref) => ref.fullName));
+    return { ...commit, refs: [...commit.refs, ...added.filter((ref) => !known.has(ref.fullName))] };
+  });
 }
 
 const hoursAgo = (hours: number) => Date.now() - hours * 3_600_000;
@@ -341,14 +396,20 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
   const upstream = seed.upstream === undefined ? `origin/${branch}` : seed.upstream;
   let history: Commit[] | undefined;
   let branches: BranchList | undefined;
+  let tags: Tag[] | undefined;
+  let stashes: StashEntry[] | undefined;
   const commits = () => {
-    const count = seed.commits ?? 420;
-    history ??= createHistory({ random, count, branch, upstream, ahead, behind, width: seed.width });
+    if (!history) {
+      const count = seed.commits ?? 420;
+      history = createHistory({ random, count, branch, upstream, ahead, behind, width: seed.width });
+      branches = createBranches(repo, seed, history);
+      history = labelCommits(history, branches);
+    }
     return history;
   };
   const allBranches = () => {
-    branches ??= createBranches(createRandom(i + 500), repo, seed, commits());
-    return branches;
+    commits();
+    return branches as BranchList;
   };
   const oidOf = (name: string) => allBranches().local.find((item) => item.name === name)?.tip.oid ?? name;
   const operation = seed.operation && {
@@ -403,25 +464,41 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
     get commits() {
       return commits();
     },
+    set commits(list) {
+      history = list;
+    },
     get branches() {
       return allBranches();
     },
+    set branches(list) {
+      branches = list;
+    },
     get tags() {
-      return commits().flatMap((commit) =>
+      tags ??= commits().flatMap((commit) =>
         commit.refs
           .filter((ref) => ref.kind === "tag")
-          .map(({ name }) => ({
-            name,
-            fullName: `refs/tags/${name}`,
-            target: commit.oid,
-            annotation: { oid: createOid(random), taggerName: commit.author.name, isSigned: false },
-            subject: name,
-            time: commit.committer.time,
-          })),
+          .map(({ name }) => {
+            // Versions are annotated, half of them signed. Other names, such as "stable", are lightweight.
+            const isVersion = /^v\d/.test(name);
+            const isSigned = random.next() < 0.5;
+            const annotation = { oid: createOid(random), taggerName: commit.author.name, isSigned };
+            return {
+              name,
+              fullName: `refs/tags/${name}`,
+              target: commit.oid,
+              annotation: isVersion ? annotation : null,
+              subject: isVersion ? `Version ${name.slice(1)}` : commit.subject,
+              time: commit.committer.time,
+            };
+          }),
       );
+      return tags;
+    },
+    set tags(list) {
+      tags = list;
     },
     get stashes() {
-      if (i !== 0) return [];
+      if (stashes) return stashes;
       const stash = (index: number, base: number, message: string, hours: number) => ({
         index,
         oid: createOid(createRandom(900 + index)),
@@ -431,10 +508,15 @@ export function createMockRepo(repo: RegisteredRepo, seed: RepoSeed, i: number):
         time: Math.floor(hoursAgo(hours) / 1000),
         hasUntracked: index === 0,
       });
-      return [
-        stash(0, 0, `On ${branch}: sliding window`, 2),
-        stash(1, 7, "On develop: local TLS setup", 190),
-      ];
+      // Only the first repository starts with stashes.
+      stashes =
+        i > 0
+          ? []
+          : [stash(0, 0, `On ${branch}: sliding window`, 2), stash(1, 7, "On develop: local TLS setup", 190)];
+      return stashes;
+    },
+    set stashes(list) {
+      stashes = list;
     },
     undo: seed.lastOperation ? [undoEntry(seed.lastOperation, null, hoursAgo(1))] : [],
     redo: [],

@@ -39,6 +39,11 @@ function closeOverlay(id: number, result: unknown) {
   item?.resolve(result);
 }
 
+/** Closes them all without an answer. For tests: they outlive what opened them. */
+export function closeDialogs(): void {
+  for (const { id } of useOverlays.getState().items) closeOverlay(id, undefined);
+}
+
 /** For the content of `openDialog`. */
 export function useDialogHandle<R = void>(): OverlayHandle<R> {
   const handle = useContext(OverlayContext);

@@ -239,14 +239,16 @@ const changedPaths = [
 const fileKinds = ["modified", "modified", "modified", "added", "deleted", "renamed"] as const;
 
 export interface MadeCommit {
-  body: string;
   files: FileChange[];
-  hunks: Map<string, DiffHunk[]>;
+  /** Without them, they are invented too. */
+  body?: string;
+  hunks?: Map<string, DiffHunk[]>;
 }
 
 /** Commits made in this session. The content of the others is invented when asked for. */
 const made = new Map<string, MadeCommit>();
 export const recordCommit = (oid: string, commit: MadeCommit) => made.set(oid, commit);
+export const isMade = (oid: string) => made.has(oid);
 
 /** The files a commit changed, always the same for a commit. */
 export function filesOf(oid: string): FileChange[] {
@@ -286,7 +288,7 @@ const code = [
 /** A plausible hunk about `path` in `oid`. */
 export function hunksOf(oid: string, path: string, start = 12): DiffHunk[] {
   const own = made.get(oid);
-  if (own) return own.hunks.get(path) ?? [];
+  if (own?.hunks) return own.hunks.get(path) ?? [];
   const random = createRandom(seedOf(`${oid}:${path}`));
   let oldLine = start;
   let newLine = start;
@@ -315,7 +317,7 @@ export function hunksOf(oid: string, path: string, start = 12): DiffHunk[] {
 
 export function bodyOf(commit: Commit): string {
   const own = made.get(commit.oid);
-  if (own) return own.body;
+  if (own?.body !== undefined) return own.body;
   if (commit.parents.length > 1 || seedOf(commit.oid) % 3 === 0) return "";
   return "The previous version counted requests per minute, so a client could send twice the limit across the boundary. A bucket that refills continuously has no boundary.\n\nRefs: HRB-214";
 }

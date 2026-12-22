@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import type { RefLabel } from "@/bindings/RefLabel";
 import { cn } from "@/components/cn";
 import { useDragSource, useDropTarget } from "@/extensions/dnd";
-import type { Branch, RepoId } from "@/ipc/types";
+import { TargetMenu } from "@/extensions/targets";
+import type { Branch, RepoId, Tag as TagEntry } from "@/ipc/types";
+import { useSettings } from "@/stores/settings";
 import { groupRefs, type RefGroup } from "./refs";
 
 const icons: Record<RefLabel["kind"], LucideIcon> = {
@@ -60,13 +62,15 @@ export interface RefBadgesProps {
   /** Badges shown before the rest is counted. All of them by default. */
   max?: number;
   color?: number;
-  /** With both, the badges of known branches can be dragged and dropped on. */
+  /** Needed for the menus. In Visual, branches can also be dragged and dropped on one another. */
   repoId?: RepoId;
+  /** By full name. */
   branches?: ReadonlyMap<string, Branch>;
+  tags?: ReadonlyMap<string, TagEntry>;
   className?: string;
 }
 
-export function RefBadges({ refs, max, color, repoId, branches, className }: RefBadgesProps) {
+export function RefBadges({ refs, max, color, repoId, branches, tags, className }: RefBadgesProps) {
   const { t } = useTranslation("history");
   const groups = groupRefs(refs);
   const shown = max === undefined ? groups : groups.slice(0, max);
@@ -74,7 +78,18 @@ export function RefBadges({ refs, max, color, repoId, branches, className }: Ref
   return (
     <>
       {shown.map((group) => {
-        const branch = branches?.get(group.labels[0]?.fullName ?? "");
+        const fullName = group.labels[0]?.fullName ?? "";
+        const branch = branches?.get(fullName);
+        const tag = tags?.get(fullName);
+        if (tag && repoId) {
+          return (
+            <TargetMenu key={group.key} type="tag" target={{ repoId, tag }}>
+              <span className="flex min-w-0">
+                <RefBadge group={group} color={color} className={className} />
+              </span>
+            </TargetMenu>
+          );
+        }
         return branch && repoId ? (
           <BranchBadge
             key={group.key}
@@ -122,17 +137,20 @@ function BranchBadge({
       {branch.name}
     </>
   );
-  const drag = useDragSource("branch", target, { id, preview });
+  const isVisual = useSettings((state) => state.mode === "visual");
+  const drag = useDragSource("branch", target, { id, preview, disabled: !isVisual });
   const drop = useDropTarget("branch", target, { id });
   return (
-    <span ref={drop.ref as Ref<HTMLSpanElement>} className="flex min-w-0">
-      <span {...drag.props} className="flex min-w-0">
-        <RefBadge
-          group={group}
-          color={color}
-          className={cn(className, drop.over && "outline-2 outline-focus", drag.dragging && "opacity-50")}
-        />
+    <TargetMenu type="branch" target={target}>
+      <span ref={drop.ref as Ref<HTMLSpanElement>} className="flex min-w-0">
+        <span {...drag.props} className="flex min-w-0">
+          <RefBadge
+            group={group}
+            color={color}
+            className={cn(className, drop.over && "outline-2 outline-focus", drag.dragging && "opacity-50")}
+          />
+        </span>
       </span>
-    </span>
+    </TargetMenu>
   );
 }
