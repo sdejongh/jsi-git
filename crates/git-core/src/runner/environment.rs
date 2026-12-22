@@ -103,8 +103,8 @@ pub(super) fn configure(command: &mut Command, mode: CommandMode, extra: &[(Stri
 }
 
 /// An AppImage starts with search paths pointing to the libraries it bundles. The system's git,
-/// ssh and hooks must not load those.
-fn strip_appimage(command: &mut Command) {
+/// ssh and hooks must not load those, nor any other program the app starts.
+pub fn strip_appimage(command: &mut Command) {
     let Some(root) = env::var_os("APPDIR").filter(|root| !root.is_empty()) else {
         return;
     };

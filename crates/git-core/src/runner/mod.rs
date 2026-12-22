@@ -24,6 +24,7 @@ use ts_rs::TS;
 
 pub use binary::{Feature, GitBinary, GitVersion, MINIMUM_VERSION};
 pub use command::{Cmd, Output, StreamEvent};
+pub use environment::strip_appimage;
 pub use progress::Progress;
 pub use redact::redact;
 
