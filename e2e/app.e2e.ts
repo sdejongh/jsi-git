@@ -37,23 +37,6 @@ async function open(folder: string): Promise<void> {
 const headOf = (folder: string) => desk.git(folder, "rev-parse", "HEAD");
 const branchOf = (folder: string) => desk.git(folder, "branch", "--show-current");
 
-/** A repository, its bare remote, and the clone of a colleague. */
-function share(name: string) {
-  const folder = desk.repository(name);
-  const remote = desk.path("server", `${name}.git`);
-  desk.git(desk.root, "init", "--quiet", "--bare", remote);
-  desk.git(folder, "remote", "add", "origin", remote);
-  desk.git(folder, "push", "--quiet", "--set-upstream", "origin", "main");
-  const colleague = desk.path("colleague", name);
-  desk.git(desk.root, "clone", "--quiet", remote, colleague);
-  const publish = (file: string, content: string, message: string) => {
-    const oid = desk.commit(colleague, file, content, message);
-    desk.git(colleague, "push", "--quiet");
-    return oid;
-  };
-  return { folder, remote, publish };
-}
-
 describe("first start", () => {
   it("welcomes, then opens a repository in a tab", async () => {
     const folder = desk.repository("été à Liège");
@@ -202,7 +185,7 @@ describe("a commit", () => {
   });
 
   it("warns before undoing a commit that is on the remote", async () => {
-    const { folder, remote } = share("public");
+    const { folder, remote } = desk.share("public");
     await open(folder);
     desk.write(join(folder, "README.md"), "# public\n\nMore\n");
     await app.fill("Summary", "docs: say more");
@@ -228,7 +211,7 @@ describe("a commit", () => {
 
 describe("with a remote", () => {
   it("fetches, pulls and pushes", async () => {
-    const { folder, remote, publish } = share("shared");
+    const { folder, remote, publish } = desk.share("shared");
     await open(folder);
     const theirs = publish("theirs.txt", "theirs\n", "feat: from a colleague");
     await app.clickAbove("Fetch");
@@ -243,7 +226,7 @@ describe("with a remote", () => {
   });
 
   it("explains a refused push, asks how to combine, and undoes the pull", async () => {
-    const { folder, remote, publish } = share("diverged");
+    const { folder, remote, publish } = desk.share("diverged");
     await open(folder);
     const ours = desk.commit(folder, "ours.txt", "ours\n", "feat: from here");
     await app.see("Push 1 commit");
@@ -280,7 +263,7 @@ describe("with a remote", () => {
   });
 
   it("gives a branch started from another one its own place on the remote", async () => {
-    const { folder, remote } = share("started");
+    const { folder, remote } = desk.share("started");
     desk.git(folder, "switch", "--quiet", "--create", "topic", "--track", "origin/main");
     const ours = desk.commit(folder, "topic.txt", "topic\n", "feat: a topic");
     await open(folder);
@@ -313,7 +296,7 @@ describe("with a remote", () => {
   });
 
   it("clones from a server that asks for a password, and never shows or writes it", async () => {
-    const { remote } = share("private");
+    const { remote } = desk.share("private");
     const password = "s3cret-from-the-test";
     const server = await serveGit(join(remote, ".."), { name: "robin", password }, desk.env);
     try {

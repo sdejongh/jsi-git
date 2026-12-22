@@ -87,6 +87,23 @@ export class Desk {
     return folder;
   }
 
+  /** A repository, its bare remote, and the clone of a colleague. */
+  share(name: string) {
+    const folder = this.repository(name);
+    const remote = this.path("server", `${name}.git`);
+    this.git(this.root, "init", "--quiet", "--bare", remote);
+    this.git(folder, "remote", "add", "origin", remote);
+    this.git(folder, "push", "--quiet", "--set-upstream", "origin", "main");
+    const colleague = this.path("colleague", name);
+    this.git(this.root, "clone", "--quiet", remote, colleague);
+    const publish = (file: string, content: string, message: string) => {
+      const oid = this.commit(colleague, file, content, message);
+      this.git(colleague, "push", "--quiet", "origin", "HEAD");
+      return oid;
+    };
+    return { folder, remote, colleague, publish };
+  }
+
   remove(): void {
     if (this.root.startsWith(homedir())) throw new Error(`Refusing to delete ${this.root}`);
     rmSync(this.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -225,7 +242,7 @@ export class App {
   /** Types in the field with this label. */
   async fill(label: string, value: string): Promise<void> {
     const field = this.browser.$(
-      `//input[@aria-label=${literal(label)} or @id=//label[normalize-space(.)=${literal(label)}]/@for]`,
+      `//*[self::input or self::textarea][@aria-label=${literal(label)} or @id=//label[normalize-space(.)=${literal(label)}]/@for]`,
     );
     await field.waitForDisplayed({ timeout: 15_000, timeoutMsg: `No field labelled "${label}"` });
     await field.setValue(value);
