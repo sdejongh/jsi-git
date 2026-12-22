@@ -20,6 +20,7 @@ use crate::{
     runner::{Cmd, Git, StreamEvent},
     text,
     validate::{BranchName, RemoteUrl, no_nul},
+    worktree::{self, WorktreeContent},
 };
 
 const GITLINK: &[u8] = b"160000";
@@ -57,6 +58,13 @@ pub struct Submodule {
     /// The commit the index records. `None` while in conflict.
     pub recorded: Option<String>,
     pub checked_out: Option<String>,
+    /// Commits checked out that the recorded one does not have. `None` if the two are the same, or
+    /// if one of them is not here.
+    pub ahead: Option<u32>,
+    /// Commits of the recorded one that are not checked out.
+    pub behind: Option<u32>,
+    /// Commits that `update --remote` would bring, as of the last fetch. `None` if unknown.
+    pub incoming: Option<u32>,
     pub state: SubmoduleState,
     pub has_modified_files: bool,
     pub has_untracked_files: bool,
@@ -125,6 +133,9 @@ async fn collect(
             name: name.clone(),
             recorded,
             checked_out: None,
+            ahead: None,
+            behind: None,
+            incoming: None,
             state: SubmoduleState::NotInitialized,
             has_modified_files: false,
             has_untracked_files: false,
@@ -140,6 +151,7 @@ async fn collect(
                 .run()
                 .await?;
             submodule.checked_out = head.success().then(|| head.text());
+            compare(&inside, &mut submodule).await?;
             let status = inside
                 .read("status")
                 .args([
@@ -190,6 +202,76 @@ async fn collect(
         }
     }
     Ok(())
+}
+
+/// Tells how far the commit checked out is from the recorded one and from the branch followed.
+async fn compare(inside: &Git, submodule: &mut Submodule) -> Result<()> {
+    if submodule.checked_out.is_none() {
+        return Ok(());
+    }
+    let count = async |range: String| -> Result<Option<(u32, u32)>> {
+        let output = inside
+            .read("rev-list")
+            .args(["--left-right", "--count"])
+            .rev(range)
+            // 128: one of the commits was not fetched, or there is no such branch.
+            .ok_codes(&[0, 128])
+            .run()
+            .await?;
+        let text = output.text();
+        let mut words = text.split_whitespace().map(str::parse);
+        Ok(match (output.success(), words.next(), words.next()) {
+            (true, Some(Ok(left)), Some(Ok(right))) => Some((left, right)),
+            _ => None,
+        })
+    };
+    if let Some(recorded) = &submodule.recorded
+        && submodule.recorded != submodule.checked_out
+        && let Some((behind, ahead)) = count(format!("{recorded}...HEAD")).await?
+    {
+        submodule.ahead = Some(ahead);
+        submodule.behind = Some(behind);
+    }
+    // "." is the name of the branch of the repository around it.
+    let followed = submodule.branch.as_deref().unwrap_or("HEAD");
+    if followed != "." {
+        let range = format!("HEAD...refs/remotes/origin/{followed}");
+        submodule.incoming = count(range).await?.map(|(_, incoming)| incoming);
+    }
+    Ok(())
+}
+
+/// What [`deinit`] and [`remove`] would delete in a submodule and in those inside it: the files that no
+/// commit has, by their path from the top repository. Without `force` they refuse for the changed and
+/// the untracked ones, but **delete the ignored ones**. The commits stay in the repository around it,
+/// though nothing leads to those of `only_here` any more.
+pub async fn content(git: &Git, path: &RepoPath) -> Result<WorktreeContent> {
+    let mut content = WorktreeContent::default();
+    for submodule in list(git, true).await? {
+        let inside = submodule.path.as_bytes().strip_prefix(path.as_bytes());
+        // Without a commit checked out, git would read the repository around it instead.
+        if submodule.checked_out.is_none()
+            || !inside.is_some_and(|rest| rest.is_empty() || rest.starts_with(b"/"))
+        {
+            continue;
+        }
+        let directory = &submodule.path;
+        let files = worktree::files_of(&git.at(directory.under(git.cwd())?)).await?;
+        content.only_here += files.only_here;
+        let from_top = |file: RepoPath| {
+            RepoPath::from_git([directory.as_bytes(), b"/", file.as_bytes()].concat())
+        };
+        content
+            .changed
+            .extend(files.changed.into_iter().map(from_top));
+        content
+            .untracked
+            .extend(files.untracked.into_iter().map(from_top));
+        content
+            .ignored
+            .extend(files.ignored.into_iter().map(from_top));
+    }
+    Ok(content)
 }
 
 struct Declaration {

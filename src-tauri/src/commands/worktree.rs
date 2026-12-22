@@ -3,7 +3,10 @@
 use git_core::{
     files::DiskPath,
     undo::SnapshotRequest,
-    worktree::{self, AddWorktreeOptions, RemoveWorktreeOptions, Worktree, WorktreeCheckout},
+    worktree::{
+        self, AddWorktreeOptions, RemoveWorktreeOptions, Worktree, WorktreeCheckout,
+        WorktreeContent,
+    },
 };
 
 use super::{State, require_confirmation};
@@ -17,6 +20,19 @@ pub async fn worktree_list(state: State<'_>, repo_id: RepoId) -> AppResult<Vec<W
     state
         .read(&repo_id, "worktree_list")
         .run(|git| async move { worktree::list(&git).await })
+        .await
+}
+
+/// What `worktree_remove` would delete: changes, new files, ignored ones, commits without a branch.
+#[tauri::command]
+pub async fn worktree_content(
+    state: State<'_>,
+    repo_id: RepoId,
+    path: DiskPath,
+) -> AppResult<WorktreeContent> {
+    state
+        .read(&repo_id, "worktree_content")
+        .run(|git| async move { worktree::content(&git, &path).await })
         .await
 }
 
@@ -43,7 +59,8 @@ pub async fn worktree_add(
         .await
 }
 
-/// Deletes the directory of a worktree, ignored files included. With `force` or `locked`, its
+/// Deletes the directory of a worktree, ignored files included. Needs `confirmed` when
+/// `worktree_content` lists something. With `force` or `locked`, its
 /// changes are lost for good: needs `confirmed`.
 #[tauri::command]
 pub async fn worktree_remove(
@@ -55,8 +72,19 @@ pub async fn worktree_remove(
     op_id: Option<OpId>,
 ) -> AppResult<()> {
     let options = options.unwrap_or_default();
+    const LOSS: &str = "removing a worktree with its changes";
     if options.force || options.locked {
-        require_confirmation(confirmed, "removing a worktree with its changes")?;
+        require_confirmation(confirmed, LOSS)?;
+    } else if confirmed != Some(true) && path.as_path().exists() {
+        // Git asks for `force` for the other files, but deletes these without a word.
+        let target = path.clone();
+        let content = state
+            .read(&repo_id, "worktree_content")
+            .run(|git| async move { worktree::content(&git, &target).await })
+            .await?;
+        if !content.ignored.is_empty() || content.only_here > 0 {
+            require_confirmation(confirmed, LOSS)?;
+        }
     }
     state
         .write(&repo_id, "worktree_remove")

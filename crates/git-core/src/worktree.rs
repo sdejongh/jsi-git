@@ -6,11 +6,13 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    error::Result,
+    error::{GitError, GitErrorKind, Result},
     files::DiskPath,
     parse::split_once,
-    repo,
+    path::RepoPath,
+    repo::{self, Head},
     runner::{Feature, Git},
+    status::{FileKind, StatusOptions, UntrackedFiles, status},
     text,
     validate::{BranchName, Revision, no_nul},
 };
@@ -95,6 +97,68 @@ fn is_temporary(worktree: &Worktree) -> bool {
     let name = worktree.path.as_path().file_name().unwrap_or_default();
     name.to_string_lossy()
         .starts_with(crate::rebase::PLAN_WORKTREE_PREFIX)
+}
+
+/// What removing a worktree, or emptying a submodule, would delete with it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct WorktreeContent {
+    /// Tracked files with changes, in conflict or not.
+    pub changed: Vec<RepoPath>,
+    /// A new directory counts as one entry.
+    pub untracked: Vec<RepoPath>,
+    /// Ignored files and directories. `remove` deletes them without asking for `force`.
+    pub ignored: Vec<RepoPath>,
+    /// Commits of a detached HEAD that no branch nor tag leads to.
+    pub only_here: u32,
+}
+
+/// What is only in `inside`.
+pub(crate) async fn files_of(inside: &Git) -> Result<WorktreeContent> {
+    let options = StatusOptions {
+        untracked: UntrackedFiles::Directories,
+        ignored: true,
+    };
+    let mut content = WorktreeContent::default();
+    for file in status(inside, &options).await?.files {
+        match file.kind {
+            FileKind::Tracked | FileKind::Conflicted => content.changed.push(file.path),
+            FileKind::Untracked => content.untracked.push(file.path),
+            FileKind::Ignored => content.ignored.push(file.path),
+        }
+    }
+    if let Head::Detached { oid } = repo::head(inside).await? {
+        let count = inside
+            .read("rev-list")
+            .args(["--count", &oid])
+            .args(["--not", "--branches", "--tags", "--remotes"])
+            .run()
+            .await?;
+        content.only_here = count
+            .text()
+            .parse()
+            .map_err(|_| GitError::parse("a number of commits", count.text()))?;
+    }
+    Ok(content)
+}
+
+/// Reads a worktree of this repository from another one. Read it again just before a removal.
+pub async fn content(git: &Git, path: &DiskPath) -> Result<WorktreeContent> {
+    // Only in a directory that git knows: nothing runs in another one.
+    let worktree = list(git).await?;
+    let real = |path: &DiskPath| std::fs::canonicalize(path.as_path()).ok();
+    let wanted = real(path);
+    let worktree = worktree.iter().find(|worktree| {
+        worktree.path == *path || (wanted.is_some() && real(&worktree.path) == wanted)
+    });
+    if worktree.is_none_or(|worktree| worktree.is_bare) {
+        return Err(GitError::new(
+            GitErrorKind::PathNotFound,
+            format!("'{}' is not a worktree", path.as_path().display()),
+        ));
+    }
+    files_of(&git.at(path.as_path())).await
 }
 
 /// What a new worktree checks out.

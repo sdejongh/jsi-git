@@ -9,12 +9,81 @@ use ts_rs::TS;
 use crate::{
     error::{GitError, GitErrorKind, Result},
     path::RepoPath,
+    repo::{self, Head},
     runner::{Cmd, Git},
+    text,
     validate::{BranchName, RemoteUrl, Revision, no_nul},
 };
 
 pub async fn is_installed(git: &Git) -> Result<bool> {
     git.has_subcommand("subtree").await
+}
+
+/// A directory that `git subtree` added. Nothing records where it comes from: ask the user.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Subtree {
+    pub prefix: RepoPath,
+    /// Added as a single commit: `pull` and `merge` need the same option.
+    pub squash: bool,
+    /// The last commit of the other repository that the history names. A merge without `squash`
+    /// leaves no trace of it.
+    pub commit: Option<String>,
+    /// When, in seconds since the epoch.
+    pub time: i64,
+}
+
+/// The directories of HEAD that `git subtree` added, found by the lines it leaves in messages.
+/// Reads the whole history. Works without `git subtree`.
+pub async fn list(git: &Git) -> Result<Vec<Subtree>> {
+    if matches!(repo::head(git).await?, Head::Unborn { .. }) {
+        return Ok(Vec::new());
+    }
+    let output = git
+        .read("log")
+        .args(["-z", "--fixed-strings", "--grep=git-subtree-dir: "])
+        .args(["--no-show-signature", "--format=%ct%x00%B"])
+        .run()
+        .await?;
+    let mut found: Vec<Subtree> = Vec::new();
+    let mut fields = output.nul_fields();
+    while let (Some(time), Some(message)) = (fields.next(), fields.next()) {
+        let line = |key: &str| {
+            let mut lines = message.split(|byte| *byte == b'\n');
+            lines.find_map(|line| line.strip_prefix(key.as_bytes()))
+        };
+        let Some(directory) = line("git-subtree-dir: ") else {
+            continue;
+        };
+        // Written in a message by anyone: it must be a path of this repository.
+        let directory = directory.trim_ascii_end();
+        let Ok(prefix) = RepoPath::new(directory.strip_suffix(b"/").unwrap_or(directory)) else {
+            continue;
+        };
+        if found.iter().any(|subtree| subtree.prefix == prefix) {
+            continue;
+        }
+        let present = git
+            .read("ls-tree")
+            .args(["-d", "-z", "--name-only", "HEAD"])
+            .paths([&prefix])
+            .run()
+            .await?;
+        if present.nul_fields().next().is_none() {
+            continue;
+        }
+        found.push(Subtree {
+            squash: line("git-subtree-mainline: ").is_none(),
+            commit: line("git-subtree-split: ").map(|oid| text::lossy(oid.trim_ascii_end())),
+            time: text::lossy(time)
+                .parse()
+                .map_err(|_| GitError::parse("a date", time.escape_ascii()))?,
+            prefix,
+        });
+    }
+    found.sort_by(|a, b| a.prefix.as_bytes().cmp(b.prefix.as_bytes()));
+    Ok(found)
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]

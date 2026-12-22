@@ -89,6 +89,47 @@ pub async fn app_pick_directory<R: Runtime>(
     Ok(path.map(|path| path.simplified().to_string()))
 }
 
+/// Chooses a file that exists. Returns `null` if the user cancels.
+#[tauri::command]
+pub async fn app_pick_file<R: Runtime>(
+    window: WebviewWindow<R>,
+    title: String,
+) -> AppResult<Option<String>> {
+    let (sender, receiver) = oneshot::channel();
+    window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(title)
+        .pick_file(move |path| {
+            let _ = sender.send(path);
+        });
+    let path = receiver.await.ok().flatten();
+    Ok(path.map(|path| path.simplified().to_string()))
+}
+
+/// Chooses where to save a file. The system asks before one that exists is replaced. Returns `null`
+/// if the user cancels.
+#[tauri::command]
+pub async fn app_pick_save_file<R: Runtime>(
+    window: WebviewWindow<R>,
+    title: String,
+    file_name: String,
+) -> AppResult<Option<String>> {
+    let (sender, receiver) = oneshot::channel();
+    window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(title)
+        .set_file_name(file_name)
+        .save_file(move |path| {
+            let _ = sender.send(path);
+        });
+    let path = receiver.await.ok().flatten();
+    Ok(path.map(|path| path.simplified().to_string()))
+}
+
 /// Shows a repository in the file manager.
 #[tauri::command]
 pub async fn app_open_folder<R: Runtime>(

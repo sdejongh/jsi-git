@@ -2,7 +2,7 @@
 
 use git_core::{
     GitErrorKind, RepoPath,
-    subtree::{SubtreeOptions, add, is_installed, pull, split},
+    subtree::{SubtreeOptions, add, is_installed, list, pull, split},
     testkit::Sandbox,
     validate::{RemoteUrl, Revision},
 };
@@ -38,6 +38,13 @@ async fn subtree_when_installed() {
     assert_eq!(error.kind, GitErrorKind::UnrelatedHistories);
     pull(&git, &prefix, &url, &main, &options).await.unwrap();
     assert_eq!(repo.read("vendor/a lib/l.txt"), b"two\n");
+    let full = RepoPath::try_from("full").unwrap();
+    add(&git, &full, &url, &main, &SubtreeOptions::default())
+        .await
+        .unwrap();
+    let found = list(&git).await.unwrap();
+    let found: Vec<_> = found.iter().map(|s| (&s.prefix, s.squash)).collect();
+    assert_eq!(found, [(&full, false), (&prefix, true)]);
     assert!(!split(&git, &prefix, None).await.unwrap().is_empty());
 }
 
@@ -95,4 +102,39 @@ async fn arguments_given_to_the_script() {
         fs::read_to_string(&record).unwrap(),
         "add|--prefix=a dir|--squash|--message=-a message|/some/repo|main|"
     );
+}
+
+/// The messages are those that `git subtree` writes.
+#[tokio::test]
+async fn found_by_the_messages() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    let git = repo.git().await;
+    assert!(list(&git).await.unwrap().is_empty());
+    let id = "1".repeat(40);
+    repo.commit_file(
+        "vendor/é lib/a",
+        "1",
+        &format!("Squashed 'vendor/é lib/' content\n\ngit-subtree-dir: vendor/é lib\ngit-subtree-split: {id}\n"),
+    );
+    repo.commit_file(
+        "full/a",
+        "1",
+        &format!("Add 'full/'\n\ngit-subtree-dir: full\ngit-subtree-mainline: {id}\ngit-subtree-split: {id}\n"),
+    );
+    repo.commit_file("b", "1", "gone\n\ngit-subtree-dir: gone\n");
+    repo.commit_file("b", "2", "attack\n\ngit-subtree-dir: ../../etc\n");
+    let found = list(&git).await.unwrap();
+    let seen: Vec<_> = found
+        .iter()
+        .map(|subtree| (subtree.prefix.display(), subtree.squash))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("full".to_owned(), false),
+            ("vendor/é lib".to_owned(), true)
+        ]
+    );
+    assert_eq!(found[1].commit.as_deref(), Some(id.as_str()));
 }

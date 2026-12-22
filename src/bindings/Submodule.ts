@@ -26,7 +26,20 @@ branch: string | null,
 /**
  * The commit the index records. `None` while in conflict.
  */
-recorded: string | null, checkedOut: string | null, state: SubmoduleState, hasModifiedFiles: boolean, hasUntrackedFiles: boolean, 
+recorded: string | null, checkedOut: string | null, 
+/**
+ * Commits checked out that the recorded one does not have. `None` if the two are the same, or
+ * if one of them is not here.
+ */
+ahead: number | null, 
+/**
+ * Commits of the recorded one that are not checked out.
+ */
+behind: number | null, 
+/**
+ * Commits that `update --remote` would bring, as of the last fetch. `None` if unknown.
+ */
+incoming: number | null, state: SubmoduleState, hasModifiedFiles: boolean, hasUntrackedFiles: boolean, 
 /**
  * 0 for a direct submodule.
  */

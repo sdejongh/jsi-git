@@ -183,13 +183,24 @@ async fn worktrees() {
         json!({ "repoId": id, "path": path, "reason": "usb" }),
     );
     page.call("worktree_unlock", at.clone());
+    let listed = json!({ "repoId": id, "path": list[1]["path"] });
+    let content = page.call("worktree_content", listed);
+    assert_eq!(content["changed"], json!([]));
     let moved = page.app.sandbox.path().join("moved");
     page.call(
         "worktree_move",
         json!({ "repoId": id, "path": path, "newPath": moved, "force": false }),
     );
     page.call("worktree_repair", json!({ "repoId": id, "paths": [moved] }));
-    page.call("worktree_remove", json!({ "repoId": id, "path": moved }));
+    std::fs::write(repo.path().join(".git/info/exclude"), "*.env\n").unwrap();
+    std::fs::write(moved.join("secret.env"), "x").unwrap();
+    let remove = json!({ "repoId": id, "path": moved });
+    // Git would delete it without a word.
+    let refused = kind(&page, "worktree_remove", remove);
+    assert_eq!(refused, "confirmationRequired");
+    assert!(moved.join("secret.env").exists());
+    let remove = json!({ "repoId": id, "path": moved, "confirmed": true });
+    page.call("worktree_remove", remove);
     let pruned = page.call("worktree_prune", json!({ "repoId": id, "dryRun": true }));
     assert_eq!(pruned, json!([]));
 }
@@ -204,6 +215,8 @@ async fn submodules() {
     page.call("submodule_add", add);
     repo.commit("with a submodule");
     let list = page.call("submodule_list", json!({ "repoId": id, "recursive": true }));
+    let one = json!({ "repoId": id, "path": list[0]["path"] });
+    assert_eq!(page.call("submodule_content", one)["ignored"], json!([]));
     assert_eq!(list[0]["state"], "upToDate");
 
     let sub = repo.path().join("sub");
@@ -229,6 +242,21 @@ async fn submodules() {
     module.run(&["checkout", "--quiet", "--detach", "origin/main"]);
 
     change();
+    let exclude = repo.path().join(".git/modules/sub/info/exclude");
+    std::fs::write(exclude, "*.env\n").unwrap();
+    std::fs::write(sub.join("secret.env"), "x").unwrap();
+    for (command, args) in [
+        (
+            "submodule_deinit",
+            json!({ "repoId": id, "paths": [], "force": false, "all": true }),
+        ),
+        (
+            "submodule_remove",
+            json!({ "repoId": id, "path": "sub", "force": false }),
+        ),
+    ] {
+        assert_eq!(kind(&page, command, args), "confirmationRequired");
+    }
     let deinit =
         json!({ "repoId": id, "paths": ["sub"], "force": true, "all": false, "confirmed": true });
     page.call("submodule_deinit", deinit);
@@ -281,6 +309,7 @@ async fn subtrees() {
     let page = Page::new().await;
     let (repo, id) = page.repo("r").await;
     let repo_args = json!({ "repoId": id });
+    assert_eq!(page.call("subtree_list", repo_args.clone()), json!([]));
     if page.call("subtree_installed", repo_args) != true {
         eprintln!("skipped: git subtree is not installed");
         return;
@@ -673,6 +702,29 @@ async fn maintenance_and_sparse_checkouts() {
     page.call("sparse_add", json!({ "repoId": id, "entries": ["other"] }));
     page.call("sparse_reapply", repo_args.clone());
     page.call("sparse_disable", repo_args.clone());
+    assert_eq!(
+        page.call("sparse_folders", repo_args.clone())[0]["path"],
+        "dir"
+    );
+    // Git deletes them with the directory: not without asking.
+    repo.commit_file(".gitignore", "*.env\n", "ignore");
+    repo.write("dir/secret.env", "x");
+    let nothing = json!({ "repoId": id, "entries": [] });
+    let told = page.call("sparse_preview", nothing.clone());
+    assert_eq!(told["ignored"], json!(["dir/secret.env"]));
+    assert_eq!(
+        kind(&page, "sparse_set", nothing.clone()),
+        "confirmationRequired"
+    );
+    assert!(repo.exists("dir/secret.env"));
+    page.call(
+        "sparse_set",
+        json!({ "repoId": id, "entries": [], "confirmed": true }),
+    );
+    assert!(!repo.exists("dir/secret.env"));
+    page.call("sparse_disable", repo_args.clone());
+    let extent = page.call("sparse_clone_extent", repo_args.clone());
+    assert_eq!(extent, json!({ "isShallow": false, "partial": [] }));
 
     let path = page.app.sandbox.path().join("shallow");
     let url = format!("file://{}", repo.path().display()).replace('\\', "/");

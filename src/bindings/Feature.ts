@@ -3,4 +3,4 @@
 /**
  * Features newer than [`MINIMUM_VERSION`]. Add one here rather than comparing versions elsewhere.
  */
-export type Feature = "aheadBehindFormat" | "replay" | "reftable" | "cherryPickEmpty" | "refsMigrate" | "backfill" | "stashExport" | "lastModified" | "history" | "worktreeOrphan" | "globalAttributesPath" | "signatureTrust" | "mergeTreeOptions" | "plainAutosquash" | "blameMarks" | "blameDefaultIgnoreFile";
+export type Feature = "aheadBehindFormat" | "replay" | "reftable" | "cherryPickEmpty" | "refsMigrate" | "backfill" | "stashExport" | "lastModified" | "history" | "worktreeOrphan" | "globalAttributesPath" | "sparseCheckRules" | "signatureTrust" | "mergeTreeOptions" | "plainAutosquash" | "blameMarks" | "blameDefaultIgnoreFile";

@@ -9,8 +9,8 @@ use git_core::{
     testkit::Sandbox,
     validate::{BranchName, Revision},
     worktree::{
-        AddWorktreeOptions, RemoveWorktreeOptions, WorktreeCheckout, add, list, lock, prune,
-        relocate, remove, repair, unlock,
+        AddWorktreeOptions, RemoveWorktreeOptions, WorktreeCheckout, add, content, list, lock,
+        prune, relocate, remove, repair, unlock,
     },
 };
 
@@ -173,4 +173,40 @@ async fn the_worktrees_of_rebase_plans_are_hidden() {
         ".git/jsi-git-plan-1-0",
     ]);
     assert_eq!(list(&repo.git().await).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn content_says_what_a_removal_deletes() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.repo("repo");
+    repo.commit_file(".gitignore", "*.env\n", "one");
+    repo.commit_file("a", "1", "two");
+    let git = repo.git().await;
+    let path = disk(sandbox.path().join("other tree"));
+    let checkout = WorktreeCheckout::Detached { revision: None };
+    add(&git, &path, &checkout, &AddWorktreeOptions::default())
+        .await
+        .unwrap();
+    let path = list(&git).await.unwrap()[1].path.clone();
+    let found = content(&git, &path).await.unwrap();
+    assert_eq!(found, Default::default());
+
+    let other = sandbox.at(path.as_path().to_owned());
+    other.commit_file("b", "1", "only here");
+    other.write("a", "changed");
+    other.write("new dir/é", "x");
+    other.write("secret.env", "x");
+    let found = content(&git, &path).await.unwrap();
+    let names = |paths: &[git_core::RepoPath]| {
+        let names: Vec<_> = paths.iter().map(git_core::RepoPath::display).collect();
+        names.join("|")
+    };
+    assert_eq!(names(&found.changed), "a");
+    assert_eq!(names(&found.untracked), "new dir/");
+    assert_eq!(names(&found.ignored), "secret.env");
+    assert_eq!(found.only_here, 1);
+
+    let outside = disk(sandbox.path());
+    let error = content(&git, &outside).await.unwrap_err();
+    assert_eq!(error.kind, GitErrorKind::PathNotFound);
 }

@@ -56,6 +56,8 @@ pub enum Feature {
     WorktreeOrphan,
     /// `git var GIT_ATTR_GLOBAL`.
     GlobalAttributesPath,
+    /// `git sparse-checkout check-rules`.
+    SparseCheckRules,
     /// `%GT` in `log`, which crashes older versions when a signature cannot be checked.
     SignatureTrust,
     /// Strategy options of `merge-tree`.
@@ -82,6 +84,7 @@ impl Feature {
             Self::History => (2, 54),
             Self::WorktreeOrphan => (2, 42),
             Self::GlobalAttributesPath => (2, 42),
+            Self::SparseCheckRules => (2, 41),
             Self::SignatureTrust => (2, 41),
             Self::MergeTreeOptions => (2, 43),
             Self::PlainAutosquash => (2, 44),
