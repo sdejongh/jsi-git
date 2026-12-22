@@ -3,11 +3,14 @@
 //! See `docs/ARCHITECTURE.md`, "Adding a domain module", before extending it.
 
 pub mod commit;
+pub mod conflict;
 pub mod diff;
 pub mod error;
 pub mod graph;
 pub mod log;
+pub mod merge;
 mod message;
+pub mod outcome;
 mod parse;
 pub mod path;
 pub mod refs;
