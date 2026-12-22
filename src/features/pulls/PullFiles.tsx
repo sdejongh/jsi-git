@@ -28,7 +28,8 @@ export function PullFiles({ hosted, pull, path }: { hosted: Hosted; pull: PullRe
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   return (
     <div className="p-pad">
-      <Progress label={t("files.downloading")} />
+      <p className="mb-2 text-muted text-sm">{t("files.downloading")}</p>
+      <Progress value={null} label={t("files.downloading")} />
     </div>
   );
 }
