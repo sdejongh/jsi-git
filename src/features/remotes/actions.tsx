@@ -24,6 +24,7 @@ import {
 } from "@/ipc/remote";
 import { tagOid } from "@/ipc/tag";
 import type { Branch, Remote, RepoId, Repository } from "@/ipc/types";
+import { useSettings } from "@/stores/settings";
 import { FetchDialog } from "./FetchDialog";
 import {
   defaultRefspec,
@@ -374,13 +375,14 @@ export async function push(repoId: RepoId, plan: PushPlan): Promise<boolean> {
   const consequences = await consequencesOf(repoId, plan);
   if (!consequences) return false;
   const { losses, losers, hasUnseen } = consequences;
-  // With nothing to lose there is nothing to force: the server then refuses if that has changed.
-  const applied = losses.length > 0 ? force : "no";
-  const refs = toPushRefs(items, applied, (item) => losers.has(item));
+  const refs = toPushRefs(items, force, (item) => losers.has(item));
+  // The backend wants a yes for these: the question below, or the choice not to be asked.
   const isForced = refs.some((ref) => ref.force !== undefined);
   const names = items.map((item) => item.name).join(", ");
   const command = pushCommand(remote, refs, options);
-  if (losses.length > 0) {
+  // A lease only loses what the dialog has shown: people who know can turn the question off.
+  const mustAsk = losses.length > 0 && (force === "yes" || useSettings.getState().confirmations.forcePush);
+  if (mustAsk) {
     const confirmed = await confirmDestructive({
       title: text("push.forceTitle", { names, remote }),
       description: text(force === "yes" ? "push.forceHelp" : "push.leaseHelp", { remote }),

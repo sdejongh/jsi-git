@@ -118,7 +118,7 @@ describe("a push that replaces", () => {
     expect(onServer()).toBe(theirs);
   });
 
-  it("asks before forcing even when the settings say not to, and only then confirms", async () => {
+  it("asks before a bare force, and only then confirms", async () => {
     await renderInApp(null);
     const { confirmations } = useSettings.getState();
     act(() => useSettings.setState({ confirmations: { ...confirmations, forcePush: false } }));
@@ -137,15 +137,19 @@ describe("a push that replaces", () => {
     expect(calls.mock.calls[0]?.[0]).toMatchObject({ confirmed: true, refs: [{ force: { type: "yes" } }] });
   });
 
-  it("does not force when there is nothing to lose", async () => {
+  it("sends a lease without asking when the settings say so, and confirms it", async () => {
     await renderInApp(null);
+    const { confirmations } = useSettings.getState();
+    act(() => useSettings.setState({ confirmations: { ...confirmations, forcePush: false } }));
     const calls = spyOn(mockHandlers, "remote_push");
-    const added = { source: "refs/heads/fix/session-expiry", name: "fix/session-expiry" };
-    const items = [{ ...added, destination: added.name }];
-    expect(await push(repoId, { remote: "origin", items, force: "yes", options: {} })).toBe(true);
+    const seen = (await upstream()).sha;
+    const plan = { remote: "origin", items: [{ ...item, seen }], options: {} };
+    expect(await push(repoId, { ...plan, force: "withLease" })).toBe(true);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(calls.mock.calls[0]?.[0].refs).toEqual([{ source: added.source, destination: added.source }]);
-    expect(calls.mock.calls[0]?.[0].confirmed).toBe(false);
+    expect(calls.mock.calls[0]?.[0]).toMatchObject({
+      confirmed: true,
+      refs: [{ force: { type: "withLease", expected: seen } }],
+    });
   });
 
   it("is refused by the backend without a confirmation", async () => {

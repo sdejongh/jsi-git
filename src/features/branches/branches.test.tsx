@@ -128,31 +128,15 @@ describe("deleting on the remote", () => {
 });
 
 describe("renaming on the remote too", () => {
-  const renaming = async () => {
+  it("deletes the old name there without asking, and confirms it to the backend", async () => {
     await renderInApp(null);
     const calls = spyOn(remoteHandlers, "remote_push");
     const branch = await find("feat/rate-limits");
     const upstream = await find("origin/feat/rate-limits");
-    const done = rename(repoId, branch, "feat/limits", upstream);
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete feat/rate-limits on origin?" });
-    expect(calls).not.toHaveBeenCalled();
-    return { calls, done, dialog };
-  };
-
-  it("asks before it deletes the old name there, and only then confirms", async () => {
-    const { calls, done, dialog } = await renaming();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete on origin" }));
-    expect(await done).toBe(true);
+    expect(await rename(repoId, branch, "feat/limits", upstream)).toBe(true);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(calls.mock.calls[0]?.[0].confirmed).toBe(true);
     expect(localNames()).toContain("feat/limits");
-  });
-
-  it("renames nothing if the answer is no", async () => {
-    const { calls, done, dialog } = await renaming();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(await done).toBe(false);
-    expect(calls).not.toHaveBeenCalled();
-    expect(localNames()).toContain("feat/rate-limits");
   });
 });
 
