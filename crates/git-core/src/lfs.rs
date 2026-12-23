@@ -237,7 +237,9 @@ pub async fn status(git: &Git) -> Result<Vec<LfsChange>> {
         #[serde(default)]
         status: String,
     }
-    let output = lfs(git, CommandMode::Read, "status")
+    // git-lfs runs `update-index --refresh`, which locks the index it is given.
+    let (git, _index) = git.with_index_copy().await?;
+    let output = lfs(&git, CommandMode::Read, "status")
         .await?
         .arg("--json")
         .run()

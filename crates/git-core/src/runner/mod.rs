@@ -8,6 +8,7 @@
 mod binary;
 mod command;
 mod environment;
+mod index_copy;
 mod process;
 mod progress;
 mod redact;
@@ -28,7 +29,8 @@ pub use environment::strip_appimage;
 pub use progress::Progress;
 pub use redact::redact;
 
-/// Whether a command only reads. Reads never take locks, so they can run alongside anything.
+/// Whether a command only reads. Reads never take locks, so they can run alongside anything. Git
+/// does not guarantee it by itself for all of them: see `index_copy`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
