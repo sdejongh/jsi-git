@@ -77,9 +77,10 @@ build() {
     NO_GETTEXT=1 NO_TCLTK=1 NO_RUST=1 NO_INSTALL_HARDLINKS=1 INSTALL_SYMLINKS=1
   )
   if ! {
-    make -C "$work/git-$version" -j"$(jobs_count)" "${options[@]}" all install
-    # `git subtree`, which distributions install.
-    make -C "$work/git-$version/contrib/subtree" "${options[@]}" install
+    # `&&`: inside a condition, the shell does not stop at a command that fails.
+    make -C "$work/git-$version" -j"$(jobs_count)" "${options[@]}" all install &&
+      # `git subtree`, which distributions install.
+      make -C "$work/git-$version/contrib/subtree" "${options[@]}" install
   } >"$work/log" 2>&1; then
     tail -n 40 "$work/log" >&2
     fail "git $version does not build"
