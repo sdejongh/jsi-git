@@ -114,3 +114,19 @@ it("says what is missing without an account", async () => {
   expect(await screen.findByText("No account for git.example.org")).toBeVisible();
   expect(screen.getByRole("button", { name: "Add an account" })).toBeVisible();
 });
+
+it("uses the account added from there for this repository, whatever the name of its server", async () => {
+  const links = spyOn(mockHandlers, "forge_link_host");
+  await renderApp({ viewId: "pulls" });
+  await user.click(await screen.findByRole("button", { name: "Add an account" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Add an account" }));
+  await user.click(dialog.getByRole("radio", { name: "Gitea" }));
+  // The remote is on git.example.org, which is only another name of this server.
+  await user.clear(dialog.getByLabelText("Address"));
+  await user.type(dialog.getByLabelText("Address"), "code.example.org");
+  await user.type(dialog.getByLabelText("Access token"), "good");
+  await user.click(dialog.getByRole("button", { name: "Add the account" }));
+  await waitFor(() => expect(links).toHaveBeenCalled());
+  expect(links.mock.calls[0]?.[0]).toMatchObject({ host: "git.example.org" });
+  await waitFor(() => expect(screen.queryByText("No account for git.example.org")).toBeNull());
+});

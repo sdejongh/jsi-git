@@ -12,9 +12,9 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ForgeAccountInfo } from "@/bindings/ForgeAccountInfo";
 import type { HostedRemote } from "@/bindings/HostedRemote";
-import { hasCommand, runCommand } from "@/extensions/actions";
+import { hasCommand, reportError, runCommand } from "@/extensions/actions";
 import { describeError, normalizeError } from "@/ipc/errors";
-import { useAccounts } from "@/ipc/forge";
+import { accountsChanged, linkHost, listAccounts, useAccounts } from "@/ipc/forge";
 import type { RepoId } from "@/ipc/types";
 import { Button } from "../Button";
 import { Banner, EmptyState, ErrorState, SkeletonRows } from "../Feedback";
@@ -146,6 +146,22 @@ function NoAccount({ remotes, what }: { remotes: HostedRemote[]; what: string })
   const { data: accounts = [] } = useAccounts();
   const [remote] = remotes;
   const host = remote?.host ?? "";
+  // The account asked for here is for this repository. Its server can have another name than the one of the
+  // remote, such as an SSH alias: without the link, the question would still be there, as if nothing was added.
+  const add = async () => {
+    const id = await openDialog<string>(
+      <AccountDialog platform={remote?.platform ?? undefined} webUrl={remote?.webUrl ?? undefined} />,
+    );
+    if (!id || host === "") return;
+    try {
+      const added = (await listAccounts()).find((account) => account.id === id);
+      if (!added || hostOf(added.webUrl) === host) return;
+      await linkHost(host, id);
+      await accountsChanged(id);
+    } catch (error) {
+      reportError(error);
+    }
+  };
   return (
     <EmptyState
       icon={UserPlus}
@@ -154,18 +170,7 @@ function NoAccount({ remotes, what }: { remotes: HostedRemote[]; what: string })
       guidance={t("noAccount.guidance")}
       actions={
         <>
-          <Button
-            variant="primary"
-            icon={UserPlus}
-            onClick={() =>
-              void openDialog(
-                <AccountDialog
-                  platform={remote?.platform ?? undefined}
-                  webUrl={remote?.webUrl ?? undefined}
-                />,
-              )
-            }
-          >
+          <Button variant="primary" icon={UserPlus} onClick={() => void add()}>
             {t("account.add")}
           </Button>
           {accounts.length > 0 && (
