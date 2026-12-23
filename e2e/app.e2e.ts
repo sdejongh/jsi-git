@@ -50,6 +50,36 @@ describe("first start", () => {
     await app.see("All your work is saved");
   });
 
+  it("does not offer the tools still being checked", async () => {
+    desk.remove();
+    desk = new Desk({ frozenTools: false });
+    await open(desk.repository("quince"));
+    await app.find("button", "Pull requests");
+    await app.goneFrom("button", "Issues");
+    await app.click("button", "Tools", { part: true });
+    const titles = () =>
+      app.browser.execute(() =>
+        [...document.querySelectorAll("[role=dialog] li > button > span > span:first-child")].map(
+          (title) => title.textContent,
+        ),
+      );
+    await app.browser.waitUntil(async () => (await titles()).includes("Worktrees"), {
+      timeout: 15_000,
+      timeoutMsg: "The list of tools did not open",
+    });
+    const hidden = [
+      "Builds",
+      "Releases",
+      "Partial content",
+      "Notes",
+      "Bundles",
+      "Objects and references",
+      "Import, export and share",
+    ];
+    expect((await titles()).filter((title) => hidden.includes(title as string))).toEqual([]);
+    await app.screenshot("tools-while-frozen");
+  });
+
   it("finds the repositories of a folder", async () => {
     desk.repository("alpha");
     desk.repository("beta");

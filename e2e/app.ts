@@ -10,20 +10,30 @@ import { type Browser, remote } from "webdriverio";
 const application = resolve("target/e2e/jsi-git");
 export const artifacts = resolve("e2e/artifacts");
 
+/**
+ * The preference of src/extensions/frozen.ts that shows the tools hidden while they are checked, so that
+ * the tests keep proving them.
+ */
+const showFrozenTools = { frozenTools: { shown: true } };
+
 /** A computer with nothing on it: its own home, settings and git configuration, in a temporary folder. */
 export class Desk {
   readonly root = mkdtempSync(join(tmpdir(), "jsi-git-e2e-"));
   readonly home = join(this.root, "home");
   readonly config = join(this.root, "config");
   readonly env: NodeJS.ProcessEnv;
+  private readonly frozenTools: boolean;
 
-  constructor() {
+  /** `frozenTools: false` starts as a new user does. */
+  constructor({ frozenTools = true } = {}) {
+    this.frozenTools = frozenTools;
     const folder = (name: string) => {
       const path = join(this.root, name);
       mkdirSync(path, { mode: 0o700 });
       return path;
     };
     for (const name of ["home", "config"]) folder(name);
+    if (frozenTools) this.configure({});
     const gitConfig = join(this.home, ".gitconfig");
     writeFileSync(
       gitConfig,
@@ -76,8 +86,9 @@ export class Desk {
   }
 
   /** What an earlier session saved. */
-  configure(settings: object): void {
-    writeFileSync(join(this.config, "settings.json"), JSON.stringify(settings));
+  configure(settings: { interface?: object; [section: string]: unknown }): void {
+    const shown = this.frozenTools ? { interface: { views: showFrozenTools, ...settings.interface } } : {};
+    writeFileSync(join(this.config, "settings.json"), JSON.stringify({ ...settings, ...shown }));
   }
 
   repository(name: string): string {
