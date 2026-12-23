@@ -26,10 +26,7 @@ const subjects = (folder: string, revision = "HEAD") =>
 /** Opens a repository on its history. */
 async function openHistory(folder: string): Promise<void> {
   app = await App.start(desk);
-  await app.click("button", "Open a folder", { part: true });
-  await app.fill("Folder", folder);
-  await app.click("button", "Open");
-  await app.find("tab", folder.split("/").at(-1) as string);
+  await app.openFolder(folder);
   await app.click("button", "History");
 }
 

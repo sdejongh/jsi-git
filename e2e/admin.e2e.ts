@@ -22,10 +22,7 @@ afterEach(async ({ task }) => {
 async function open(folder: string, view?: string): Promise<App> {
   const started = await App.start(desk);
   app = started;
-  await started.click("button", "Open a folder", { part: true });
-  await started.fill("Folder", folder);
-  await started.click("button", "Open");
-  await started.find("tab", folder.split("/").at(-1) as string);
+  await started.openFolder(folder);
   if (view) await started.click("button", view);
   return started;
 }
