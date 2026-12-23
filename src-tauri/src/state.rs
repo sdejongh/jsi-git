@@ -15,6 +15,7 @@ use git_core::{
     runner::{CommandMode, CommandRecord, GitBinary},
     sync::{self, FetchOptions, FetchedRef},
     undo::{self, SnapshotRequest},
+    unopened::{Unopened, is_occupied},
 };
 
 use tokio_util::sync::CancellationToken;
@@ -30,7 +31,7 @@ use crate::{
         Audience, EditorPlan, Limits, Prompts,
         binding::{self, Endpoint, Expected, Reach},
     },
-    registry::{Location, RegistryState, RepoKind},
+    registry::{Location, RegistryState, RepoKind, untrusted},
     secrets::{SecretStore, Vault},
     settings::SettingsState,
     store::Store,
@@ -69,7 +70,7 @@ struct SavedCursor {
 }
 
 pub struct AppState {
-    pub registry: RegistryState,
+    pub registry: Arc<RegistryState>,
     pub settings: SettingsState,
     pub operations: Operations,
     pub watcher: Watcher,
@@ -108,7 +109,7 @@ impl AppState {
         let git_path = settings.get().tools.git_path;
         let git = GitBinary::discover(git_path.as_deref().map(Path::new)).await;
         let state = Arc::new(Self {
-            registry,
+            registry: Arc::new(registry),
             settings,
             operations: Operations::new(sink.clone()),
             watcher: Watcher::new(sink.clone(), watch),
@@ -152,14 +153,37 @@ impl AppState {
         crate::lock(&self.places).clear();
     }
 
-    /// A handle without the context of an operation.
+    /// A handle without the context of an operation. All those of the app come from here: none
+    /// can start git in a repository that the user does not trust, whatever directory it is moved to.
     fn plain_git(&self, directory: &Path) -> AppResult<Git> {
+        let registry = self.registry.clone();
+        let nowhere = std::env::temp_dir();
+        let gate = move |directory: &Path| {
+            // Operations without a repository run there.
+            if directory == nowhere {
+                return Ok(());
+            }
+            registry.allows(directory)
+        };
+        Ok(self.unguarded_git(directory)?.with_gate(Arc::new(gate)))
+    }
+
+    fn unguarded_git(&self, directory: &Path) -> AppResult<Git> {
         let git = Git::new(self.git_binary()?, directory);
         let variables = self.git_env.iter();
         Ok(variables.fold(git, |git, (key, value)| git.with_env(key, value)))
     }
 
+    /// Whether git can be asked about the repository around this one.
+    pub fn trusts_around(&self, found: &Unopened) -> bool {
+        found
+            .enclosing()
+            .is_some_and(|around| self.registry.trusts(&around))
+    }
+
+    /// The only way to a repository of the list. Checks the trust each time, before anything else.
     async fn place(&self, repo_id: &RepoId) -> AppResult<Arc<Place>> {
+        let found = self.registry.check(repo_id)?;
         let saved = self.registry.get(repo_id)?;
         let known = crate::lock(&self.places).get(repo_id).cloned();
         if let Some(place) = known
@@ -169,8 +193,12 @@ impl AppState {
         {
             return Ok(place);
         }
-        let repo = git_core::repo::open(&self.plain_git(&saved.path)?).await?;
-        let location = Location::of(&repo).await?;
+        let plain = self.plain_git(&saved.path)?;
+        let repo = git_core::repo::open(&stay_in(&plain, &found)).await?;
+        let location = Location::of(&repo, self.trusts_around(&found)).await?;
+        if location.common_dir != found.common_dir {
+            return Err(untrusted(&saved.path).into());
+        }
         if location.path != saved.path {
             // The folder is still there but is not a repository any more, and a parent is one.
             return Err(GitError::new(
@@ -180,7 +208,7 @@ impl AppState {
             .into());
         }
         let place = Arc::new(Place {
-            git: repo.git.at(&location.path),
+            git: plain.at(&location.path),
             layout: Layout {
                 worktree: (!repo.info.is_bare).then(|| location.path.clone()),
                 git_dir: location.git_dir,
@@ -191,7 +219,96 @@ impl AppState {
         Ok(place)
     }
 
-    /// The folder of a repository, to open it in another program.
+    /// The user trusts a repository of the list from now on.
+    pub async fn trust(&self, repo_id: &RepoId) -> AppResult<()> {
+        self.registry.trust(&self.registry.find(repo_id)?)?;
+        // Until now only its files told what it is. If git refuses it, the UI finds out by itself.
+        if let Ok(location) = self.locate(&self.registry.get(repo_id)?.path).await {
+            let _ = self.registry.relocate(repo_id, location);
+        }
+        if self.registry.view().open_tabs.contains(repo_id) {
+            self.watch(repo_id).await;
+        }
+        self.registry_changed();
+        self.sink.emit(AppEvent::RepoChanged(RepoChanged {
+            repo_id: repo_id.clone(),
+            scopes: Scope::ALL.to_vec(),
+        }));
+        Ok(())
+    }
+
+    /// The user does not trust a folder any more. What runs in it is cancelled.
+    pub fn distrust(&self, path: &str) -> AppResult<()> {
+        let concerned = self.registry.distrust(path)?;
+        for repo_id in &concerned {
+            self.forget(repo_id);
+        }
+        for operation in self.operations.list() {
+            if operation
+                .repo_id
+                .is_some_and(|repo_id| concerned.contains(&repo_id))
+            {
+                self.operations.cancel(&operation.op_id);
+            }
+        }
+        self.registry_changed();
+        Ok(())
+    }
+
+    /// Finds the repository that contains a path. Git is asked only if it is trusted.
+    pub async fn locate(&self, path: &Path) -> AppResult<Location> {
+        let found = Unopened::find(path)?;
+        if !self.registry.trusts(&found) {
+            return Ok(Location::from(&found));
+        }
+        let ask_around = self.trusts_around(&found);
+        self.read_outside("repo_locate")
+            .try_run(
+                |git| async move { Location::find(&stay_in(&git, &found), path, ask_around).await },
+            )
+            .await
+    }
+
+    /// Prepares an operation that makes a repository in a folder, such as a clone. Call
+    /// [`adopt`](Self::adopt) when it succeeded. A repository that was there before must be trusted
+    /// already: otherwise, creating one over it would answer the question in place of the user.
+    pub fn creating(&self, name: &'static str, directory: &Path) -> AppResult<Job<'_>> {
+        let mut job = self.outside(name);
+        if is_occupied(directory) {
+            let is_trusted = Unopened::find(directory).is_ok_and(|found| {
+                Self::is_root(&found, directory) && self.registry.trusts(&found)
+            });
+            if !is_trusted {
+                return Err(untrusted(directory).into());
+            }
+        } else {
+            job.is_new = true;
+        }
+        Ok(job)
+    }
+
+    /// Trusts the repository that the app has just made in this folder.
+    pub fn adopt(&self, directory: &Path) -> AppResult<()> {
+        let found = Unopened::find(directory)?;
+        if Self::is_root(&found, directory) {
+            self.registry.trust(&found)?;
+        }
+        Ok(())
+    }
+
+    fn is_root(found: &Unopened, directory: &Path) -> bool {
+        dunce::canonicalize(directory).is_ok_and(|directory| directory == found.path)
+    }
+
+    /// The folder of a repository, to work on it in another program: a terminal or an editor can
+    /// run git by itself.
+    pub fn trusted_directory(&self, repo_id: &RepoId) -> AppResult<PathBuf> {
+        let path = self.directory(repo_id)?;
+        self.registry.check(repo_id)?;
+        Ok(path)
+    }
+
+    /// The folder of a repository, to look at it.
     pub fn directory(&self, repo_id: &RepoId) -> AppResult<PathBuf> {
         let path = self.registry.get(repo_id)?.path;
         if !path.is_dir() {
@@ -336,6 +453,15 @@ impl AppState {
     }
 }
 
+/// Keeps git from looking for another repository in the parent folders, if it disagrees about the
+/// one that was found.
+fn stay_in(git: &Git, found: &Unopened) -> Git {
+    match found.path.parent() {
+        Some(parent) => git.with_env("GIT_CEILING_DIRECTORIES", parent),
+        None => git.clone(),
+    }
+}
+
 /// What a fetch can lose.
 pub fn before_fetch() -> SnapshotRequest {
     SnapshotRequest::refs("fetch", ["refs/remotes/", "refs/heads/", "refs/tags/"])
@@ -411,6 +537,8 @@ pub struct Job<'a> {
     elsewhere: Vec<(PathBuf, SnapshotRequest)>,
     audience: Audience,
     reaches: Vec<Reach>,
+    /// The operation makes the repository it runs in: there is nothing to trust yet.
+    is_new: bool,
 }
 
 impl<'a> Job<'a> {
@@ -431,6 +559,7 @@ impl<'a> Job<'a> {
             elsewhere: Vec::new(),
             audience: Audience::User,
             reaches: Vec::new(),
+            is_new: false,
         }
     }
 
@@ -519,6 +648,7 @@ impl<'a> Job<'a> {
             elsewhere,
             audience,
             reaches,
+            is_new,
         } = self;
         let (git, target) = match repo_id {
             Some(repo_id) => {
@@ -530,6 +660,7 @@ impl<'a> Job<'a> {
                 };
                 (place.git.clone(), Some(target))
             }
+            None if is_new => (state.unguarded_git(&std::env::temp_dir())?, None),
             None => (state.plain_git(&std::env::temp_dir())?, None),
         };
         let op_id = match mode {

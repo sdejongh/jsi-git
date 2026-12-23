@@ -13,7 +13,10 @@ use std::{
 
 pub mod page;
 
-use git_core::testkit::{Sandbox, TestRepo};
+use git_core::{
+    testkit::{Sandbox, TestRepo},
+    unopened::Unopened,
+};
 use jsi_git_app::{
     error::AppResult,
     events::AppEvent,
@@ -78,7 +81,11 @@ impl App {
     }
 
     pub async fn with(options: Options) -> Self {
-        let sandbox = Sandbox::new();
+        Self::on(Sandbox::new(), options).await
+    }
+
+    /// On a computer that was prepared, or that another app has used.
+    pub async fn on(sandbox: Sandbox, options: Options) -> Self {
         let keyring: Arc<Keyring> = Arc::default();
         let seen: Arc<Mutex<Vec<AppEvent>>> = Arc::default();
         let (sender, receiver) = mpsc::unbounded_channel();
@@ -114,9 +121,13 @@ impl App {
         }
     }
 
+    /// Adds a repository that the user trusts.
     pub async fn add(&self, path: impl Into<PathBuf>) -> RepoId {
+        let path = path.into();
+        let found = Unopened::find(&path).unwrap();
+        self.state.registry.trust(&found).unwrap();
         let git = self.sandbox.git(self.sandbox.path()).await;
-        let location = Location::find(&git, &path.into()).await.unwrap();
+        let location = Location::find(&git, &path, true).await.unwrap();
         self.state.registry.add(location, None).unwrap()
     }
 

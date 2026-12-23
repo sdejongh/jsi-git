@@ -17,7 +17,7 @@ use git_core::{
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{State, repo::repo_add, require_confirmation};
+use super::{State, repo::add_created, require_confirmation};
 use crate::{
     error::AppResult,
     events::AppEvent,
@@ -169,11 +169,11 @@ pub async fn interop_svn_clone(
         authors_file: authors_file.map(|file| text(file.as_path())).transpose()?,
     };
     state
-        .outside("interop_svn_clone")
+        .creating("interop_svn_clone", path.as_path())?
         .op(op_id)
         .run(|git| async move { interop::svn(&git, &action).await })
         .await?;
-    repo_add(state, path.as_path().to_owned(), group_id).await
+    add_created(state, path.as_path().to_owned(), group_id).await
 }
 
 #[tauri::command]
@@ -189,11 +189,11 @@ pub async fn interop_p4_clone(
         directory: text(path.as_path())?,
     };
     state
-        .outside("interop_p4_clone")
+        .creating("interop_p4_clone", path.as_path())?
         .op(op_id)
         .run(|git| async move { interop::p4(&git, &action).await })
         .await?;
-    repo_add(state, path.as_path().to_owned(), group_id).await
+    add_created(state, path.as_path().to_owned(), group_id).await
 }
 
 /// Creates a repository from CVS, or updates one, and adds it to the list.
@@ -206,11 +206,11 @@ pub async fn interop_cvsimport(
 ) -> AppResult<RepoId> {
     let directory = DiskPath::new(&options.directory)?;
     state
-        .outside("interop_cvsimport")
+        .creating("interop_cvsimport", directory.as_path())?
         .op(op_id)
         .run(|git| async move { interop::cvsimport(&git, &options).await })
         .await?;
-    repo_add(state, directory.as_path().to_owned(), group_id).await
+    add_created(state, directory.as_path().to_owned(), group_id).await
 }
 
 /// Serves this repository with `git daemon` until `op_id` is cancelled. `daemon:ready` tells the
