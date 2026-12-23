@@ -18,3 +18,4 @@ Maintainer decisions are marked **M**. Technical decisions derived from them are
 | 2026-12-22 | T | `ts-rs` generates the TypeScript types. `tauri-specta` v2 showed no stable release. |
 | 2026-12-22 | T | CodeMirror 6 rather than Monaco: lighter, and safer on WebKitGTK. |
 | 2026-12-22 | T | npm as package manager, because it ships with Node. |
+| 2026-12-23 | M | Scope freeze: the rarely used tools are hidden, not removed, so that verification concentrates on daily git: exchanges with other systems, bundles, notes, objects and references (with replace), partial content, and issues, builds and releases of the hosting platforms. Each comes back once checked in the real application. For the first presentation this supersedes "Daily and advanced git complete before the first presentation" (2026-12-22): daily git complete first, advanced tools shown again one by one. |
