@@ -56,7 +56,7 @@ describe("first start", () => {
     await open(desk.repository("quince"));
     await app.find("button", "Pull requests");
     await app.goneFrom("button", "Issues");
-    await app.click("button", "Tools", { part: true });
+    await app.click("button", "Tools");
     const titles = () =>
       app.browser.execute(() =>
         [...document.querySelectorAll("[role=dialog] li > button > span > span:first-child")].map(

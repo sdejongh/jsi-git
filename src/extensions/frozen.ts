@@ -1,4 +1,4 @@
-import { createPreferences } from "@/stores/settings";
+import { createPreferences, useSettings } from "@/stores/settings";
 
 /**
  * Scope freeze (maintainer, 2026-12-23): rarely used tools are hidden, not removed, so that verification
@@ -18,6 +18,9 @@ export const frozenFeatures: readonly string[] = [
 
 /** The setting that shows them again, saved with the preferences of the views. Also in e2e/app.ts. */
 export const frozenPreference = createPreferences("frozenTools", { shown: false });
+
+/** Whether they are shown, for a component: it renders again only when the answer changes. */
+export const useFrozenShown = (): boolean => useSettings(() => frozenPreference.get().shown);
 
 /** False for a frozen feature, unless the user asked to see the tools still being checked. */
 export const isFeatureShown = (id: string): boolean =>

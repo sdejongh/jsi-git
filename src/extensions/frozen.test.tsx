@@ -75,11 +75,21 @@ describe("frozen tools", () => {
       expect(screen.queryAllByRole("button", { name: "Issues", hidden: true })).not.toHaveLength(0),
     );
 
-    await user.click(toggle);
+    act(() => useUi.getState().set({ settingsPanel: null }));
+    act(() => useUi.getState().openPalette());
+    expect(await screen.findByRole("option", { name: /Bundles/ })).toBeInTheDocument();
+    act(() => useUi.getState().set({ paletteOpen: false }));
+
+    act(() => useUi.getState().openSettings("appearance"));
+    await user.click(await screen.findByRole("switch", { name: "Show the tools still being checked" }));
     expect(hasCommand("notes.open")).toBe(false);
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Issues", hidden: true })).not.toBeInTheDocument(),
     );
+    act(() => useUi.getState().set({ settingsPanel: null }));
+    act(() => useUi.getState().openPalette());
+    expect(await screen.findByRole("option", { name: /Pull requests/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Bundles/ })).not.toBeInTheDocument();
   });
 
   it("leave the warning of a shallow clone without a button that leads nowhere", async () => {

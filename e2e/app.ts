@@ -86,9 +86,13 @@ export class Desk {
   }
 
   /** What an earlier session saved. */
-  configure(settings: { interface?: object; [section: string]: unknown }): void {
-    const shown = this.frozenTools ? { interface: { views: showFrozenTools, ...settings.interface } } : {};
-    writeFileSync(join(this.config, "settings.json"), JSON.stringify({ ...settings, ...shown }));
+  configure(settings: { interface?: Record<string, unknown>; [section: string]: unknown }): void {
+    const views = {
+      ...(this.frozenTools && showFrozenTools),
+      ...(settings.interface?.views as object | undefined),
+    };
+    const saved = { ...settings, interface: { ...settings.interface, views } };
+    writeFileSync(join(this.config, "settings.json"), JSON.stringify(saved));
   }
 
   repository(name: string): string {
