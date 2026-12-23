@@ -105,6 +105,19 @@ async fn a_cleanup_can_keep_all_that_is_recoverable() {
     let lost = repo.commit_file("b", "2", "left behind");
     repo.run(&["reset", "--quiet", "--hard", "HEAD~1"]);
     let reflog = repo.run(&["reflog"]);
+    // Also one that is only in a pack, which a repack could leave behind.
+    let packed = repo
+        .run_with_stdin(
+            &["hash-object", "-w", "--stdin"],
+            b"packed, kept by nothing",
+        )
+        .trim()
+        .to_owned();
+    repo.run_with_stdin(
+        &["pack-objects", "--quiet", ".git/objects/pack/pack"],
+        packed.as_bytes(),
+    );
+    repo.run(&["prune-packed"]);
 
     let options = GcOptions {
         prune: Some("never".into()),
@@ -113,15 +126,25 @@ async fn a_cleanup_can_keep_all_that_is_recoverable() {
     };
     assert!(options.keeps_everything());
     gc(&git, &options).await.unwrap();
-    assert_eq!(count_objects(&git).await.unwrap().loose, 0);
-    assert!(exists(&repo, &lost) && exists(&repo, &garbage));
+    // Where unused objects end up depends on the version: loose before git 2.41, in a cruft pack
+    // since. Only that they can still be read matters.
+    assert!(count_objects(&git).await.unwrap().in_pack > 0);
+    assert!(exists(&repo, &lost));
+    assert_eq!(
+        repo.run(&["cat-file", "blob", &garbage]),
+        "nothing keeps me"
+    );
+    assert_eq!(
+        repo.run(&["cat-file", "blob", &packed]),
+        "packed, kept by nothing"
+    );
     assert_eq!(repo.run(&["reflog"]), reflog);
 
     // What git does on its own.
     let options = GcOptions::default();
     assert!(!options.keeps_everything());
     gc(&git, &options).await.unwrap();
-    assert!(!exists(&repo, &lost) && !exists(&repo, &garbage));
+    assert!(!exists(&repo, &lost) && !exists(&repo, &garbage) && !exists(&repo, &packed));
 }
 
 #[tokio::test]
