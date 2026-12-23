@@ -202,13 +202,79 @@ async fn console() {
     assert!(repo.exists("untracked.txt"));
     // Nor through an alias.
     repo.run(&["config", "alias.wipe", "clean -d -x"]);
-    repo.run(&["config", "alias.shell", "!rm -rf ."]);
-    for alias in ["wipe -f", "shell", "-c alias.other=!ls other"] {
+    repo.run(&["config", "alias.destroy", "!rm -rf ."]);
+    for alias in ["wipe -f", "destroy", "-c alias.other=!ls other"] {
         let error = run(&app, &id, alias, false).await.unwrap_err();
         assert!(error.is(AppErrorKind::ConfirmationRequired), "{alias}");
     }
     run(&app, &id, "wipe -f", true).await.unwrap();
     assert!(!repo.exists("untracked.txt"));
+    // What was confirmed can still be undone as far as a restore point goes.
+    revert(&app.state, &id, Which::Undo, false, None)
+        .await
+        .unwrap();
+    assert_eq!(repo.read("untracked.txt"), b"precious");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn console_does_not_overwrite_a_file_unasked() {
+    let app = App::new().await;
+    let (_repo, id) = app.repo("r").await;
+    let outside = app.sandbox.path().join("outside.tar");
+    fs::write(&outside, "precious").unwrap();
+    let path = outside.to_str().unwrap().to_owned();
+    let args = ["archive", "-o", &path, "HEAD"].map(str::to_owned).to_vec();
+    let error = console::run(&app.state, &id, OpId::new(), args.clone(), false)
+        .await
+        .unwrap_err();
+    assert!(error.is(AppErrorKind::ConfirmationRequired));
+    assert_eq!(fs::read(&outside).unwrap(), b"precious");
+    let result = console::run(&app.state, &id, OpId::new(), args, true)
+        .await
+        .unwrap();
+    assert_eq!(result.exit_code, 0);
+    assert_ne!(fs::read(&outside).unwrap(), b"precious");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_confirmed_console_command_keeps_its_restore_point() {
+    let app = App::new().await;
+    let (repo, id) = app.repo("r").await;
+    repo.write("a.txt", "precious");
+    run(&app, &id, "reset --hard", true).await.unwrap();
+    revert(&app.state, &id, Which::Undo, false, None)
+        .await
+        .unwrap();
+    assert_eq!(repo.read("a.txt"), b"precious");
+
+    // Another repository cannot be saved: confirmed, the rest still is.
+    repo.run(&["init", "-q", "nested"]);
+    repo.write("nested/b.txt", "lost");
+    repo.write("untracked.txt", "precious");
+    run(&app, &id, "clean -ffd", true).await.unwrap();
+    assert!(!repo.exists("untracked.txt"));
+    revert(&app.state, &id, Which::Undo, false, None)
+        .await
+        .unwrap();
+    assert_eq!(repo.read("untracked.txt"), b"precious");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn notes_removed_from_the_console_come_back() {
+    let app = App::new().await;
+    let (repo, id) = app.repo("r").await;
+    repo.run(&["notes", "add", "-m", "precious"]);
+    repo.run(&["config", "alias.status", "!exit 1"]);
+    repo.run(&["config", "alias.forget", "notes remove"]);
+    // Git ignores an alias with the name of its command, and so does the console.
+    let result = run(&app, &id, "status", false).await.unwrap();
+    assert_eq!(result.exit_code, 0);
+    let result = run(&app, &id, "forget", false).await.unwrap();
+    assert_eq!(result.exit_code, 0);
+    revert(&app.state, &id, Which::Undo, false, None)
+        .await
+        .unwrap();
+    repo.run(&["notes", "show"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
