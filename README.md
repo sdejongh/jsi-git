@@ -2,7 +2,7 @@
 
 A cross-platform desktop app for Git, for Windows and Linux, in English and French. It runs the Git installed on your machine, with a visual interface for daily work and for the advanced operations.
 
-> **Status: version 1.0.0, a first release to be tried for real.** Daily work was checked by a person on Linux, with github.com and a self-hosted GitLab. **Nobody has started the application on Windows yet**, and several parts were only proved by automated tests. Read [what was checked and what was not](docs/releases/v1.0.0.md) before you rely on it.
+> **Status: version 1.0.0, a first release to be tried for real.** Daily work was checked by a person on Linux, with github.com and a self-hosted GitLab. **On Windows it was only installed and tried quickly on a local repository**, and several parts were only proved by automated tests. Read [what was checked and what was not](docs/releases/v1.0.0.md) before you rely on it.
 
 ## Install
 
@@ -24,7 +24,7 @@ The Windows installers are not signed: SmartScreen will warn.
 
 ## Not checked yet
 
-- **Windows**: the automated tests pass there, but no person has used the application on it.
+- **Windows**: the automated tests pass there, and the application was installed and tried quickly on a local repository. Nothing with a server was tried there.
 - On hosting platforms: reviews and comments, a push that the server refuses. Gitea and Forgejo were never tried on a real server.
 - Access tokens with fine-grained permissions are not supported: use a classic token.
 - Eight rarely used tools are hidden until each was checked (partial content, bundles, notes, objects and references, exchanges with other systems, issues, builds, releases). A setting shows them.
