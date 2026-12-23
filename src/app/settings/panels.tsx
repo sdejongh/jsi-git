@@ -4,6 +4,7 @@ import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Select } from "@/components/Select";
 import { Segmented, Switch } from "@/components/Toggle";
+import { frozenPreference } from "@/extensions/frozen";
 import { useAppInfo } from "@/ipc/app";
 import { type LanguageSetting, type Theme, useSettings } from "@/stores/settings";
 import { ShortcutList } from "../shortcuts/CheatSheet";
@@ -52,6 +53,7 @@ export function LanguagePicker({ className, label }: { className?: string; label
 export function AppearancePanel() {
   const { t } = useTranslation("settings");
   const { reduceMotion, dismissedTips, set } = useSettings();
+  const { shown } = frozenPreference.use();
   return (
     <>
       <SettingsSection title={t("mode.label")} description={t("mode.help")}>
@@ -73,6 +75,11 @@ export function AppearancePanel() {
             {t("tips.reset")}
           </Button>
         </div>
+      </SettingsSection>
+      <SettingsSection title={t("frozen.title")}>
+        <Field inline label={t("frozen.label")} help={t("frozen.help")}>
+          <Switch checked={shown} onCheckedChange={(next) => frozenPreference.set({ shown: next })} />
+        </Field>
       </SettingsSection>
     </>
   );

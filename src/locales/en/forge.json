@@ -27,7 +27,9 @@
     "title": "Accounts",
     "open": "See the accounts",
     "help": "Your accounts on GitHub, GitLab, Gitea and Forgejo. They let you see pull requests, issues and builds here. The access tokens stay in the keyring of your system.",
-    "none": "No account yet. Add one to clone your repositories without looking for their address, and to work with pull requests and issues."
+    "none": "No account yet. Add one to clone your repositories without looking for their address, and to work with pull requests and issues.",
+    "helpNoIssues": "Your accounts on GitHub, GitLab, Gitea and Forgejo. They let you see pull requests and their checks here. The access tokens stay in the keyring of your system.",
+    "noneNoIssues": "No account yet. Add one to clone your repositories without looking for their address, and to work with pull requests."
   },
   "account": {
     "add": "Add an account",
@@ -119,7 +121,11 @@
     "public": "Public",
     "publicHelp": "Anyone on the internet can see and copy it."
   },
-  "owner": { "label": "Owner", "me": "Your own space", "failed": "Your organisations could not be read." },
+  "owner": {
+    "label": "Owner",
+    "me": "Your own space",
+    "failed": "Your organisations could not be read."
+  },
   "publish": {
     "open": "Publish on a hosting platform…",
     "title": "Publish this repository",
@@ -185,7 +191,10 @@
     "showImage": "Show the image from {{host}}",
     "openImage": "Open the image from {{host}} in the browser"
   },
-  "pick": { "none": "Nothing found", "help": "Applied when you close this list." },
+  "pick": {
+    "none": "Nothing found",
+    "help": "Applied when you close this list."
+  },
   "labels": {
     "title": "Labels",
     "edit": "Choose the labels",

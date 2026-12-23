@@ -12,7 +12,8 @@
   "shallow": {
     "title": "Partial history",
     "help": "This repository was cloned without its oldest commits.",
-    "complete": "Get them"
+    "complete": "Get them",
+    "helpFetch": "This repository was cloned without its oldest commits. To get them, fetch with options and ask for the whole history."
   },
   "gitDir": "Git data",
   "branch": "Current branch",

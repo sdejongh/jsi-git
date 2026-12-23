@@ -4,6 +4,7 @@ import { OverlayHost } from "@/components/overlays";
 import { Toaster } from "@/components/Toast";
 import { TooltipProvider } from "@/components/Tooltip";
 import { ErrorBoundary } from "@/extensions/ErrorBoundary";
+import { frozenPreference } from "@/extensions/frozen";
 import { getRegistry } from "@/extensions/registry";
 import { queryClient } from "@/ipc/queries";
 import { RunningCard } from "./activity/RunningCard";
@@ -15,10 +16,12 @@ import { useShortcuts } from "./shortcuts/useShortcuts";
 
 export function App() {
   useShortcuts();
+  // Showing or hiding the frozen tools rebuilds the registry: the shell starts again from it.
+  const { shown } = frozenPreference.use();
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={350} skipDelayDuration={200}>
-        <Shell />
+        <Shell key={String(shown)} />
         <RunningCard />
         <CommandPalette />
         <SettingsDialog />

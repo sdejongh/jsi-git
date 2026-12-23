@@ -27,7 +27,9 @@
     "title": "Comptes",
     "open": "Voir les comptes",
     "help": "Vos comptes GitHub, GitLab, Gitea et Forgejo. Ils permettent de voir ici les pull requests, les tickets et l’intégration continue. Les jetons d’accès restent dans le trousseau de votre système.",
-    "none": "Aucun compte pour l’instant. Ajoutez-en un pour cloner vos dépôts sans chercher leur adresse, et pour travailler avec les pull requests et les tickets."
+    "none": "Aucun compte pour l’instant. Ajoutez-en un pour cloner vos dépôts sans chercher leur adresse, et pour travailler avec les pull requests et les tickets.",
+    "helpNoIssues": "Vos comptes GitHub, GitLab, Gitea et Forgejo. Ils permettent de voir ici les pull requests et leurs vérifications. Les jetons d’accès restent dans le trousseau de votre système.",
+    "noneNoIssues": "Aucun compte pour l’instant. Ajoutez-en un pour cloner vos dépôts sans chercher leur adresse, et pour travailler avec les pull requests."
   },
   "account": {
     "add": "Ajouter un compte",

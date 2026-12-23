@@ -93,5 +93,10 @@
     "arguments": "Arguments",
     "argumentsHelp": "{{path}} représente le fichier ou le dossier à ouvrir. Sans lui, il est ajouté à la fin.",
     "openQuote": "Un guillemet n’est pas fermé."
+  },
+  "frozen": {
+    "title": "Outils en cours de vérification",
+    "label": "Afficher les outils encore en cours de vérification",
+    "help": "Contenu partiel, bundles, notes, objets et références, import et export avec d’autres systèmes, tickets, intégration continue et versions publiées. Ils ne sont pas encore tous vérifiés dans l’application réelle."
   }
 }

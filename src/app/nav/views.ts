@@ -1,6 +1,7 @@
 import { Puzzle } from "lucide-react";
 import { useMemo } from "react";
 import type { IconType } from "@/components/types";
+import { isFeatureShown } from "@/extensions/frozen";
 import { getRegistry } from "@/extensions/registry";
 import type { ListDetailView, RepoContext, ViewContribution } from "@/extensions/types";
 import type { I18nKey } from "@/i18n";
@@ -55,9 +56,12 @@ export function allViews(): NavView[] {
     shortcut: view.shortcut,
     view,
   }));
-  return [...reserved, ...extra]
-    .filter(({ view }) => view !== null || usesMock)
-    .sort((a, b) => a.order - b.order);
+  return (
+    [...reserved, ...extra]
+      // The placeholder of a hidden tool would bring it back. Its view id is its feature id.
+      .filter(({ id, view }) => view !== null || (usesMock && isFeatureShown(id)))
+      .sort((a, b) => a.order - b.order)
+  );
 }
 
 /** The view to show: the one last chosen if it still exists, else the start view of the mode. */

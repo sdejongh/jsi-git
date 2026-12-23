@@ -12,7 +12,8 @@
   "shallow": {
     "title": "Historique partiel",
     "help": "Ce dépôt a été cloné sans ses commits les plus anciens.",
-    "complete": "Les récupérer"
+    "complete": "Les récupérer",
+    "helpFetch": "Ce dépôt a été cloné sans ses commits les plus anciens. Pour les obtenir, récupérez avec des options et demandez tout l’historique."
   },
   "gitDir": "Données de git",
   "branch": "Branche actuelle",
