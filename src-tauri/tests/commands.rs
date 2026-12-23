@@ -407,7 +407,9 @@ async fn remotes() {
         json!({ "repoId": id, "source": { "type": "name", "name": "origin" } }),
     );
     assert_eq!(listed["defaultBranch"], "refs/heads/main");
-    assert_eq!(page.call("tag_delete_remote", tags)["success"], true);
+    let mut deletion = tags;
+    deletion["confirmed"] = json!(true);
+    assert_eq!(page.call("tag_delete_remote", deletion)["success"], true);
 
     page.call(
         "remote_add",

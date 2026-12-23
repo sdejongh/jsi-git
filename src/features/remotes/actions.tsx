@@ -24,7 +24,6 @@ import {
 } from "@/ipc/remote";
 import { tagOid } from "@/ipc/tag";
 import type { Branch, Remote, RepoId, Repository } from "@/ipc/types";
-import { useSettings } from "@/stores/settings";
 import { FetchDialog } from "./FetchDialog";
 import {
   defaultRefspec,
@@ -281,7 +280,7 @@ export async function deleteServerRef(
     repoId,
     title: text("deleteRef.running", { name, remote }),
     command: pushCommand(remote, refs),
-    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs)),
+    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, {}, true)),
     success: text("deleteRef.done", { name, remote }),
   });
   return result !== undefined;
@@ -375,12 +374,13 @@ export async function push(repoId: RepoId, plan: PushPlan): Promise<boolean> {
   const consequences = await consequencesOf(repoId, plan);
   if (!consequences) return false;
   const { losses, losers, hasUnseen } = consequences;
-  const refs = toPushRefs(items, force, (item) => losers.has(item));
+  // With nothing to lose there is nothing to force: the server then refuses if that has changed.
+  const applied = losses.length > 0 ? force : "no";
+  const refs = toPushRefs(items, applied, (item) => losers.has(item));
+  const isForced = refs.some((ref) => ref.force !== undefined);
   const names = items.map((item) => item.name).join(", ");
   const command = pushCommand(remote, refs, options);
-  // A lease only loses what the dialog has shown: people who know can turn the question off.
-  const mustAsk = losses.length > 0 && (force === "yes" || useSettings.getState().confirmations.forcePush);
-  if (mustAsk) {
+  if (losses.length > 0) {
     const confirmed = await confirmDestructive({
       title: text("push.forceTitle", { names, remote }),
       description: text(force === "yes" ? "push.forceHelp" : "push.leaseHelp", { remote }),
@@ -396,7 +396,7 @@ export async function push(repoId: RepoId, plan: PushPlan): Promise<boolean> {
     repoId,
     title: text("push.running", { names, remote }),
     command,
-    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, options)),
+    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, options, isForced)),
     success: ({ refs: pushed }) =>
       pushed.length > 0 && pushed.every((ref) => ref.status === "upToDate")
         ? text("push.nothing", { remote })

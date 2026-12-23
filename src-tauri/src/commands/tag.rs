@@ -6,7 +6,7 @@ use git_core::{
     validate::{RemoteName, TagName},
 };
 
-use super::State;
+use super::{State, require_confirmation};
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
@@ -67,8 +67,8 @@ pub async fn tag_delete(state: State<'_>, repo_id: RepoId, name: TagName) -> App
         .await
 }
 
-/// Publishes tags. With `force`, cannot be undone: ask first. Tags that the server refuses are in
-/// the result.
+/// Publishes tags. Tags that the server refuses are in the result. With `force`, cannot be undone:
+/// needs `confirmed`.
 #[tauri::command]
 pub async fn tag_push(
     state: State<'_>,
@@ -76,8 +76,12 @@ pub async fn tag_push(
     remote: RemoteName,
     names: Vec<TagName>,
     force: bool,
+    confirmed: Option<bool>,
     op_id: Option<OpId>,
 ) -> AppResult<PushResult> {
+    if force {
+        require_confirmation(confirmed, "replacing tags of the server")?;
+    }
     state
         .write(&repo_id, "tag_push")
         .op(op_id)
@@ -85,15 +89,17 @@ pub async fn tag_push(
         .await
 }
 
-/// Deletes tags on the server. Cannot be undone: ask first.
+/// Deletes tags on the server. Cannot be undone: needs `confirmed`.
 #[tauri::command]
 pub async fn tag_delete_remote(
     state: State<'_>,
     repo_id: RepoId,
     remote: RemoteName,
     names: Vec<TagName>,
+    confirmed: Option<bool>,
     op_id: Option<OpId>,
 ) -> AppResult<PushResult> {
+    require_confirmation(confirmed, "deleting tags of the server")?;
     state
         .write(&repo_id, "tag_delete_remote")
         .op(op_id)

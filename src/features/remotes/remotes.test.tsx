@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { listBranches, toBranches } from "@/ipc/branch";
 import { mockRepo } from "@/ipc/mock";
 import { serverOf } from "@/ipc/mock/refs";
-import { getRemoteRefs, listRemotes } from "@/ipc/remote";
+import { getRemoteRefs, listRemotes, pushRefs } from "@/ipc/remote";
 import type { Branch, Remote } from "@/ipc/types";
 import { useSettings } from "@/stores/settings";
 import { prepare, renderInApp } from "@/test/app";
@@ -99,6 +99,7 @@ describe("a push that replaces", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
     expect(await pushing).toBe(true);
     expect(calls.mock.calls[0]?.[0].refs[0].force).toEqual({ type: "withLease", expected: seen });
+    expect(calls.mock.calls[0]?.[0].confirmed).toBe(true);
   });
 
   it("is refused when someone pushed since, and loses nothing", async () => {
@@ -115,6 +116,46 @@ describe("a push that replaces", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
     expect(await pushing).toBe(false);
     expect(onServer()).toBe(theirs);
+  });
+
+  it("asks before forcing even when the settings say not to, and only then confirms", async () => {
+    await renderInApp(null);
+    const { confirmations } = useSettings.getState();
+    act(() => useSettings.setState({ confirmations: { ...confirmations, forcePush: false } }));
+    const calls = spyOn(mockHandlers, "remote_push");
+    const seen = (await upstream()).sha;
+    const pushing = push(repoId, {
+      remote: "origin",
+      items: [{ ...item, seen }],
+      force: "yes",
+      options: {},
+    });
+    const dialog = await screen.findByRole("alertdialog");
+    expect(calls).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
+    expect(await pushing).toBe(true);
+    expect(calls.mock.calls[0]?.[0]).toMatchObject({ confirmed: true, refs: [{ force: { type: "yes" } }] });
+  });
+
+  it("does not force when there is nothing to lose", async () => {
+    await renderInApp(null);
+    const calls = spyOn(mockHandlers, "remote_push");
+    const added = { source: "refs/heads/fix/session-expiry", name: "fix/session-expiry" };
+    const items = [{ ...added, destination: added.name }];
+    expect(await push(repoId, { remote: "origin", items, force: "yes", options: {} })).toBe(true);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(calls.mock.calls[0]?.[0].refs).toEqual([{ source: added.source, destination: added.source }]);
+    expect(calls.mock.calls[0]?.[0].confirmed).toBe(false);
+  });
+
+  it("is refused by the backend without a confirmation", async () => {
+    await renderInApp(null);
+    const before = onServer();
+    const refs = [{ source: null, destination: current }];
+    await expect(pushRefs(repoId, "op", "origin", refs)).rejects.toMatchObject({
+      kind: "confirmationRequired",
+    });
+    expect(onServer()).toBe(before);
   });
 
   it("asks about a bare force whatever the settings, and wants a tick for unseen commits", async () => {

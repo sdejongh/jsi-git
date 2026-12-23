@@ -10,7 +10,7 @@ import { useWorkspace } from "@/stores/workspace";
 import { prepare, renderApp, renderInApp } from "@/test/app";
 import { spyOn } from "@/test/spy";
 import { clickInToast } from "@/test/toast";
-import { deleteBranches, deleteOnRemote, fastForward, readBranches } from "./actions";
+import { deleteBranches, deleteOnRemote, fastForward, readBranches, rename } from "./actions";
 import { mockHandlers } from "./mock";
 import { sortBranches, toTree } from "./model";
 
@@ -112,6 +112,7 @@ describe("deleting on the remote", () => {
         force: { type: "withLease", expected: branch.sha },
       },
     ]);
+    expect(calls.mock.calls[0]?.[0].confirmed).toBe(true);
   });
 
   it("wants a tick for the default branch", async () => {
@@ -123,6 +124,35 @@ describe("deleting on the remote", () => {
     expect(button).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await deleting).toBe(false);
+  });
+});
+
+describe("renaming on the remote too", () => {
+  const renaming = async () => {
+    await renderInApp(null);
+    const calls = spyOn(remoteHandlers, "remote_push");
+    const branch = await find("feat/rate-limits");
+    const upstream = await find("origin/feat/rate-limits");
+    const done = rename(repoId, branch, "feat/limits", upstream);
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete feat/rate-limits on origin?" });
+    expect(calls).not.toHaveBeenCalled();
+    return { calls, done, dialog };
+  };
+
+  it("asks before it deletes the old name there, and only then confirms", async () => {
+    const { calls, done, dialog } = await renaming();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete on origin" }));
+    expect(await done).toBe(true);
+    expect(calls.mock.calls[0]?.[0].confirmed).toBe(true);
+    expect(localNames()).toContain("feat/limits");
+  });
+
+  it("renames nothing if the answer is no", async () => {
+    const { calls, done, dialog } = await renaming();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(await done).toBe(false);
+    expect(calls).not.toHaveBeenCalled();
+    expect(localNames()).toContain("feat/rate-limits");
   });
 });
 

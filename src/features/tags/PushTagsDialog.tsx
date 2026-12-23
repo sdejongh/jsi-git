@@ -103,7 +103,7 @@ export function PushTagsDialog({
       });
       if (!confirmed) return;
     }
-    await push(repoId, remote, sent, options, ticked.length);
+    await push(repoId, remote, sent, options, ticked.length, replaced.length > 0);
   };
   return (
     <Dialog

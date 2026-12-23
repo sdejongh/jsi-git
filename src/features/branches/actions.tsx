@@ -175,28 +175,25 @@ export async function deleteOnRemote(repoId: RepoId, branches: readonly Branch[]
     const lost = await Promise.all(own.map((branch) => onlyOnRemote(repoId, branch, all)));
     const isDefault = own.some((branch) => branch.isDefault);
     const count = lost.reduce((sum, commits) => sum + commits, 0);
-    const mustAsk = useSettings.getState().confirmations.deleteRemoteBranch || count > 0 || isDefault;
-    const confirmed =
-      !mustAsk ||
-      (await confirmDestructive({
-        title: text("deleteRemote.title", { count: own.length, name: first.shortName, remote }),
-        description: text(count > 0 ? "deleteRemote.helpLosing" : "deleteRemote.help", { count, remote }),
-        losses: own.map((branch, i) => ({
-          key: branch.fullName,
-          label: branch.name,
-          detail: lost[i] ? text("deleteRemote.only", { count: lost[i] }) : text("deleteRemote.safe"),
-        })),
-        lossesTitle: text("deleteRemote.list", { remote }),
-        confirmLabel: text("deleteRemote.confirm", { remote }),
-        command: pushCommand(remote, refs),
-        acknowledge: isDefault ? text("deleteRemote.default", { remote }) : undefined,
-      }));
+    const confirmed = await confirmDestructive({
+      title: text("deleteRemote.title", { count: own.length, name: first.shortName, remote }),
+      description: text(count > 0 ? "deleteRemote.helpLosing" : "deleteRemote.help", { count, remote }),
+      losses: own.map((branch, i) => ({
+        key: branch.fullName,
+        label: branch.name,
+        detail: lost[i] ? text("deleteRemote.only", { count: lost[i] }) : text("deleteRemote.safe"),
+      })),
+      lossesTitle: text("deleteRemote.list", { remote }),
+      confirmLabel: text("deleteRemote.confirm", { remote }),
+      command: pushCommand(remote, refs),
+      acknowledge: isDefault ? text("deleteRemote.default", { remote }) : undefined,
+    });
     if (!confirmed) return false;
     const result = await runOperation({
       repoId,
       title: text("deleteRemote.running", { remote }),
       command: pushCommand(remote, refs),
-      run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs)),
+      run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, {}, true)),
       success: text("deleteRemote.done", { count: own.length, name: first.shortName, remote }),
     });
     done &&= result !== undefined;
@@ -310,6 +307,7 @@ export async function follow(repoId: RepoId, branch: Branch, upstream: string | 
 /**
  * Renames a branch here, and on the server if asked: git has no command for that, so the new name is sent,
  * then the old one is deleted. The caller has checked that the server has nothing more than this branch.
+ * Deleting the old name asks first, and nothing is renamed if the answer is no.
  */
 export async function rename(
   repoId: RepoId,
@@ -317,6 +315,7 @@ export async function rename(
   to: string,
   upstream: Branch | null,
 ): Promise<boolean> {
+  if (upstream?.remote && !(await confirmOldName(to, upstream))) return false;
   const local = await runOperation({
     repoId,
     title: text("rename.running", { name: branch.name }),
@@ -343,7 +342,7 @@ export async function rename(
     title: text("rename.runningRemote", { remote }),
     command: pushCommand(remote, refs, { setUpstream: true, atomic: true }),
     run: async (opId) =>
-      accepted(await pushRefs(repoId, opId, remote, refs, { setUpstream: true, atomic: true })),
+      accepted(await pushRefs(repoId, opId, remote, refs, { setUpstream: true, atomic: true }, true)),
   });
   toast(
     sent
@@ -351,6 +350,19 @@ export async function rename(
       : { title: text("rename.onlyLocal", { to, remote }), onUndo: back },
   );
   return true;
+}
+
+function confirmOldName(to: string, upstream: Branch): Promise<boolean> {
+  const remote = upstream.remote ?? "";
+  return confirmDestructive({
+    title: text("deleteRemote.title", { count: 1, name: upstream.shortName, remote }),
+    description: text("rename.warningHelp"),
+    losses: [{ key: upstream.fullName, label: upstream.name }],
+    lossesTitle: text("deleteRemote.list", { remote }),
+    confirmLabel: text("deleteRemote.confirm", { remote }),
+    command: pushCommand(remote, renameRefs(to, upstream), { setUpstream: true, atomic: true }),
+    acknowledge: upstream.isDefault ? text("deleteRemote.default", { remote }) : undefined,
+  });
 }
 
 export const renameRefs = (to: string, upstream: Branch): PushRef[] => [

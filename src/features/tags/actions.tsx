@@ -166,7 +166,7 @@ export async function deleteOnRemote(repoId: RepoId, tags: readonly Tag[]): Prom
       repoId,
       title: text("deleteRemote.running", { remote }),
       command,
-      run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs)),
+      run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, {}, true)),
       success: text("deleteRemote.done", values),
     });
     done = result !== undefined;
@@ -184,12 +184,13 @@ export async function push(
   refs: PushRef[],
   options: PushOptions,
   count: number,
+  confirmed: boolean,
 ): Promise<void> {
   await runOperation({
     repoId,
     title: text("push.running", { remote }),
     command: pushCommand(remote, refs, options),
-    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, options)),
+    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, options, confirmed)),
     success: text("push.done", { count, remote }),
   });
 }
