@@ -4,7 +4,10 @@
 
 use std::{
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 
@@ -12,11 +15,12 @@ pub mod page;
 
 use git_core::testkit::{Sandbox, TestRepo};
 use jsi_git_app::{
+    error::AppResult,
     events::AppEvent,
     ids::RepoId,
     prompt::Limits,
     registry::Location,
-    secrets::MemoryStore,
+    secrets::{MemoryStore, Secret, SecretStore},
     state::{AppState, Environment},
     watcher::{RepoChanged, WatchOptions},
 };
@@ -25,10 +29,36 @@ use tokio::sync::mpsc;
 /// Long enough for a busy CI machine.
 pub const PATIENCE: Duration = Duration::from_secs(20);
 
+/// Counts how many times a secret is read.
+#[derive(Default)]
+pub struct Keyring {
+    secrets: MemoryStore,
+    pub reads: AtomicUsize,
+}
+
+impl SecretStore for Keyring {
+    fn get(&self, key: &str) -> AppResult<Option<Secret>> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        self.secrets.get(key)
+    }
+
+    fn set(&self, key: &str, secret: &Secret) -> AppResult<()> {
+        self.secrets.set(key, secret)
+    }
+
+    fn delete(&self, key: &str) -> AppResult<()> {
+        self.secrets.delete(key)
+    }
+
+    fn check(&self) -> AppResult<()> {
+        self.secrets.check()
+    }
+}
+
 pub struct App {
     pub state: Arc<AppState>,
     pub sandbox: Sandbox,
-    pub keyring: Arc<MemoryStore>,
+    pub keyring: Arc<Keyring>,
     /// Everything the UI would have received.
     pub seen: Arc<Mutex<Vec<AppEvent>>>,
     receiver: tokio::sync::Mutex<mpsc::UnboundedReceiver<AppEvent>>,
@@ -49,7 +79,7 @@ impl App {
 
     pub async fn with(options: Options) -> Self {
         let sandbox = Sandbox::new();
-        let keyring: Arc<MemoryStore> = Arc::default();
+        let keyring: Arc<Keyring> = Arc::default();
         let seen: Arc<Mutex<Vec<AppEvent>>> = Arc::default();
         let (sender, receiver) = mpsc::unbounded_channel();
         let recorded = seen.clone();

@@ -5,9 +5,13 @@
 //! with an event. Each command gets a random token of its own, valid while it runs: it proves that
 //! the question comes from a command of the app, and tells which one.
 //!
+//! A stored secret only answers a question about a server that the command is known to talk to (see
+//! [`binding`]). Any other question goes to the user, or is refused if nobody is there.
+//!
 //! Secrets only travel from the UI to git, and to the keyring when the user asks for it. Events
 //! and logs never contain any.
 
+pub mod binding;
 pub mod classify;
 pub mod helper;
 pub mod protocol;
@@ -24,7 +28,7 @@ use std::{
     time::Duration,
 };
 
-use git_core::{GitErrorKind, text};
+use git_core::{Git, GitErrorKind, text};
 use serde::{Deserialize, Serialize};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite},
@@ -39,6 +43,7 @@ use crate::{
     ids::{OpId, PromptId, RepoId, random_hex},
     secrets::{Remember, Secret, StoredCredential, Vault},
 };
+use binding::Expected;
 use classify::{PromptKind, Question, classify};
 use protocol::{HelperReply, HelperRequest, Listener, Message, SOCKET_VARIABLE, TOKEN_VARIABLE};
 
@@ -245,6 +250,9 @@ struct Session {
     audience: Audience,
     repo_id: Option<RepoId>,
     op_id: Option<OpId>,
+    expected: Expected,
+    /// To find what the repository expects besides, only when there is a question.
+    git: Option<Git>,
     editor: Mutex<Option<EditorPlan>>,
     /// Questions already answered. If git asks again, the answer was wrong.
     answered: Mutex<Vec<StoredCredential>>,
@@ -253,6 +261,22 @@ struct Session {
     /// To store if the command succeeds.
     to_store: Mutex<Vec<(StoredCredential, Secret, Remember)>>,
     is_cancelled: AtomicBool,
+}
+
+impl Session {
+    /// Whether the vault can be opened for this secret.
+    async fn expects(&self, credential: &StoredCredential, is_from_git: bool) -> bool {
+        if self.expected.allows(credential, is_from_git) {
+            return true;
+        }
+        match &self.git {
+            Some(git) => {
+                let implicit = binding::implicit(git).await;
+                implicit.allows(credential, is_from_git)
+            }
+            None => false,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -314,18 +338,23 @@ impl Prompts {
     }
 
     /// Prepares the answers for one operation. Without a plan, git accepts the texts it proposes.
+    /// `git` is the repository, without the variables of a session.
     pub fn session(
         &self,
         repo_id: Option<RepoId>,
         op_id: Option<OpId>,
         editor: Option<EditorPlan>,
         audience: Audience,
+        expected: Expected,
+        git: Option<Git>,
     ) -> PromptSession {
         let token = random_hex(32);
         let session = Arc::new(Session {
             audience,
             repo_id,
             op_id,
+            expected,
+            git,
             editor: Mutex::new(editor),
             answered: Mutex::default(),
             from_vault: Mutex::default(),
@@ -385,7 +414,7 @@ impl PromptSession {
         let mut variables = vec![
             (SOCKET_VARIABLE, self.prompts.address.clone().into()),
             (TOKEN_VARIABLE, self.token.clone().into()),
-            ("GIT_ASKPASS", program.clone()),
+            ("GIT_ASKPASS", helper::path_for_git(&self.prompts.program)),
             ("SSH_ASKPASS", program),
             ("SSH_ASKPASS_REQUIRE", "force".into()),
         ];
@@ -497,9 +526,13 @@ impl Inner {
             return;
         };
         let reply = match request {
-            HelperRequest::Askpass { prompt, hint } => {
-                let hint = hint.as_deref();
-                self.ask_password(&session, &mut stream, &prompt, hint)
+            HelperRequest::Askpass {
+                prompt,
+                hint,
+                is_from_git,
+            } => {
+                let question = classify(&prompt, hint.as_deref());
+                self.ask_password(&session, &mut stream, &prompt, question, is_from_git)
                     .await
             }
             HelperRequest::Editor { file_name, content } => {
@@ -517,9 +550,15 @@ impl Inner {
         session: &Session,
         stream: &mut (impl AsyncRead + Unpin),
         prompt: &str,
-        hint: Option<&str>,
+        mut question: Question,
+        is_from_git: bool,
     ) -> HelperReply {
-        let question = classify(prompt, hint);
+        if let Some(credential) = &question.credential
+            && !session.expects(credential, is_from_git).await
+        {
+            // Not even remembered: the text would choose which secret to replace.
+            question.credential = None;
+        }
         let is_retry = question
             .credential
             .as_ref()

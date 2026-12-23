@@ -12,6 +12,7 @@ use super::{State, require_confirmation};
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
 };
 
 #[tauri::command]
@@ -184,6 +185,7 @@ pub async fn sparse_deepen(
 ) -> AppResult<()> {
     state
         .write(&repo_id, "sparse_deepen")
+        .reaching(Reach::remote(remote.as_ref()))
         .op(op_id)
         .run(|git| async move { sparse::deepen(&git, remote.as_ref(), &amount).await })
         .await

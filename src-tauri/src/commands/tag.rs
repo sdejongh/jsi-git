@@ -10,6 +10,7 @@ use super::State;
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
 };
 
 #[tauri::command]
@@ -80,6 +81,7 @@ pub async fn tag_push(
 ) -> AppResult<PushResult> {
     state
         .write(&repo_id, "tag_push")
+        .reaching(Reach::Remote(remote.to_string()))
         .op(op_id)
         .run(|git| async move { tag::push_tags(&git, &remote, &names, force).await })
         .await
@@ -96,6 +98,7 @@ pub async fn tag_delete_remote(
 ) -> AppResult<PushResult> {
     state
         .write(&repo_id, "tag_delete_remote")
+        .reaching(Reach::Remote(remote.to_string()))
         .op(op_id)
         .run(|git| async move { tag::delete_remote_tags(&git, &remote, &names).await })
         .await

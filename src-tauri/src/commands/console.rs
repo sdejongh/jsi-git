@@ -19,7 +19,7 @@ use crate::{
     error::{AppError, AppErrorKind, AppResult},
     events::{AppEvent, EventSink},
     ids::{OpId, RepoId},
-    prompt::{EditorFallback, EditorPlan},
+    prompt::{EditorFallback, EditorPlan, binding::Reach},
     state::AppState,
 };
 
@@ -112,6 +112,11 @@ pub async fn run(
     let job = job
         .op(Some(op_id.clone()))
         .editor(EditorPlan::new(EditorFallback::Ask));
+    let job = if CONTACTS_REMOTES.contains(&&*line.subcommand) {
+        job.reaching(Reach::Repository)
+    } else {
+        job
+    };
     let job = if risk == Risk::Protected && !confirmed {
         const REFS: [&str; 4] = ["refs/heads/", "refs/tags/", "refs/remotes/", "refs/stash"];
         let request = if state.is_bare(repo_id)? {
@@ -234,6 +239,17 @@ struct Line {
     args: Vec<String>,
     mode: CommandMode,
 }
+
+/// They can use the secrets stored for the remotes. For any other command, the user is asked.
+const CONTACTS_REMOTES: &[&str] = &[
+    "fetch",
+    "lfs",
+    "ls-remote",
+    "pull",
+    "push",
+    "remote",
+    "submodule",
+];
 
 /// These never change anything, whatever their options, except `--output`.
 const READ_ONLY: &[&str] = &[

@@ -56,9 +56,38 @@ fn ask(request: HelperRequest) -> Result<HelperReply, String> {
         .map_err(|error| format!("the app does not answer: {error}"))
 }
 
+/// The path of this program for `GIT_ASKPASS`. It is written in another way than for `SSH_ASKPASS`,
+/// since it is all that the helper can see of who started it.
+pub fn path_for_git(program: &Path) -> OsString {
+    let unchanged = program.as_os_str().to_owned();
+    let (Some(directory), Some(name)) = (program.parent(), program.file_name()) else {
+        return unchanged;
+    };
+    // Windows takes these paths literally.
+    if directory.as_os_str().is_empty() || program.to_string_lossy().starts_with(r"\\?\") {
+        return unchanged;
+    }
+    // Not with `join`, which could simplify the path.
+    let mut path = directory.as_os_str().to_owned();
+    path.push(format!("{0}.{0}", std::path::MAIN_SEPARATOR));
+    path.push(name);
+    path
+}
+
+/// If something on the way rewrites the path, the answer is `false`, which is the careful one.
+fn is_from_git() -> bool {
+    let for_git = env::var_os("GIT_ASKPASS");
+    for_git.is_some() && for_git != env::var_os("SSH_ASKPASS") && env::args_os().next() == for_git
+}
+
 fn ask_password(prompt: String) -> Result<bool, String> {
     let hint = env::var("SSH_ASKPASS_PROMPT").ok();
-    match ask(HelperRequest::Askpass { prompt, hint })? {
+    let request = HelperRequest::Askpass {
+        prompt,
+        hint,
+        is_from_git: is_from_git(),
+    };
+    match ask(request)? {
         HelperReply::Answer { text } => {
             let mut stdout = std::io::stdout().lock();
             writeln!(stdout, "{text}")

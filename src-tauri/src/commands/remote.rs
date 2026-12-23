@@ -17,6 +17,7 @@ use super::State;
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
     state::{before_fetch, loses_refs},
 };
 
@@ -40,6 +41,7 @@ pub async fn remote_add(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "remote_add")
+        .reaching(Reach::Url(url.to_string()))
         .op(op_id)
         .run(|git| async move { remote::add_remote(&git, &name, &url, &options).await })
         .await
@@ -116,6 +118,7 @@ pub async fn remote_set_head(
 ) -> AppResult<()> {
     state
         .write(&repo_id, "remote_set_head")
+        .reaching(Reach::Remote(name.to_string()))
         .op(op_id)
         .run(|git| async move { remote::set_head(&git, &name, &head).await })
         .await
@@ -139,6 +142,7 @@ pub async fn remote_prune(
         state.write(&repo_id, "remote_prune").undoable(request)
     };
     job.op(op_id)
+        .reaching(Reach::Remote(name.to_string()))
         .run(|git| async move { remote::prune(&git, &name, dry_run).await })
         .await
 }
@@ -157,6 +161,7 @@ pub async fn remote_fetch(
     }
     state
         .write(&repo_id, "remote_fetch")
+        .reaching(Reach::remote(options.remote.as_ref()))
         .op(op_id)
         .undoable(before_fetch())
         .run_undoable_if(
@@ -177,6 +182,7 @@ pub async fn remote_pull(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "remote_pull")
+        .reaching(Reach::remote(options.remote.as_ref()))
         .op(op_id)
         .undoable(SnapshotRequest::worktree("pull").with_refs(["refs/stash"]))
         .run(|git| async move { sync::pull(&git, &options).await })
@@ -209,6 +215,7 @@ pub async fn remote_push(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "remote_push")
+        .reaching(Reach::Remote(remote.to_string()))
         .op(op_id)
         .run(|git| async move { sync::push(&git, &remote, &refs, &options).await })
         .await
@@ -226,6 +233,7 @@ pub async fn remote_push_mirror(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "remote_push_mirror")
+        .reaching(Reach::Remote(remote.to_string()))
         .op(op_id)
         .run(|git| async move { sync::push_mirror(&git, &remote, &options).await })
         .await
@@ -241,8 +249,13 @@ pub async fn remote_refs(
     op_id: Option<OpId>,
 ) -> AppResult<RemoteRefs> {
     let options = options.unwrap_or_default();
+    let reach = match &source {
+        RemoteSource::Name { name } => Reach::Remote(name.to_string()),
+        RemoteSource::Url { url } => Reach::Url(url.to_string()),
+    };
     state
         .read(&repo_id, "remote_refs")
+        .reaching(reach)
         .op(op_id)
         .run(|git| async move { sync::ls_remote(&git, &source, &options).await })
         .await

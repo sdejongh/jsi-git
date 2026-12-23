@@ -28,6 +28,8 @@ pub enum HelperRequest {
         prompt: String,
         /// Value of `SSH_ASKPASS_PROMPT`.
         hint: Option<String>,
+        /// Whether git asks, through `GIT_ASKPASS`, and not ssh. `false` if it is not certain.
+        is_from_git: bool,
     },
     Editor {
         file_name: String,

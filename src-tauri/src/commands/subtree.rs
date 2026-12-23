@@ -11,6 +11,7 @@ use super::State;
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
 };
 
 #[tauri::command]
@@ -47,6 +48,7 @@ pub async fn subtree_add(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "subtree_add")
+        .reaching(Reach::Url(repository.to_string()))
         .op(op_id)
         .undoable(changing("subtreeAdd", &prefix))
         .run(|git| async move {
@@ -69,6 +71,7 @@ pub async fn subtree_pull(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "subtree_pull")
+        .reaching(Reach::Url(repository.to_string()))
         .op(op_id)
         .undoable(changing("subtreePull", &prefix))
         .run(|git| async move {
@@ -107,6 +110,7 @@ pub async fn subtree_push(
 ) -> AppResult<()> {
     state
         .write(&repo_id, "subtree_push")
+        .reaching(Reach::Url(repository.to_string()))
         .op(op_id)
         .run(|git| async move { subtree::push(&git, &prefix, &repository, &branch).await })
         .await

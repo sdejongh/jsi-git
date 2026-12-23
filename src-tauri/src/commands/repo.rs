@@ -17,6 +17,7 @@ use super::State;
 use crate::{
     error::AppResult,
     ids::{GroupId, OpId, RepoId},
+    prompt::binding::Reach,
     registry::{Location, Registry},
     state::AppState,
 };
@@ -109,6 +110,7 @@ pub async fn repo_clone(
     let directory = path.clone();
     state
         .outside("repo_clone")
+        .reaching(Reach::Url(url.to_string()))
         .op(op_id)
         .run(|git| async move {
             clone::clone(&git, &url, &directory, &options)

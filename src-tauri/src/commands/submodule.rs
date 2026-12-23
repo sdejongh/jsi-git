@@ -15,6 +15,7 @@ use super::{State, require_confirmation, stream::Lines};
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
     state::AppState,
 };
 
@@ -93,6 +94,8 @@ pub async fn submodule_add(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "submodule_add")
+        .reaching(Reach::Repository)
+        .reaching(Reach::Url(url.to_string()))
         .op(op_id)
         .run(|git| async move { submodule::add(&git, &url, path.as_ref(), &options).await })
         .await
@@ -135,6 +138,7 @@ pub async fn submodule_update(
     }
     state
         .write(&repo_id, "submodule_update")
+        .reaching(Reach::Repository)
         .op(op_id)
         .undoable_in(points)
         .run(|git| async move { submodule::update(&git, &paths, &options).await })
@@ -291,6 +295,7 @@ pub async fn submodule_fetch(
 ) -> AppResult<()> {
     state
         .write(&repo_id, "submodule_fetch")
+        .reaching(Reach::Repository)
         .op(op_id)
         .run(|git| async move { submodule::fetch(&git, recursive).await })
         .await
