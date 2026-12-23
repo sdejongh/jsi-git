@@ -39,7 +39,7 @@ jobs:
   rust:
     name: Rust (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -87,9 +87,13 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # The limit is for a test that hangs. On Windows, where a process is slow to start, all the
+      # tests take about ten minutes.
       - name: Tests
         shell: bash
-        timeout-minutes: 25
+        timeout-minutes: 40
+        env:
+          TEST_LIMIT_SECONDS: 1500
         run: ./scripts/ci-rust-tests.sh
 
   git-versions:
