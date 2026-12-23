@@ -242,12 +242,21 @@ export class App {
     await button.click();
   }
 
-  /** Waits for a text on the screen. */
+  /** Waits for a text on the screen: one that is shown, not only present in the page. */
   async see(text: string): Promise<void> {
-    await this.browser.$(`(//body//*[contains(normalize-space(.), ${literal(text)})])[last()]`).waitForExist({
-      timeout: 15_000,
-      timeoutMsg: `"${text}" did not appear`,
-    });
+    const has = `contains(normalize-space(.), ${literal(text)})`;
+    // The smallest elements with the text: their ancestors have it too, and are always shown.
+    const isShown = () =>
+      this.browser.execute((path) => {
+        const found = document.evaluate(path, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE);
+        for (let index = 0; index < found.snapshotLength; index++) {
+          const element = found.snapshotItem(index) as HTMLElement;
+          const isVisible = element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+          if (isVisible && element.getClientRects().length > 0) return true;
+        }
+        return false;
+      }, `//body//*[${has}][not(*[${has}])]`);
+    await this.browser.waitUntil(isShown, { timeout: 15_000, timeoutMsg: `"${text}" did not appear` });
   }
 
   async goneFrom(role: Role, name: string): Promise<void> {
@@ -288,7 +297,24 @@ export class App {
   async tick(label: string): Promise<void> {
     const text = this.browser.$(`//label[contains(normalize-space(.), ${literal(label)})]`);
     await text.waitForClickable({ timeout: 15_000, timeoutMsg: `No label "${label}"` });
+    // On a busy computer the driver of WebKit sometimes loses a click: look at the control, and click again.
+    const element = (await text.getElement()) as unknown as HTMLElement;
+    const isTicked = () =>
+      this.browser.execute((label: HTMLElement) => {
+        const control = (label as HTMLLabelElement).control;
+        if (control instanceof HTMLInputElement) return control.checked;
+        // Nothing to look at: take the click as done.
+        const state = control?.getAttribute("aria-checked");
+        return state === null || state === undefined || state !== "false";
+      }, element);
+    const wasTicked = await isTicked();
     await text.click();
+    if (wasTicked) return;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const done = await this.browser.waitUntil(isTicked, { timeout: 2_000 }).catch(() => false);
+      if (done) return;
+      await text.click();
+    }
   }
 
   /** Runs a command of the palette by its title. */
