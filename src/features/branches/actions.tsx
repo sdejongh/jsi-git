@@ -196,7 +196,7 @@ export async function deleteOnRemote(repoId: RepoId, branches: readonly Branch[]
       repoId,
       title: text("deleteRemote.running", { remote }),
       command: pushCommand(remote, refs),
-      run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs)),
+      run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, {}, true)),
       success: text("deleteRemote.done", { count: own.length, name: first.shortName, remote }),
     });
     done &&= result !== undefined;
@@ -310,6 +310,7 @@ export async function follow(repoId: RepoId, branch: Branch, upstream: string | 
 /**
  * Renames a branch here, and on the server if asked: git has no command for that, so the new name is sent,
  * then the old one is deleted. The caller has checked that the server has nothing more than this branch.
+ * Nothing is lost that way, so deleting the old name is confirmed to the backend without asking.
  */
 export async function rename(
   repoId: RepoId,
@@ -343,7 +344,7 @@ export async function rename(
     title: text("rename.runningRemote", { remote }),
     command: pushCommand(remote, refs, { setUpstream: true, atomic: true }),
     run: async (opId) =>
-      accepted(await pushRefs(repoId, opId, remote, refs, { setUpstream: true, atomic: true })),
+      accepted(await pushRefs(repoId, opId, remote, refs, { setUpstream: true, atomic: true }, true)),
   });
   toast(
     sent

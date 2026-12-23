@@ -161,9 +161,19 @@ function decide(repo: MockRepo, server: Map<string, string>, ref: PushRef): Push
 }
 
 async function push(
-  args: Repo & { remote: string; refs: PushRef[]; options: PushOptions | null; opId: string },
+  args: Repo & {
+    remote: string;
+    refs: PushRef[];
+    options: PushOptions | null;
+    confirmed?: boolean;
+    opId: string;
+  },
 ): Promise<PushResult> {
-  const { repoId, remote, options, opId } = args;
+  const { repoId, remote, options, confirmed, opId } = args;
+  const loses = args.refs.some(({ source, force }) => source === null || (force && force.type !== "no"));
+  if (loses && !options?.dryRun && !confirmed) {
+    throw mockError("confirmationRequired", "overwriting or deleting what is on the server cannot be undone");
+  }
   const repo = mockRepo(repoId);
   const url = remoteOf(repo, remote).urls[0] ?? remote;
   connect(url);

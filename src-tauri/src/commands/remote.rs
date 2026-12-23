@@ -1,19 +1,21 @@
 //! Remotes, and exchanging commits with them. All of these can ask for a password.
 //!
-//! What a push overwrites or deletes on the server cannot be undone: the UI asks first.
+//! What a push overwrites or deletes on the server cannot be undone: it needs `confirmed`, unless it
+//! is a dry run.
 
 use git_core::{
     refs::{self, Remote},
     remote::{self, AddRemoteOptions, Refspec, RemoteHead},
     sync::{
         self, FetchOptions, FetchedRef, LsRemoteOptions, MirrorPushOptions, PullOptions,
-        PullResult, PushDestination, PushOptions, PushRef, PushResult, RemoteRefs, RemoteSource,
+        PullResult, PushDestination, PushForce, PushOptions, PushRef, PushResult, RemoteRefs,
+        RemoteSource,
     },
     undo::SnapshotRequest,
     validate::{BranchName, RemoteName, RemoteUrl},
 };
 
-use super::State;
+use super::{State, require_confirmation};
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
@@ -196,7 +198,8 @@ pub async fn remote_push_destination(
         .await
 }
 
-/// Refs that the server refuses are in the result, with the reason.
+/// Refs that the server refuses are in the result, with the reason. Forcing a ref, with a lease too,
+/// or deleting one needs `confirmed`, except in a dry run.
 #[tauri::command]
 pub async fn remote_push(
     state: State<'_>,
@@ -204,9 +207,16 @@ pub async fn remote_push(
     remote: RemoteName,
     refs: Vec<PushRef>,
     options: Option<PushOptions>,
+    confirmed: Option<bool>,
     op_id: Option<OpId>,
 ) -> AppResult<PushResult> {
     let options = options.unwrap_or_default();
+    let loses = refs
+        .iter()
+        .any(|push| push.source.is_none() || push.force != PushForce::No);
+    if loses && !options.dry_run {
+        require_confirmation(confirmed, "overwriting or deleting what is on the server")?;
+    }
     state
         .write(&repo_id, "remote_push")
         .op(op_id)
@@ -214,16 +224,21 @@ pub async fn remote_push(
         .await
 }
 
-/// Makes the server the same as this repository, and deletes there what is not here.
+/// Makes the server the same as this repository, and deletes there what is not here. Needs
+/// `confirmed`, except in a dry run.
 #[tauri::command]
 pub async fn remote_push_mirror(
     state: State<'_>,
     repo_id: RepoId,
     remote: RemoteName,
     options: Option<MirrorPushOptions>,
+    confirmed: Option<bool>,
     op_id: Option<OpId>,
 ) -> AppResult<PushResult> {
     let options = options.unwrap_or_default();
+    if !options.dry_run {
+        require_confirmation(confirmed, "mirroring to the server")?;
+    }
     state
         .write(&repo_id, "remote_push_mirror")
         .op(op_id)

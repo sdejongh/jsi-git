@@ -281,7 +281,7 @@ export async function deleteServerRef(
     repoId,
     title: text("deleteRef.running", { name, remote }),
     command: pushCommand(remote, refs),
-    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs)),
+    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, {}, true)),
     success: text("deleteRef.done", { name, remote }),
   });
   return result !== undefined;
@@ -376,6 +376,8 @@ export async function push(repoId: RepoId, plan: PushPlan): Promise<boolean> {
   if (!consequences) return false;
   const { losses, losers, hasUnseen } = consequences;
   const refs = toPushRefs(items, force, (item) => losers.has(item));
+  // The backend wants a yes for these: the question below, or the choice not to be asked.
+  const isForced = refs.some((ref) => ref.force !== undefined);
   const names = items.map((item) => item.name).join(", ");
   const command = pushCommand(remote, refs, options);
   // A lease only loses what the dialog has shown: people who know can turn the question off.
@@ -396,7 +398,7 @@ export async function push(repoId: RepoId, plan: PushPlan): Promise<boolean> {
     repoId,
     title: text("push.running", { names, remote }),
     command,
-    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, options)),
+    run: async (opId) => accepted(await pushRefs(repoId, opId, remote, refs, options, isForced)),
     success: ({ refs: pushed }) =>
       pushed.length > 0 && pushed.every((ref) => ref.status === "upToDate")
         ? text("push.nothing", { remote })

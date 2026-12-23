@@ -53,14 +53,18 @@ export const pullBranch = (repoId: RepoId, opId: string, options: PullOptions = 
 /** Where `git push` would send a branch. Null when it has no destination yet. */
 export const getPushDestination = (repoId: RepoId, branch: string) =>
   call<PushDestination | null>("remote_push_destination", { repoId, branch });
-/** A refusal by the server is a result, not an error: look at `success`. */
+/**
+ * A refusal by the server is a result, not an error: look at `success`. `confirmed` says that the user
+ * accepted what forced or deleted refs lose on the server: they are refused without it, except in a dry run.
+ */
 export const pushRefs = (
   repoId: RepoId,
   opId: string,
   remote: string,
   refs: PushRef[],
   options: PushOptions = {},
-) => call<PushResult>("remote_push", { repoId, remote, refs, options, opId });
+  confirmed?: boolean,
+) => call<PushResult>("remote_push", { repoId, remote, refs, options, confirmed, opId });
 
 export const useRemotes = (repoId: RepoId) =>
   useRepoQuery(repoId, "config", ["remotes"], () => listRemotes(repoId));

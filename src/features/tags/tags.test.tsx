@@ -46,6 +46,7 @@ describe("deleting tags", () => {
     expect(calls.mock.calls[0]?.[0].refs).toEqual([
       { source: null, destination: "refs/tags/stable", force: { type: "withLease", expected: oid } },
     ]);
+    expect(calls.mock.calls[0]?.[0].confirmed).toBe(true);
     expect(names()).toContain("stable");
   });
 });
@@ -70,6 +71,19 @@ describe("pushing tags", () => {
     expect(question).toHaveTextContent("stable");
     await userEvent.click(within(question).getByRole("button", { name: "Cancel" }));
     expect(calls).not.toHaveBeenCalled();
+  });
+
+  it("confirms the replacement to the backend once accepted", async () => {
+    await renderInApp(null);
+    const calls = spyOn(remoteHandlers, "remote_push");
+    await act(() => openPush(repoId));
+    const dialog = await screen.findByRole("dialog", { name: "Push tags to origin" });
+    await userEvent.click(await within(dialog).findByRole("checkbox", { name: "stable" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Push 2 tags" }));
+    const question = await screen.findByRole("alertdialog", { name: "Replace 1 tag on origin?" });
+    await userEvent.click(within(question).getByRole("button", { name: /Replace/ }));
+    await waitFor(() => expect(calls).toHaveBeenCalled());
+    expect(calls.mock.calls[0]?.[0].confirmed).toBe(true);
   });
 });
 
