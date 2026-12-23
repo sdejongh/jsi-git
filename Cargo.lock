@@ -1201,7 +1201,7 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 
 [[package]]
 name = "forge"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "rcgen",
@@ -1496,7 +1496,7 @@ dependencies = [
 
 [[package]]
 name = "git-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dunce",
  "flate2",
@@ -2153,7 +2153,7 @@ dependencies = [
 
 [[package]]
 name = "jsi-git"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dunce",
  "forge",

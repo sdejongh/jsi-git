@@ -1,10 +1,16 @@
 # JSI Git
 
-A cross-platform desktop app for Git, for Windows and Linux. It covers the whole of Git, from daily work to advanced operations, through a visual interface.
+A cross-platform desktop app for Git, for Windows and Linux, in English and French. It runs the Git installed on your machine, with a visual interface for daily work and for the advanced operations.
 
-> **Status: early development. JSI Git is not usable yet.** Nothing in this repository is a released product. There are no installers and no stable features. See [docs/STATUS.md](docs/STATUS.md) for what is done and what is next.
+> **Status: version 1.0.0, a first release to be tried for real.** Daily work was checked by a person on Linux, with github.com and a self-hosted GitLab. **Nobody has started the application on Windows yet**, and several parts were only proved by automated tests. Read [what was checked and what was not](docs/releases/v1.0.0.md) before you rely on it.
 
-## Planned features
+## Install
+
+Download a package from the [releases](../../releases): `.exe` or `.msi` for Windows, AppImage, `.deb` or `.rpm` for Linux. Git 2.40 or later must be installed.
+
+The Windows installers are not signed: SmartScreen will warn.
+
+## What it does
 
 - Open several repositories at once, with a sidebar and tabs.
 - Stage, commit, amend and review diffs, including hunks and lines.
@@ -12,11 +18,21 @@ A cross-platform desktop app for Git, for Windows and Linux. It covers the whole
 - Commit graph for large histories.
 - Remotes: clone, fetch, pull and push, with any Git server.
 - Undo for destructive operations, through automatic restore points.
-- Integration with GitHub, GitLab and Gitea/Forgejo: pull requests, issues and CI status.
-- Interface in English and French, with light and dark themes and three layouts.
-- Packages for Windows (`.exe`, `.msi`), AppImage, `.deb` and `.rpm`.
+- GitHub, GitLab and Gitea/Forgejo: accounts, clone from your list, publish, pull requests.
+- A question of trust before Git runs anything in a repository that you did not create.
+- English and French, light and dark themes, three layouts.
 
-The full list of Git features and their status is in [docs/FEATURES.md](docs/FEATURES.md).
+## Not checked yet
+
+- **Windows**: the automated tests pass there, but no person has used the application on it.
+- On hosting platforms: reviews and comments, a push that the server refuses. Gitea and Forgejo were never tried on a real server.
+- Access tokens with fine-grained permissions are not supported: use a classic token.
+- Eight rarely used tools are hidden until each was checked (partial content, bundles, notes, objects and references, exchanges with other systems, issues, builds, releases). A setting shows them.
+- There is no screen yet to rewrite the history.
+
+Known problems are listed in the [release notes](docs/releases/v1.0.0.md) and in [docs/STATUS.md](docs/STATUS.md).
+
+The list of Git features and the status of each is in [docs/FEATURES.md](docs/FEATURES.md).
 
 ## How it works
 

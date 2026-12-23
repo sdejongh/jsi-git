@@ -29,13 +29,15 @@ _Last update: 2026-12-23. Work branch: `feat/initial-app`._
 - Hosting platforms: accounts, clone, publish, pull requests, issues, builds, releases, in `src-tauri/src/commands/forge*` and the UI (`e2e/forge.e2e.ts`, against an imitation of Gitea). "Hosting platforms" in ARCHITECTURE.md.
 
 ## Resume here
+**Version 1.0.0** (maintainer, 2026-12-23): the present state is released to be tried for real, with what is not checked in the README and in `docs/releases/v1.0.0.md`. The release is made by `.github/workflows/release.yml`, which leaves a draft for the maintainer to publish. What comes back from real use goes first.
+
 An audit was made on 2026-12-23, on another machine (Fedora, git 2.56.1): the code and the real application were read and run, with a scenario in the three modes. What it found and what was done since is under "Audit of 2026-12-23". The work branch was pushed on 2026-12-23 at the maintainer's request: at `6b33d1a`, CI passed everywhere (Windows and git 2.40 included) except one end-to-end test, whose cause is fixed in `0c66c70`. In this order:
 1. Read CI for the last push, and ask the maintainer before each push. Then the points that the maintainer found while trying the application (below) and the Review mode when its turn comes (phase 5). On Windows the tests of `prompt_binding.rs` do not run: the stored passwords are only covered there by `tests/prompts.rs`.
 2. The open items of the audit, below.
 3. **REWRITE screen**, the only domain of git without one: remove a file or a secret from the history, change authors. The engine is ready; its conditions are under "Known problems". Hide it on Windows until its tests and fuzzer have run there.
 4. **Coverage audit**: go through FEATURES.md item by item in the real application. `[~]` rows say what is missing; the daily rows were not audited. `JSI_GIT_TOUR=1 npm run e2e -- tour` takes a picture of some tools in the three modes (settings, hooks, maintenance, notes, objects, exchanges, history), not of the daily screens.
 5. Phase 4, below. First the interface at 1024x700: the Tools list is too long (Visual fills the sidebar, Compact needs scrolling), a long tool name covers the last tabs in Guided, and "New branch from this commit" is cut in Compact in French.
-6. Installers: never built. Then ask the maintainer to try the whole application.
+6. Installers: the Linux packages were built on this machine on 2026-12-23 and the AppImage started; the `.deb` and `.rpm` were not installed. The Windows installers were never started by anyone.
 
 ## Audit of 2026-12-23
 Done since, each read again by the integrator, with `npm run check`, clippy, `cargo test --workspace` and `npm run e2e` passing on the result:
