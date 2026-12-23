@@ -408,6 +408,9 @@ impl Cmd {
         if self.git.cancel.is_cancelled() {
             return Err(cancelled(&self));
         }
+        if let Some(gate) = &self.git.gate {
+            gate(&self.git.cwd)?;
+        }
 
         let clock = Instant::now();
         let mut record = CommandRecord {

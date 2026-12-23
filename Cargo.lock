@@ -1498,6 +1498,7 @@ dependencies = [
 name = "git-core"
 version = "0.1.0"
 dependencies = [
+ "dunce",
  "flate2",
  "git-core",
  "libc",

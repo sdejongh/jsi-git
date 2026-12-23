@@ -69,6 +69,9 @@ pub struct CommandResult {
 /// Called from the task running git, so it must return quickly.
 pub type Observer = Arc<dyn Fn(&CommandRecord) + Send + Sync>;
 
+/// Asked before each command whether git may run in a directory. An error prevents it.
+pub type Gate = Arc<dyn Fn(&Path) -> crate::Result<()> + Send + Sync>;
+
 /// Receives the progress of the commands that report some.
 pub type ProgressSink = Arc<dyn Fn(Progress) + Send + Sync>;
 
@@ -86,6 +89,7 @@ pub struct Git {
     cancel: CancellationToken,
     progress: Option<ProgressSink>,
     observer: Option<Observer>,
+    gate: Option<Gate>,
 }
 
 impl Git {
@@ -98,6 +102,7 @@ impl Git {
             cancel: CancellationToken::new(),
             progress: None,
             observer: None,
+            gate: None,
         }
     }
 
@@ -145,6 +150,14 @@ impl Git {
     pub fn with_observer(&self, observer: Observer) -> Self {
         Self {
             observer: Some(observer),
+            ..self.clone()
+        }
+    }
+
+    /// Guards every command of this handle, and of those made from it for other directories.
+    pub fn with_gate(&self, gate: Gate) -> Self {
+        Self {
+            gate: Some(gate),
             ..self.clone()
         }
     }

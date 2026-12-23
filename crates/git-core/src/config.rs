@@ -283,6 +283,7 @@ pub fn runs_program(key: &str, value: &str) -> bool {
         }
         "trailer" => matches!(name, "command" | "cmd"),
         "instaweb" => matches!(name, "httpd" | "browser"),
+        "tar" | "hook" => name == "command",
         "web" => name == "browser",
         "protocol" => key == "protocol.ext.allow" && value != "never",
         _ => false,
