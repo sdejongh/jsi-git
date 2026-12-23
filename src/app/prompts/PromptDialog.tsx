@@ -11,6 +11,7 @@ import { Banner } from "@/components/Feedback";
 import { Field } from "@/components/Field";
 import { Input } from "@/components/Input";
 import { Select } from "@/components/Select";
+import { Slot } from "@/extensions/targets";
 import { useKeyringProblem } from "@/ipc/credential";
 import { replyToPrompt } from "@/ipc/prompt";
 import { Origin } from "./PromptHost";
@@ -96,6 +97,7 @@ function Secret({ request, reply }: QuestionProps) {
     >
       <Body request={request}>
         {isRetry && <Banner tone="danger" title={t("refused")} className="rounded-control" />}
+        {kind === "username" && <Slot name="prompt.signIn" request={request} reply={reply} />}
         {kind === "passphrase" && keyPath && (
           <code className="select-text break-all text-muted text-sm">{keyPath}</code>
         )}

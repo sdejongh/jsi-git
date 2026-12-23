@@ -52,7 +52,7 @@ async function signIn(ui: App): Promise<void> {
   await ui.click("radio", "Gitea");
   await fillAddress(ui);
   await ui.fill("Access token", server.token);
-  await ui.tick("Also use the token for git");
+  await ui.tick("Let git sign in with this token");
   await ui.click("button", "Add the account");
   await ui.goneFrom("dialog", "Add an account");
 }

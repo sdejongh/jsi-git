@@ -1,4 +1,6 @@
 import type { ComponentType } from "react";
+import type { PromptAnswer } from "@/bindings/PromptAnswer";
+import type { PromptRequest } from "@/bindings/PromptRequest";
 import type { IconType } from "@/components/types";
 import type { I18nKey } from "@/i18n";
 import type { GitError } from "@/ipc/errors";
@@ -262,6 +264,8 @@ export interface Slots {
   "remote.add": { repoId: RepoId; onAdded: (remote: string) => void };
   /** Above the address to clone: other ways to choose it. */
   "repository.clone": { url: string; onChoose: (url: string) => void };
+  /** Where git asks for a user name: other ways to sign in. `reply` answers the question. */
+  "prompt.signIn": { request: PromptRequest; reply: (answer: PromptAnswer) => void };
 }
 
 export type SlotName = keyof Slots;

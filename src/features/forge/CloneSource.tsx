@@ -5,20 +5,21 @@ import { useTranslation } from "react-i18next";
 import type { ForgeAccountInfo } from "@/bindings/ForgeAccountInfo";
 import type { RepoScope } from "@/bindings/forge/RepoScope";
 import type { Repository } from "@/bindings/forge/Repository";
-import { Button, EmptyState, SearchInput, Segmented, SkeletonRows, VirtualList } from "@/components";
+import { Banner, Button, EmptyState, SearchInput, Segmented, SkeletonRows, VirtualList } from "@/components";
 import {
   AccountSelect,
   addressOf,
   ForgeProblem,
+  hostOf,
   type Protocol,
   ProtocolField,
   useProtocol,
   useSettled,
   When,
 } from "@/components/forge";
-import { reportError } from "@/extensions";
 import { listRepositories, useAccounts } from "@/ipc/forge";
-import { allowGit, openAccount } from "./actions";
+import { openAccount } from "./actions";
+import { originOf, useAllowGit } from "./signIn";
 
 /** In the dialog that clones: chooses the address among the repositories of an account. */
 export default function CloneSource({ url, onChoose }: { url: string; onChoose: (url: string) => void }) {
@@ -172,9 +173,50 @@ function Browser({
           setProtocol(next);
           if (selected) choose(selected, next);
         }}
-        useToken={false}
-        onUseToken={() => void allowGit(account).catch((error: unknown) => reportError(error))}
       />
+      {protocol === "https" && (
+        <SignInNotice
+          accounts={accounts}
+          account={account}
+          isPublic={isCurrent && selected.visibility === "public"}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * Said before cloning over HTTPS with an account whose token git does not use: git would ask for a
+ * password, although the repository was chosen in the list of that account.
+ */
+function SignInNotice({
+  accounts,
+  account,
+  isPublic,
+}: {
+  accounts: readonly ForgeAccountInfo[];
+  account: ForgeAccountInfo;
+  /** A public repository is cloned without signing in. */
+  isPublic: boolean;
+}) {
+  const { t } = useTranslation("forge");
+  const { allow, busy } = useAllowGit();
+  if (account.useForGit || !account.hasToken) return null;
+  // Git signs in to a server with one account only.
+  const other = accounts.find((item) => item.useForGit && originOf(item.webUrl) === originOf(account.webUrl));
+  const kind = other ? "other" : isPublic ? "public" : "ask";
+  return (
+    <Banner
+      tone={isPublic ? "info" : "warning"}
+      title={t(`signIn.${kind}`)}
+      className="rounded-control"
+      actions={
+        <Button size="sm" loading={busy} onClick={() => void allow(account)}>
+          {t("signIn.allow")}
+        </Button>
+      }
+    >
+      {t(`signIn.${kind}Help`, { host: hostOf(account.webUrl), login: other?.login })}
+    </Banner>
   );
 }

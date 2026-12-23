@@ -59,6 +59,7 @@ export default defineFeature({
     run: showAccounts,
   })),
   slots: {
+    "prompt.signIn": [{ id: "forge.signIn", component: lazy(() => import("./SignInHint")) }],
     "remote.add": [{ id: "forge.publish", component: lazy(() => import("./PublishOffer")) }],
     "repository.clone": [{ id: "forge.browse", component: lazy(() => import("./CloneSource")) }],
   },

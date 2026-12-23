@@ -1,9 +1,12 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import type { ForgeAccountInfo } from "@/bindings/ForgeAccountInfo";
+import type { PromptRequest } from "@/bindings/PromptRequest";
 import { mockRepo, overrideMock } from "@/ipc/mock";
 import { getRepository } from "@/ipc/repo";
 import type { Repository } from "@/ipc/types";
+import { usePrompts } from "@/stores/prompts";
 import { useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 import { renderApp, renderInApp } from "@/test/app";
@@ -75,6 +78,97 @@ describe("cloning from an account", () => {
     expect(address).toHaveValue("https://git.example.org/robin/compass.git");
     await user.click(dialog.getByRole("radio", { name: "SSH" }));
     expect(address).toHaveValue("git@git.example.org:robin/compass.git");
+  });
+});
+
+describe("git and the token of an account", () => {
+  const openClone = async (name: RegExp) => {
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(await screen.findByRole("combobox"), "Clone");
+    await user.click((await screen.findAllByRole("option", { name: /Clone/ }))[0] as HTMLElement);
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(await dialog.findByRole("radio", { name: "My accounts" }));
+    await user.click(await dialog.findByRole("option", { name }));
+    return dialog;
+  };
+  const allowButton = { name: "Let git sign in with this account" };
+
+  it("is announced before cloning over HTTPS, and allowed in one click", async () => {
+    await renderApp({ account: "gitea" });
+    const calls = spyOn(mockHandlers, "forge_use_for_git");
+    const dialog = await openClone(/robin\/field-notes/);
+    expect(dialog.getByText("git will ask for a user name and a password")).toBeVisible();
+    await user.click(dialog.getByRole("radio", { name: "SSH" }));
+    expect(dialog.queryByRole("button", allowButton)).not.toBeInTheDocument();
+    await user.click(dialog.getByRole("radio", { name: "HTTPS" }));
+    await user.click(dialog.getByRole("button", allowButton));
+    await waitFor(() => expect(dialog.queryByRole("button", allowButton)).not.toBeInTheDocument());
+    expect(calls.mock.calls[0]?.[0]).toEqual({ accountId: "account-1", allowed: true });
+  });
+
+  it("is only needed to push to a public repository", async () => {
+    await renderApp({ account: "gitea" });
+    const dialog = await openClone(/robin\/compass/);
+    expect(dialog.getByText("No password is needed to clone this public repository")).toBeVisible();
+  });
+
+  const question: PromptRequest = {
+    id: "p1",
+    repoId: null,
+    opId: null,
+    kind: "username",
+    message: "Username for 'https://git.example.org': ",
+    host: "git.example.org",
+    username: null,
+    keyPath: null,
+    fingerprint: null,
+    canRemember: true,
+    isRetry: false,
+  };
+  const ask = (values: Partial<PromptRequest> = {}) =>
+    act(() => usePrompts.getState().add({ type: "prompt", id: "p1", request: { ...question, ...values } }));
+
+  // The questions outlive the screen: one left there would open in the next test.
+  afterEach(() => act(() => usePrompts.getState().remove("p1")));
+
+  it("is offered when git asks for a user name, which is then answered", async () => {
+    await renderApp({ account: "gitea" });
+    const calls = spyOn(mockHandlers, "forge_use_for_git");
+    const reply = vi.fn(() => null);
+    onTestFinished(overrideMock("prompt_reply", reply));
+    ask();
+    await user.click(await screen.findByRole("button", allowButton));
+    await waitFor(() =>
+      expect(reply).toHaveBeenCalledWith({
+        promptId: "p1",
+        answer: { type: "value", value: "robin", remember: "no" },
+      }),
+    );
+    expect(calls).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["for another server", { message: "Username for 'http://git.example.org': " }],
+    ["that the stored token cannot answer", { canRemember: false }],
+    ["whose stored answer was just refused", { isRetry: true }],
+  ])("is not offered for a question %s", async (_, values) => {
+    await renderApp({ account: "gitea" });
+    ask();
+    await screen.findByRole("button", allowButton);
+    act(() => usePrompts.getState().remove("p1"));
+    ask(values);
+    await screen.findByRole("dialog", { name: "Sign in to git.example.org" });
+    expect(screen.queryByRole("button", allowButton)).not.toBeInTheDocument();
+  });
+
+  it("names the account git already uses for that server", async () => {
+    await renderApp({ account: "gitea" });
+    const [mine] = (mockHandlers.forge_accounts as () => ForgeAccountInfo[])();
+    const work = { ...(mine as ForgeAccountInfo), id: "account-2", login: "work", useForGit: true };
+    onTestFinished(overrideMock("forge_accounts", () => [mine, work]));
+    const dialog = await openClone(/robin\/field-notes/);
+    expect(dialog.getByText("git signs in to this server as another account")).toBeVisible();
+    expect(dialog.getByRole("status")).toHaveTextContent("the token of work");
   });
 });
 

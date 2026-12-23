@@ -46,8 +46,8 @@
     "detected": "Ce serveur utilise {{platform}}.",
     "insecure": "Envoyer le jeton sans chiffrement",
     "insecureHelp": "Cette adresse ne commence pas par https. N’importe qui sur le réseau pourrait lire votre jeton et utiliser votre compte.",
-    "forGit": "Utiliser aussi le jeton pour git",
-    "forGitHelp": "git accède alors à {{host}} en HTTPS sans demander de mot de passe. Inutile avec SSH.",
+    "forGit": "Laisser git se connecter avec ce jeton",
+    "forGitHelp": "git peut alors cloner, faire un pull ou un push avec {{host}} en HTTPS sans demander de mot de passe. Sinon, git demande un nom d’utilisateur et un mot de passe. Inutile avec SSH.",
     "noToken": "Jeton absent",
     "token": "Le jeton d’accès conservé dans le trousseau",
     "check": "Vérifier",
@@ -231,5 +231,16 @@
       "neutral": "Les vérifications ne donnent pas de verdict",
       "unknown": "L’état des vérifications est inconnu"
     }
+  },
+  "signIn": {
+    "allow": "Laisser git se connecter avec ce compte",
+    "ask": "git va demander un nom d’utilisateur et un mot de passe",
+    "askHelp": "git n’utilise pas encore le jeton de ce compte. SSH, ci-dessus, s’en passe si votre clé est enregistrée sur {{host}}.",
+    "public": "Cloner ce dépôt public ne demande aucun mot de passe",
+    "publicHelp": "Y faire un push en HTTPS demandera un nom d’utilisateur et un mot de passe.",
+    "other": "git se connecte à ce serveur avec un autre compte",
+    "otherHelp": "Sur {{host}}, git utilise le jeton de {{login}}, pas celui de ce compte.",
+    "hint": "Vous avez un compte sur ce serveur : {{login}}",
+    "hintHelp": "git peut se connecter avec son jeton, maintenant et les prochaines fois."
   }
 }
