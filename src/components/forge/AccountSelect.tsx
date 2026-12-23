@@ -52,7 +52,10 @@ export const useProtocol = () => useViewPreference<Protocol>("forge.protocol", "
 export const addressOf = (repository: Repository, protocol: Protocol): string =>
   protocol === "ssh" ? repository.cloneUrlSsh : repository.cloneUrlHttps;
 
-/** How git reaches the server, and whether it may use the token of the account to sign in. */
+/**
+ * How git reaches the server, and whether it may use the token of the account to sign in. Without
+ * `onUseToken`, the screen says it in its own way.
+ */
 export function ProtocolField({
   account,
   protocol,
@@ -63,8 +66,8 @@ export function ProtocolField({
   account: ForgeAccountInfo | undefined;
   protocol: Protocol;
   onProtocol: (protocol: Protocol) => void;
-  useToken: boolean;
-  onUseToken: (allowed: boolean) => void;
+  useToken?: boolean;
+  onUseToken?: (allowed: boolean) => void;
 }) {
   const { t } = useTranslation("forge");
   return (
@@ -80,9 +83,9 @@ export function ProtocolField({
           ]}
         />
       </Field>
-      {protocol === "https" && account && !account.useForGit && (
+      {onUseToken && protocol === "https" && account && !account.useForGit && (
         <Checkbox
-          checked={useToken}
+          checked={useToken ?? false}
           onCheckedChange={onUseToken}
           label={t("account.forGit")}
           help={t("account.forGitHelp", { host: hostOf(account.webUrl) })}

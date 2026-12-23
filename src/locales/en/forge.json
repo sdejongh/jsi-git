@@ -46,8 +46,8 @@
     "detected": "This server runs {{platform}}.",
     "insecure": "Send the token without encryption",
     "insecureHelp": "This address does not start with https. Anyone on the network could read your token and use your account.",
-    "forGit": "Also use the token for git",
-    "forGitHelp": "git then reaches {{host}} over HTTPS without asking for a password. Not needed with SSH.",
+    "forGit": "Let git sign in with this token",
+    "forGitHelp": "git then clones, pulls and pushes with {{host}} over HTTPS without asking for a password. Left off, git asks for a user name and a password. Not needed with SSH.",
     "noToken": "Token missing",
     "token": "The access token kept in the keyring",
     "check": "Check",
@@ -231,5 +231,16 @@
       "neutral": "The checks have no verdict",
       "unknown": "The state of the checks is unknown"
     }
+  },
+  "signIn": {
+    "allow": "Let git sign in with this account",
+    "ask": "git will ask for a user name and a password",
+    "askHelp": "git does not use the token of this account yet. SSH, above, does without it if your key is on {{host}}.",
+    "public": "No password is needed to clone this public repository",
+    "publicHelp": "Pushing to it over HTTPS will ask for a user name and a password.",
+    "other": "git signs in to this server as another account",
+    "otherHelp": "On {{host}}, git uses the token of {{login}}, not of this account.",
+    "hint": "You have an account for this server: {{login}}",
+    "hintHelp": "git can sign in with its token, now and next time."
   }
 }
