@@ -29,8 +29,8 @@ _Last update: 2026-12-23. Work branch: `feat/initial-app`._
 - Hosting platforms: accounts, clone, publish, pull requests, issues, builds, releases, in `src-tauri/src/commands/forge*` and the UI (`e2e/forge.e2e.ts`, against an imitation of Gitea). "Hosting platforms" in ARCHITECTURE.md.
 
 ## Resume here
-An audit was made on 2026-12-23, on another machine (Fedora, git 2.56.1): the code and the real application were read and run, with a scenario in the three modes. What it found and what was done since is under "Audit of 2026-12-23". These commits are local: **nothing was pushed since `2b25347`**, so CI has not seen them. In this order:
-1. Ask the maintainer for the push of the work branch, then read CI: Windows and git 2.40 have never run the fixes of 2026-12-23. The stored passwords on Windows are the first thing to look at (`tests/prompts.rs`).
+An audit was made on 2026-12-23, on another machine (Fedora, git 2.56.1): the code and the real application were read and run, with a scenario in the three modes. What it found and what was done since is under "Audit of 2026-12-23". The work branch was pushed on 2026-12-23 at the maintainer's request: at `6b33d1a`, CI passed everywhere (Windows and git 2.40 included) except one end-to-end test, whose cause is fixed in `0c66c70`. In this order:
+1. Read CI for the last push. On Windows the tests of `prompt_binding.rs` do not run: the stored passwords are only covered there by `tests/prompts.rs`.
 2. The open items of the audit, below.
 3. **REWRITE screen**, the only domain of git without one: remove a file or a secret from the history, change authors. The engine is ready; its conditions are under "Known problems". Hide it on Windows until its tests and fuzzer have run there.
 4. **Coverage audit**: go through FEATURES.md item by item in the real application. `[~]` rows say what is missing; the daily rows were not audited. `JSI_GIT_TOUR=1 npm run e2e -- tour` takes a picture of some tools in the three modes (settings, hooks, maintenance, notes, objects, exchanges, history), not of the daily screens.
@@ -44,6 +44,8 @@ Done since, each read again by the integrator, with `npm run check`, clippy, `ca
 - The console asks before what a restore point does not hold (files written outside the repository, `lfs prune`, `rerere clear`, `symbolic-ref -d`...), follows aliases named like a command, and keeps a restore point once confirmed.
 - The maintenance test no longer expects what only git 2.41 does: the whole of git-core passes on 2.40.0 (built without HTTP: `libcurl-devel` and `expat-devel` were missing).
 - End-to-end tests: `see` wants a text that is shown, and `tick` clicks again when the click was lost.
+- A change made while a repository opens is no longer lost: a query invalidated during its first reading is read again (`src/ipc/queries.ts`), and a directory created while the watcher lists them is watched. Found by an end-to-end test that failed once in CI; that failure was not reproduced, the cause was measured on the real backend.
+- CI: the Rust tests take about eleven minutes on Windows, so the limit for a test that hangs is 25 minutes.
 
 Open, to decide with the maintainer or to do:
 - **Opening a repository runs its configuration** (`core.fsmonitor`, `core.sshCommand`, hooks, filters), as git does, and the application fetches on its own. A question of trust at the first opening is the maintainer's decision.
@@ -55,6 +57,8 @@ Open, to decide with the maintainer or to do:
 - About 118 messages of invalid input are in English in Rust and shown as they are in French.
 - 16 commands have no caller: the four of `rewrite_*`, `stash_export`, `stash_import`, `tag_push`, `tag_delete_remote`, `remote_push_mirror`, `repo_statistics`, `history_describe`, `history_name_rev`, `history_cherry`, `diff_external`, `diff_configured_tool`, `conflict_mark_unresolved`.
 - Compact at 1024x700 cuts more than listed in Phase 4: "Modifications", "Nouveaux fichiers", the state of a merge in the sidebar, the message of a merge. In Guided, during a conflict, the commit form covers the new files.
+- With no network, TanStack Query may leave the readings of git paused (`networkMode`): seen in a test, not in the application.
+- No reading of the status when the window comes back to the front, by choice (`queries.ts`): a change that the watcher misses stays unseen.
 - Small repetitions: three directory fields, `shortRef` three times, four lists of the hosting platforms that look alike.
 
 ## Plan
