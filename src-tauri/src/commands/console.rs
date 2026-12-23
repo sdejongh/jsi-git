@@ -2,8 +2,21 @@
 //!
 //! Commands that can change something get a restore point. Those whose effects it would not cover
 //! need a confirmation. This is a safety net, not a sandbox: the user is on their own machine.
+//!
+//! One loss is accepted without a confirmation. Ignored files are expendable to git: `checkout`,
+//! `switch`, `reset --hard`, `merge`, `rebase`, `cherry-pick`, `pull`... silently overwrite one that
+//! the other revision tracks, and no restore point has it. The screens of the app do the same, and
+//! asking for every such command would defeat undoing instead of confirming.
 
-use std::{ops::ControlFlow, sync::Mutex, time::Duration};
+use std::{
+    collections::HashSet,
+    ops::ControlFlow,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 use git_core::{
     Git, GitError,
@@ -60,8 +73,8 @@ pub struct ConsoleResult {
 /// failure of git is a result, with its exit code.
 ///
 /// Fails with `confirmationRequired` if the command can lose something for good, and with
-/// `unsupported` if the current state cannot be recorded. With `confirmed`, it runs anyway, without
-/// a restore point.
+/// `unsupported` if the current state cannot be recorded. With `confirmed`, it runs anyway, with a
+/// restore point of what can be recorded.
 #[tauri::command]
 pub async fn console_run(
     state: State<'_>,
@@ -81,23 +94,14 @@ pub async fn run(
     confirmed: bool,
 ) -> AppResult<ConsoleResult> {
     let mut line = Line::parse(args)?;
-    let alias = state
+    let (aliases, commands) = state
         .read(repo_id, "console_run")
         .run(|git| {
             let line = line.clone();
-            async move { line.alias(&git).await }
+            async move { line.aliases(&git).await }
         })
         .await?;
-    let risk = match &alias {
-        None => line.risk(),
-        // Any program.
-        Some(alias) if alias.starts_with('!') => Risk::Unprotected,
-        Some(alias) => {
-            let words = alias.split_whitespace().map(str::to_owned);
-            let expanded = words.chain(line.args.iter().cloned()).collect();
-            Line::parse(expanded).map_or(Risk::Unprotected, |line| line.risk())
-        }
-    };
+    let (risk, runs) = line.effective(&aliases, &commands, 0);
     if risk == Risk::Unprotected && !confirmed {
         return Err(AppError::new(
             AppErrorKind::ConfirmationRequired,
@@ -105,39 +109,69 @@ pub async fn run(
         ));
     }
 
-    let job = match risk {
-        Risk::Read => state.read(repo_id, "console_run"),
-        _ => state.write(repo_id, "console_run"),
-    };
-    let job = job
-        .op(Some(op_id.clone()))
-        .editor(EditorPlan::new(EditorFallback::Ask));
-    let job = if CONTACTS_REMOTES.contains(&&*line.subcommand) {
-        job.reaching(Reach::Repository)
+    // A push loses nothing here, and a mirror push would publish the restore point.
+    let request = if risk == Risk::Read || matches!(runs.as_str(), "push" | "send-pack") {
+        None
     } else {
-        job
-    };
-    let job = if risk == Risk::Protected && !confirmed {
-        const REFS: [&str; 4] = ["refs/heads/", "refs/tags/", "refs/remotes/", "refs/stash"];
+        // Notes have their own namespace, which the notes screen records too.
+        const REFS: [&str; 5] = [
+            "refs/heads/",
+            "refs/tags/",
+            "refs/remotes/",
+            "refs/notes/",
+            "refs/stash",
+        ];
         let request = if state.is_bare(repo_id)? {
             SnapshotRequest::refs("console", REFS)
         } else {
+            // Once confirmed, what cannot be saved is no reason to refuse.
+            let at_risk = match confirmed {
+                true => AtRisk::Paths(Vec::new()),
+                false => line.at_risk(),
+            };
             SnapshotRequest::worktree("console")
                 .with_refs(REFS)
-                .at_risk(line.at_risk())
+                .at_risk(at_risk)
         };
-        job.undoable(request.detail(line.subcommand.clone()))
-    } else {
-        job
+        Some(request.detail(line.subcommand.clone()))
     };
     if risk != Risk::Read {
         line.mode = CommandMode::Write;
     }
 
     let truncated = Mutex::new(false);
-    let result = job
-        .run(|git| execute(git, line, &op_id, &*state.sink, &truncated))
-        .await;
+    let started = AtomicBool::new(false);
+    let attempt = |request: Option<SnapshotRequest>| {
+        let job = match risk {
+            Risk::Read => state.read(repo_id, "console_run"),
+            _ => state.write(repo_id, "console_run"),
+        };
+        let job = job
+            .op(Some(op_id.clone()))
+            .editor(EditorPlan::new(EditorFallback::Ask));
+        let job = if CONTACTS_REMOTES.contains(&&*line.subcommand) {
+            job.reaching(Reach::Repository)
+        } else {
+            job
+        };
+        let job = match request {
+            Some(request) => job.undoable(request),
+            None => job,
+        };
+        let (line, op_id, started, truncated) = (line.clone(), &op_id, &started, &truncated);
+        job.run(move |git| {
+            started.store(true, Ordering::Relaxed);
+            execute(git, line, op_id, &*state.sink, truncated)
+        })
+    };
+    let has_request = request.is_some();
+    let mut result = attempt(request).await;
+    // The restore point could not be taken at all, as with a damaged repository that the command
+    // may be meant to repair.
+    let is_refused = result.as_ref().is_err_and(|error| !error.is_cancelled());
+    if confirmed && has_request && is_refused && !started.load(Ordering::Relaxed) {
+        result = attempt(None).await;
+    }
     let exit_code = match result {
         Ok(()) => 0,
         Err(error) if error.is_cancelled() => return Err(error),
@@ -172,7 +206,9 @@ async fn execute(
         .iter()
         .fold(command.args(&line.args), |command, (key, value)| {
             command.config(key, value)
-        });
+        })
+        // Running another command than the one that was typed would escape its classification.
+        .config("help.autocorrect", "never");
 
     let pending: Mutex<Vec<ConsoleOutput>> = Mutex::default();
     let mut size = 0;
@@ -222,7 +258,8 @@ async fn execute(
     result.map(|_| ())
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// In growing order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Risk {
     /// Changes nothing.
     Read,
@@ -325,19 +362,25 @@ const READ_ONLY_FORMS: &[(&str, &[&str])] = &[
     ("notes", &["", "list", "show"]),
     ("reflog", &["", "exists", "list", "show"]),
     ("remote", &["", "-v", "--verbose", "get-url", "show"]),
+    ("replace", &["", "-l", "--list"]),
     ("stash", &["list", "show"]),
     ("submodule", &["", "status", "summary"]),
     ("tag", &["", "-l", "--list", "-n"]),
     ("worktree", &["list"]),
 ];
 
-/// They delete ignored files, objects, other worktrees..., or rewrite the refs in a way that
-/// restore points themselves do not survive.
+/// They delete ignored files, objects, other worktrees..., rewrite the refs in a way that restore
+/// points themselves do not survive, write anywhere, or act on a server or another repository.
 const UNPROTECTED: &[&str] = &[
     "fast-import",
     "filter-branch",
     "filter-repo",
+    "for-each-repo",
     "gc",
+    "http-push",
+    "imap-send",
+    "mailinfo",
+    "mailsplit",
     "maintenance",
     "pack-refs",
     "prune",
@@ -345,13 +388,20 @@ const UNPROTECTED: &[&str] = &[
     "push",
     "read-tree",
     "receive-pack",
-    "reflog",
     "repack",
     "replace",
+    "send-email",
     "send-pack",
+    "submodule--helper",
     "update-ref",
     "worktree",
 ];
+
+/// Git lets an alias take the name of these.
+const DEPRECATED: &[&str] = &["pack-redundant", "whatchanged"];
+
+/// The aliases, as pairs of a key and a value.
+type Aliases = Vec<(String, String)>;
 
 impl Line {
     fn parse(args: Vec<String>) -> AppResult<Self> {
@@ -387,48 +437,114 @@ impl Line {
         })
     }
 
-    /// What the command stands for, if it is an alias.
-    async fn alias(&self, git: &Git) -> git_core::Result<Option<String>> {
-        // Git ignores the aliases that have the name of one of its commands.
-        let is_known = READ_ONLY.contains(&self.subcommand.as_str())
-            || READ_ONLY_FORMS
-                .iter()
-                .any(|(name, _)| *name == self.subcommand);
-        if is_known || self.subcommand.contains(['.', '=', '\n']) {
-            return Ok(None);
+    /// The aliases and the names of the commands of git, if the command may be an alias.
+    async fn aliases(&self, git: &Git) -> git_core::Result<(Aliases, HashSet<String>)> {
+        let command = self.subcommand.as_str();
+        let is_read = READ_ONLY.contains(&command)
+            || READ_ONLY_FORMS.iter().any(|(name, _)| *name == command);
+        if is_read && !DEPRECATED.contains(&command) {
+            return Ok(Default::default());
         }
-        let name = format!("alias.{}", self.subcommand);
-        let given = self.config.iter().rev();
-        let mut given = given.filter(|(key, _)| key.eq_ignore_ascii_case(&name));
-        if let Some((_, value)) = given.next() {
-            return Ok(Some(value.clone()));
-        }
-        let output = git
-            .read("config")
-            .arg("--get")
-            .arg(name)
+        let config = git.read("config");
+        let config = self
+            .config
+            .iter()
+            .fold(config, |config, (key, value)| config.config(key, value));
+        let output = config
+            .args(["--null", "--get-regexp", r"^alias\."])
             .ok_codes(&[0, 1])
             .run()
             .await?;
-        Ok(output.success().then(|| output.text()))
+        let aliases: Aliases = output
+            .nul_fields()
+            .map(|entry| {
+                let entry = text::lossy(entry);
+                // Without a value, there is no line break.
+                let (key, value) = entry.split_once('\n').unwrap_or((&entry, ""));
+                (key.to_owned(), value.to_owned())
+            })
+            .collect();
+        if aliases.is_empty() {
+            return Ok(Default::default());
+        }
+        // Git ignores the aliases that have the name of one of its commands.
+        let output = git.read("--list-cmds=builtins,main,others").run().await?;
+        let commands = output.text().lines().map(str::to_owned).collect();
+        Ok((aliases, commands))
+    }
+
+    /// What the command can lose, and the command of git that runs, following the aliases.
+    fn effective(
+        &self,
+        aliases: &Aliases,
+        commands: &HashSet<String>,
+        depth: usize,
+    ) -> (Risk, String) {
+        let name = &self.subcommand;
+        let itself = (self.risk(), name.clone());
+        // `alias.name`, whatever its case, or `alias.name.command` in recent versions.
+        let subsection = format!("alias.{name}.command");
+        let plain = format!("alias.{name}");
+        let last = |matches: &dyn Fn(&str) -> bool| {
+            let mut aliases = aliases.iter().rev();
+            aliases
+                .find(|(key, _)| matches(key))
+                .map(|(_, value)| value)
+        };
+        let definitions = [
+            last(&|key| key.eq_ignore_ascii_case(&plain)),
+            last(&|key| key == subsection),
+        ];
+        let is_command = commands.contains(name);
+        let is_alias = definitions.iter().any(Option::is_some);
+        if !is_alias || (is_command && !DEPRECATED.contains(&name.as_str())) {
+            return itself;
+        }
+        let expanded = definitions.into_iter().flatten().map(|value| {
+            let unknown = (Risk::Unprotected, name.clone());
+            // Any program, or an alias of itself.
+            if value.starts_with('!') || depth == 10 {
+                return unknown;
+            }
+            let Some(mut words) = split_alias(value) else {
+                return unknown;
+            };
+            words.extend(self.args.iter().cloned());
+            let Ok(mut line) = Line::parse(words) else {
+                return unknown;
+            };
+            line.config.splice(0..0, self.config.iter().cloned());
+            line.effective(aliases, commands, depth + 1)
+        });
+        // Which of two definitions git follows does not matter: the worst counts.
+        let other = is_command.then_some(itself.clone());
+        let worst = expanded.chain(other).max_by_key(|(risk, _)| *risk);
+        worst.unwrap_or(itself)
     }
 
     fn risk(&self) -> Risk {
         // Settings can name programs to run, but the user could as well run them.
         let command = self.subcommand.as_str();
         let first = self.args.first().map_or("", String::as_str);
-        let has_output = self.args.iter().any(|arg| arg.starts_with("--output"));
-        if has_output {
+        // Writes a file, anywhere.
+        if self.has_long("output-directory") {
             return Risk::Unprotected;
         }
         if READ_ONLY.contains(&command) {
             return Risk::Read;
         }
         if let Some((_, forms)) = READ_ONLY_FORMS.iter().find(|(name, _)| *name == command) {
-            // `git branch -v -D main`
+            let is_form = |arg: &String| forms.contains(&arg.as_str());
             let is_read = match command {
-                "branch" | "tag" if !self.args.is_empty() => {
-                    self.args.iter().all(|arg| forms.contains(&arg.as_str()))
+                // `git branch -v -D main`
+                "branch" | "replace" | "tag" if !self.args.is_empty() => {
+                    self.args.iter().all(is_form)
+                }
+                // `git remote -v remove origin`
+                "remote" => {
+                    let is_verbose = |arg: &&String| matches!(arg.as_str(), "-v" | "--verbose");
+                    let verb = self.args.iter().find(|arg| !is_verbose(arg));
+                    verb.is_none_or(is_form)
                 }
                 _ => forms.contains(&first),
             };
@@ -436,28 +552,98 @@ impl Line {
                 return Risk::Read;
             }
         }
-        let has = |names: &[&str]| self.args.iter().any(|arg| names.contains(&arg.as_str()));
-        let has_letter = |letters: &[char]| {
-            self.args.iter().any(|arg| {
-                arg.strip_prefix('-')
-                    .is_some_and(|arg| !arg.starts_with('-') && arg.contains(letters))
-            })
+        // Sub-commands are looked for anywhere: options can come before them.
+        let has = |names: &[&str]| self.options().any(|arg| names.contains(&arg));
+        let lose = |is_lost: bool| match is_lost {
+            true => Risk::Unprotected,
+            false => Risk::Protected,
         };
         match command {
             "worktree" if matches!(first, "add" | "lock" | "unlock" | "repair") => Risk::Protected,
             _ if UNPROTECTED.contains(&command) => Risk::Unprotected,
+            "reflog" => lose(has(&["expire", "delete", "drop"])),
             // Ignored files, and other repositories.
-            "clean" if has_letter(&['x', 'X']) || self.count_force() > 1 => Risk::Unprotected,
-            "submodule" if matches!(first, "deinit" | "update" | "foreach") => Risk::Unprotected,
+            "clean" => lose(self.has_letter(&['x', 'X']) || self.count_force() > 1),
+            "submodule" => lose(has(&["deinit", "update", "foreach"])),
             // Their settings are not recorded.
             "config" | "remote" => Risk::Unprotected,
-            "checkout" | "switch" | "merge" | "pull"
-                if has(&["--recurse-submodules", "--overwrite-ignore"]) =>
-            {
-                Risk::Unprotected
-            }
+            "checkout" | "switch" | "merge" | "pull" => lose(self.has_long("recurse-submodules")),
+            // Ignored files of the directories that leave.
+            "sparse-checkout" => lose(has(&["add", "clean", "init", "reapply", "set"])),
+            // Recorded resolutions are not in restore points.
+            "rerere" => lose(has(&["clear", "forget", "gc"])),
+            // Nor are the files of LFS, nor what a server holds.
+            "lfs" => lose(
+                has(&["prune", "uninstall"])
+                    || has(&["fetch", "pull"]) && (has(&["-p"]) || self.has_long("prune"))
+                    || has(&["unlock"]) && (has(&["-f"]) || self.has_long("force")),
+            ),
+            // The resolution in progress. The notes themselves are recorded.
+            "notes" => lose(self.has_long("abort")),
+            // Only HEAD and the refs that it can point to are sure to be recorded.
+            "symbolic-ref" => lose(
+                self.has_letter(&['d'])
+                    || self.has_long("delete")
+                    || self.writes_another_symbolic_ref(),
+            ),
+            "refs" => lose(has(&["delete", "migrate", "rename", "update"])),
+            "svn" => lose(has(&[
+                "branch",
+                "commit-diff",
+                "dcommit",
+                "set-tree",
+                "tag",
+            ])),
+            "p4" => lose(has(&["submit"])),
+            // These write the files that they are given.
+            "archive" | "index-pack" => lose(self.has_letter(&['o'])),
+            "bundle" => lose(has(&["create"])),
+            "format-patch" => lose(self.has_letter(&['o'])),
+            "merge-file" => lose(!has(&["-p", "--stdout"])),
+            "checkout-index" => lose(self.has_long("prefix")),
+            "fast-export" => lose(self.has_long("export-marks")),
+            "apply" => lose(self.has_long("unsafe-paths")),
             _ => Risk::Protected,
         }
+    }
+
+    /// The arguments before `--`, after which there are no options.
+    fn options(&self) -> impl Iterator<Item = &str> {
+        let args = self.args.iter().map(String::as_str);
+        args.take_while(|arg| *arg != "--")
+    }
+
+    /// Whether there is this long option, with or without a value. Git accepts abbreviations.
+    fn has_long(&self, name: &str) -> bool {
+        self.options().any(|arg| {
+            arg.strip_prefix("--").is_some_and(|arg| {
+                let arg = arg.split_once('=').map_or(arg, |(arg, _)| arg);
+                !arg.is_empty() && name.starts_with(arg)
+            })
+        })
+    }
+
+    /// Whether one of these short options is there, alone or among others.
+    fn has_letter(&self, letters: &[char]) -> bool {
+        self.options().any(|arg| {
+            arg.strip_prefix('-')
+                .is_some_and(|arg| !arg.starts_with('-') && arg.contains(letters))
+        })
+    }
+
+    /// `git symbolic-ref <name> <ref>`, for another name than HEAD.
+    fn writes_another_symbolic_ref(&self) -> bool {
+        let mut args = self.args.iter();
+        let mut names = Vec::new();
+        while let Some(arg) = args.next() {
+            match arg.as_str() {
+                // The reason of the change.
+                "-m" => drop(args.next()),
+                option if option.starts_with('-') => {}
+                name => names.push(name),
+            }
+        }
+        names.len() > 1 && names[0] != "HEAD"
     }
 
     /// Any command that is not known to respect untracked files can delete them.
@@ -485,13 +671,35 @@ impl Line {
     }
 
     fn count_force(&self) -> usize {
-        let count = |arg: &String| match arg.strip_prefix("--") {
-            Some(long) => usize::from(long == "force"),
+        let count = |arg: &str| match arg.strip_prefix("--") {
+            Some(long) => usize::from(!long.is_empty() && "force".starts_with(long)),
             None if arg.starts_with('-') => arg.matches('f').count(),
             None => 0,
         };
-        self.args.iter().map(count).sum()
+        self.options().map(count).sum()
     }
+}
+
+/// The words of an alias, split as git does. `None` if a quote is not closed.
+fn split_alias(value: &str) -> Option<Vec<String>> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quote = None;
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            _ if quote == Some(c) => quote = None,
+            '\'' | '"' if quote.is_none() => {
+                quote = Some(c);
+                word.get_or_insert_default();
+            }
+            '\\' if quote != Some('\'') => word.get_or_insert_default().push(chars.next()?),
+            _ if quote.is_none() && c.is_ascii_whitespace() => words.extend(word.take()),
+            _ => word.get_or_insert_default().push(c),
+        }
+    }
+    words.extend(word);
+    quote.is_none().then_some(words)
 }
 
 #[cfg(test)]
@@ -518,6 +726,14 @@ mod tests {
             "--version",
             "tag -l",
             "tag",
+            "remote --verbose show origin",
+            "replace -l",
+            "log --grep=x -- --output",
+            "diff --output-indicator-new=+",
+            "ls-files -o",
+            "grep -o x",
+            "bundle verify a.bundle",
+            "reflog show",
         ] {
             assert_eq!(risk(line), Risk::Read, "{line}");
         }
@@ -536,6 +752,22 @@ mod tests {
             "worktree add ../b",
             "tag -d a",
             "bisect start",
+            "reflog -n 5",
+            "notes remove HEAD",
+            "notes prune",
+            "notes add -f -m x",
+            "symbolic-ref HEAD refs/heads/a",
+            "symbolic-ref -m why HEAD refs/heads/a",
+            "symbolic-ref HEAD",
+            "archive HEAD",
+            "format-patch -1",
+            "merge-file -p a b c",
+            "rerere",
+            "sparse-checkout list",
+            "lfs pull",
+            "checkout other",
+            "checkout --overwrite-ignore other",
+            "clean -f -- -x",
         ] {
             assert_eq!(risk(line), Risk::Protected, "{line}");
         }
@@ -552,9 +784,102 @@ mod tests {
             "config a.b c",
             "diff --output=a.txt",
             "remote remove origin",
+            "remote -v remove origin",
+            "submodule --quiet deinit -f .",
+            "submodule -q update",
+            "clean -f --forc",
+            "diff --output a.txt",
+            "log --outp=a.txt",
+            "archive -o a.tar HEAD",
+            "archive -oa.tar HEAD",
+            "archive --output=a.tar HEAD",
+            "bundle create a.bundle --all",
+            "format-patch -o dir -1",
+            "format-patch --output-directory dir -1",
+            "lfs prune",
+            "lfs fetch --prune",
+            "lfs unlock --force a",
+            "rerere clear",
+            "rerere forget a",
+            "notes merge --abort",
+            "symbolic-ref -d refs/x/a",
+            "symbolic-ref --del refs/x/a",
+            "symbolic-ref refs/x/a refs/heads/a",
+            "update-ref --stdin",
+            "replace -d a",
+            "reflog delete a@{0}",
+            "config --unset a.b",
+            "config --remove-section a",
+            "worktree prune",
+            "push origin :a",
+            "push origin +a",
+            "push --delete origin a",
+            "push --mirror",
+            "filter-branch --all",
+            "sparse-checkout set a",
+            "checkout --recurse-submodules a",
+            "merge-file a b c",
+            "checkout-index -a -f --prefix=/tmp/x/",
+            "fast-export --export-marks=a --all",
+            "mailinfo a b",
+            "for-each-repo --config=a.b clean -fdx",
         ] {
             assert_eq!(risk(line), Risk::Unprotected, "{line}");
         }
+    }
+
+    #[test]
+    fn aliases() {
+        let aliases: Aliases = [
+            ("alias.st", "status"),
+            ("alias.wipe", "clean -d -x"),
+            ("alias.again", "wipe"),
+            ("alias.quoted", r#"diff "--output=/a b""#),
+            ("alias.push", "status"),
+            ("alias.clean", "log"),
+            ("alias.loop", "loop"),
+            ("alias.open", "log '"),
+            ("alias.shell", "!ls"),
+            ("alias.Sub.command", "clean -x"),
+            ("alias.send", "push"),
+            ("alias.whatchanged", "gc"),
+        ]
+        .map(|(key, value)| (key.to_owned(), value.to_owned()))
+        .into();
+        let commands: HashSet<String> = ["clean", "push", "status", "whatchanged"]
+            .map(str::to_owned)
+            .into();
+        let effective = |line: &str| {
+            let args = line.split(' ').map(str::to_owned).collect();
+            let line = Line::parse(args).unwrap();
+            line.effective(&aliases, &commands, 0)
+        };
+        for line in ["st", "ST -s"] {
+            assert_eq!(effective(line).0, Risk::Read, "{line}");
+        }
+        // An alias never lowers the risk of a command.
+        for line in [
+            "push --force",
+            "clean -x",
+            "wipe -f",
+            "again",
+            "quoted",
+            "loop",
+            "open",
+            "shell",
+            "Sub",
+            "whatchanged",
+        ] {
+            assert_eq!(effective(line).0, Risk::Unprotected, "{line}");
+        }
+        assert_eq!(effective("send").1, "push");
+    }
+
+    #[test]
+    fn aliases_are_split_as_git_does() {
+        let words = split_alias(r#"a  "b c" 'd\e' f\ g "" h"i"'j'"#).unwrap();
+        assert_eq!(words, ["a", "b c", r"d\e", "f g", "", "hij"]);
+        assert_eq!(split_alias("a \"b"), None);
     }
 
     #[test]
