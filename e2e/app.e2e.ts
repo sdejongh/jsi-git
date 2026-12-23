@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -28,10 +28,7 @@ const start = async () => {
 /** Opens a repository from the welcome screen, as on a first day. */
 async function open(folder: string): Promise<void> {
   await start();
-  await app.click("button", "Open a folder", { part: true });
-  await app.fill("Folder", folder);
-  await app.click("button", "Open");
-  await app.find("tab", folder.split("/").at(-1) as string);
+  await app.openFolder(folder);
 }
 
 const headOf = (folder: string) => desk.git(folder, "rev-parse", "HEAD");
@@ -45,6 +42,7 @@ describe("first start", () => {
     await app.click("button", "Open a folder", { part: true });
     await app.fill("Folder", folder);
     await app.click("button", "Open");
+    await app.trust("été à Liège");
     await app.find("tab", "été à Liège");
     await app.find("button", "Current branch: main. Switch branch");
     await app.see("All your work is saved");
@@ -110,6 +108,44 @@ describe("first start", () => {
     await app.click("button", "Create");
     await app.find("tab", "nouveau projet");
     expect(existsSync(join(desk.home, "nouveau projet", ".git"))).toBe(true);
+  });
+});
+
+describe("a repository received from someone", () => {
+  it("runs nothing before it is trusted, and asks only once", async () => {
+    const folder = desk.repository("received");
+    const mark = desk.path("it-ran");
+    const program = desk.path("watch.sh");
+    writeFileSync(program, `#!/bin/sh\ntouch '${mark}'\n`, { mode: 0o755 });
+    writeFileSync(join(folder, ".git/hooks/post-checkout"), "#!/bin/sh\n", { mode: 0o755 });
+    // As text and last: git would run the program for the test itself.
+    appendFileSync(join(folder, ".git/config"), `[core]\n\tfsmonitor = "${program}"\n`);
+
+    await start();
+    await app.click("button", "Open a folder", { part: true });
+    await app.fill("Folder", folder);
+    await app.click("button", "Open");
+    await app.find("alertdialog", "Do you trust received?");
+    await app.see("post-checkout");
+    await app.see(program);
+    await app.screenshot("trust");
+    await app.click("button", "Do not open");
+    await app.goneFrom("tab", "received");
+    await app.see("Not trusted yet");
+    // Longer than the watcher waits.
+    await app.browser.pause(4_000);
+    expect(existsSync(mark)).toBe(false);
+
+    await app.click("button", "received", { part: true });
+    await app.trust("received");
+    await app.find("button", "Current branch: main. Switch branch");
+    await expect.poll(() => existsSync(mark), { timeout: 10_000 }).toBe(true);
+    await app.stop();
+
+    await start();
+    await app.find("tab", "received");
+    await app.find("button", "Current branch: main. Switch branch");
+    await app.goneFrom("alertdialog", "Do you trust received?");
   });
 });
 

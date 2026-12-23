@@ -6,7 +6,11 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use git_core::{Git, repo::Repo};
+use git_core::{
+    Git, GitError, GitErrorKind,
+    repo::Repo,
+    unopened::{Shape, Unopened},
+};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use ts_rs::TS;
@@ -62,6 +66,26 @@ pub struct RepoGroup {
     pub collapsed: bool,
 }
 
+/// A folder whose repository can run programs: the user said so, or the app created it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrustedFolder {
+    /// Root of the worktree, or the git directory of a bare repository. Canonical.
+    path: PathBuf,
+    /// If another repository takes the place of this one in the folder through a `.git` file, the
+    /// user is asked again.
+    common_dir: PathBuf,
+}
+
+impl TrustedFolder {
+    /// The worktrees of a repository share its trust, because they share its configuration and its
+    /// hooks. A folder that only claims to be one of them does not.
+    fn covers(&self, found: &Unopened) -> bool {
+        self.common_dir == found.common_dir
+            && (found.shape != Shape::Elsewhere || self.path == found.path)
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SavedRegistry {
@@ -69,6 +93,7 @@ pub struct SavedRegistry {
     repositories: Vec<SavedRepo>,
     open_tabs: Vec<RepoId>,
     active_tab: Option<RepoId>,
+    trusted: Vec<TrustedFolder>,
 }
 
 /// A repository, as the UI sees it. Its branch, its changes... come from `repo_summary`.
@@ -85,6 +110,9 @@ pub struct RegisteredRepo {
     pub parent_id: Option<RepoId>,
     /// Whether the folder disappeared, or is on a disk that is not mounted.
     pub missing: bool,
+    /// False until the user answers `repo_trust`: every command on it fails with
+    /// `untrustedRepository`.
+    pub trusted: bool,
     /// Milliseconds since the Unix epoch.
     pub last_opened_at: Option<u64>,
     pub last_view: Option<String>,
@@ -100,6 +128,8 @@ pub struct Registry {
     pub repositories: Vec<RegisteredRepo>,
     pub open_tabs: Vec<RepoId>,
     pub active_tab: Option<RepoId>,
+    /// Paths, for `repo_distrust`. Those of repositories removed from the list stay.
+    pub trusted_folders: Vec<String>,
 }
 
 /// What identifies a repository found on disk.
@@ -112,8 +142,13 @@ pub struct Location {
 }
 
 impl Location {
-    pub async fn of(repo: &Repo) -> AppResult<Self> {
+    /// Without `ask_around`, git is not started in the repository around this one, which is not
+    /// trusted: only a submodule in the usual place is then recognised.
+    pub async fn of(repo: &Repo, ask_around: bool) -> AppResult<Self> {
         let is_submodule = || async {
+            if !ask_around {
+                return Ok(Unopened::find(repo.git.cwd())?.is_submodule());
+            }
             let output = repo
                 .git
                 .read("rev-parse")
@@ -140,14 +175,41 @@ impl Location {
     }
 
     /// Finds the repository that contains a path given by the user.
-    pub async fn find(git: &Git, path: &Path) -> AppResult<Self> {
+    pub async fn find(git: &Git, path: &Path, ask_around: bool) -> AppResult<Self> {
         let path = if path.is_file() {
             path.parent().unwrap_or(path)
         } else {
             path
         };
-        Self::of(&git_core::repo::open(&git.at(path)).await?).await
+        Self::of(&git_core::repo::open(&git.at(path)).await?, ask_around).await
     }
+}
+
+/// What the files tell, until git can be asked.
+impl From<&Unopened> for Location {
+    fn from(found: &Unopened) -> Self {
+        Self {
+            path: found.path.clone(),
+            git_dir: found.git_dir.clone(),
+            common_dir: found.common_dir.clone(),
+            kind: if found.shape == Shape::Bare {
+                RepoKind::Bare
+            } else if found.git_dir != found.common_dir {
+                RepoKind::LinkedWorktree
+            } else if found.is_submodule() {
+                RepoKind::Submodule
+            } else {
+                RepoKind::Normal
+            },
+        }
+    }
+}
+
+pub fn untrusted(path: &Path) -> GitError {
+    GitError::new(
+        GitErrorKind::UntrustedRepository,
+        format!("'{}' is not trusted yet", path.display()),
+    )
 }
 
 /// Without symbolic links, `..` nor differences of case, and without the `\\?\` prefix that git
@@ -157,7 +219,8 @@ fn canonical(path: &Path) -> AppResult<PathBuf> {
 }
 
 impl Document for SavedRegistry {
-    const VERSION: u64 = 1;
+    /// 2 added the trusted folders.
+    const VERSION: u64 = 2;
 
     /// One unreadable repository does not lose the others.
     fn from_json(mut value: Value) -> (Self, Vec<String>) {
@@ -185,13 +248,23 @@ impl Document for SavedRegistry {
         }
 
         let mut problems = Vec::new();
+        let version = value.get("version").and_then(Value::as_u64).unwrap_or(0);
         let active_tab = value.get("activeTab").cloned();
         let mut registry = Self {
             groups: items(&mut value, "groups", &mut problems),
             repositories: items(&mut value, "repositories", &mut problems),
             open_tabs: items(&mut value, "openTabs", &mut problems),
             active_tab: active_tab.and_then(|id| serde_json::from_value(id).ok()),
+            trusted: items(&mut value, "trusted", &mut problems),
         };
+        if version < 2 {
+            // The versions before the question of trust have run git in all of them.
+            let known = registry.repositories.iter().map(|repo| TrustedFolder {
+                path: repo.path.clone(),
+                common_dir: repo.common_dir.clone(),
+            });
+            registry.trusted = known.collect();
+        }
         registry.repair();
         (registry, problems)
     }
@@ -212,12 +285,14 @@ impl SavedRegistry {
         dedup(&mut self.groups, |group| group.id.clone());
         dedup(&mut self.repositories, |repo| repo.id.clone());
         dedup(&mut self.open_tabs, Clone::clone);
+        dedup(&mut self.trusted, Clone::clone);
 
         let Self {
             groups,
             repositories,
             open_tabs,
             active_tab,
+            trusted: _,
         } = self;
         for repo in repositories.iter_mut() {
             let exists = |id: &GroupId| groups.iter().any(|group| group.id == *id);
@@ -253,6 +328,8 @@ impl SavedRegistry {
             group_id: repo.group_id.clone(),
             parent_id: self.parent_of(repo),
             missing: !repo.path.is_dir() || !repo.git_dir.is_dir(),
+            // Another problem is told by the commands: a question would not solve it.
+            trusted: !matches!(self.check(repo), Err(error) if error.is(GitErrorKind::UntrustedRepository)),
             last_opened_at: repo.last_opened_at,
             last_view: repo.last_view.clone(),
         });
@@ -261,6 +338,37 @@ impl SavedRegistry {
             repositories: repositories.collect(),
             open_tabs: self.open_tabs.clone(),
             active_tab: self.active_tab.clone(),
+            trusted_folders: self
+                .trusted
+                .iter()
+                .map(|folder| folder.path.to_string_lossy().into_owned())
+                .collect(),
+        }
+    }
+
+    fn trusts(&self, found: &Unopened) -> bool {
+        self.trusted.iter().any(|folder| folder.covers(found))
+    }
+
+    /// Finds a repository of the list on the disk, if it is still there.
+    fn find(repo: &SavedRepo) -> Result<Unopened, GitError> {
+        let found = Unopened::find(&repo.path)?;
+        if found.path != repo.path && found.common_dir != repo.common_dir {
+            // The folder is not a repository any more, and a parent is one.
+            return Err(GitError::new(
+                GitErrorKind::NotARepository,
+                format!("'{}' is not a repository any more", repo.path.display()),
+            ));
+        }
+        Ok(found)
+    }
+
+    fn check(&self, repo: &SavedRepo) -> Result<Unopened, GitError> {
+        let found = Self::find(repo)?;
+        if self.trusts(&found) {
+            Ok(found)
+        } else {
+            Err(untrusted(&found.path))
         }
     }
 
@@ -317,7 +425,7 @@ fn move_before<T, K: PartialEq>(
 fn clean_name(name: &str) -> AppResult<String> {
     let name = name.trim();
     if name.is_empty() || name.contains(char::is_control) {
-        return Err(git_core::GitError::invalid("invalid name").into());
+        return Err(GitError::invalid("invalid name").into());
     }
     Ok(name.to_owned())
 }
@@ -344,6 +452,79 @@ impl RegistryState {
 
     pub fn get(&self, id: &RepoId) -> AppResult<SavedRepo> {
         crate::lock(&self.current).repo_mut(id).cloned()
+    }
+
+    pub fn trusts(&self, found: &Unopened) -> bool {
+        crate::lock(&self.current).trusts(found)
+    }
+
+    /// Finds a repository of the list on the disk. Fails if the user does not trust it.
+    pub fn check(&self, id: &RepoId) -> AppResult<Unopened> {
+        let mut current = crate::lock(&self.current);
+        let repo = current.repo_mut(id)?.clone();
+        Ok(current.check(&repo)?)
+    }
+
+    /// The same, before the question.
+    pub fn find(&self, id: &RepoId) -> AppResult<Unopened> {
+        Ok(SavedRegistry::find(&self.get(id)?)?)
+    }
+
+    /// Whether git may run in a directory. A trusted repository uses the submodules inside it, as
+    /// git does. To open one of them on its own, [`check`](Self::check) is stricter.
+    pub fn allows(&self, directory: &Path) -> Result<(), GitError> {
+        // Without a repository, git finds nothing to run either.
+        let Ok(found) = Unopened::find(directory) else {
+            return Ok(());
+        };
+        let mut around = Some(found.clone());
+        while let Some(repo) = around {
+            if self.trusts(&repo) {
+                return Ok(());
+            }
+            around = repo.enclosing();
+        }
+        Err(untrusted(&found.path))
+    }
+
+    pub fn trust(&self, found: &Unopened) -> AppResult<()> {
+        self.change(|registry| {
+            if !registry.trusts(found) {
+                registry.trusted.push(TrustedFolder {
+                    path: found.path.clone(),
+                    common_dir: found.common_dir.clone(),
+                });
+            }
+            Ok(())
+        })
+    }
+
+    /// Forgets the trust in a folder of the list of the UI, and so in all the worktrees of its
+    /// repository. Closes their tabs, and returns the repositories that this concerns.
+    pub fn distrust(&self, path: &str) -> AppResult<Vec<RepoId>> {
+        self.change(|registry| {
+            let refused = |registry: &SavedRegistry| -> Vec<RepoId> {
+                let repositories = registry.repositories.iter();
+                repositories
+                    .filter(|repo| registry.check(repo).is_err())
+                    .map(|repo| repo.id.clone())
+                    .collect()
+            };
+            let before = refused(registry);
+            let common_dirs: Vec<PathBuf> = registry
+                .trusted
+                .iter()
+                .filter(|folder| folder.path.to_string_lossy() == path)
+                .map(|folder| folder.common_dir.clone())
+                .collect();
+            registry
+                .trusted
+                .retain(|folder| !common_dirs.contains(&folder.common_dir));
+            let mut concerned = refused(registry);
+            concerned.retain(|id| !before.contains(id));
+            registry.open_tabs.retain(|id| !concerned.contains(id));
+            Ok(concerned)
+        })
     }
 
     /// Applies a change and saves it. If saving fails, the change is dropped.
@@ -399,8 +580,8 @@ impl RegistryState {
                 .iter()
                 .any(|repo| repo.id != *id && repo.git_dir == location.git_dir);
             if is_taken {
-                return Err(git_core::GitError::new(
-                    git_core::GitErrorKind::AlreadyExists,
+                return Err(GitError::new(
+                    GitErrorKind::AlreadyExists,
                     "this repository is already in the list",
                 )
                 .into());
@@ -550,7 +731,7 @@ mod tests {
 
     async fn add(state: &RegistryState, sandbox: &Sandbox, path: &Path) -> RepoId {
         let git = sandbox.git(sandbox.path()).await;
-        let location = Location::find(&git, path).await.unwrap();
+        let location = Location::find(&git, path, true).await.unwrap();
         state.add(location, None).unwrap()
     }
 
@@ -585,11 +766,13 @@ mod tests {
         assert_eq!(names(&state), ["été 1"]);
 
         let git = sandbox.git(sandbox.path()).await;
-        let error = Location::find(&git, &sandbox.home()).await.unwrap_err();
-        assert!(error.is_git(git_core::GitErrorKind::NotARepository));
+        let error = Location::find(&git, &sandbox.home(), true)
+            .await
+            .unwrap_err();
+        assert!(error.is_git(GitErrorKind::NotARepository));
         let missing = sandbox.path().join("missing");
-        let error = Location::find(&git, &missing).await.unwrap_err();
-        assert!(error.is_git(git_core::GitErrorKind::DirectoryNotFound));
+        let error = Location::find(&git, &missing, true).await.unwrap_err();
+        assert!(error.is_git(GitErrorKind::DirectoryNotFound));
     }
 
     #[tokio::test]
@@ -642,7 +825,7 @@ mod tests {
         assert!(state.view().repositories[0].missing);
 
         let git = sandbox.git(sandbox.path()).await;
-        let location = Location::find(&git, &after).await.unwrap();
+        let location = Location::find(&git, &after, true).await.unwrap();
         state.relocate(&id, location.clone()).unwrap();
         let repo = state.view().repositories.remove(0);
         assert!(!repo.missing);
@@ -651,7 +834,7 @@ mod tests {
         let other = sandbox.repo("other");
         let other = add(&state, &sandbox, other.path()).await;
         let error = state.relocate(&other, location).unwrap_err();
-        assert!(error.is_git(git_core::GitErrorKind::AlreadyExists));
+        assert!(error.is_git(GitErrorKind::AlreadyExists));
     }
 
     #[tokio::test]

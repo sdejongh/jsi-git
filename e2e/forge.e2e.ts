@@ -31,10 +31,7 @@ async function start(): Promise<App> {
 
 async function open(folder: string): Promise<App> {
   const ui = await start();
-  await ui.click("button", "Open a folder", { part: true });
-  await ui.fill("Folder", folder);
-  await ui.click("button", "Open");
-  await ui.find("tab", folder.split("/").at(-1) as string);
+  await ui.openFolder(folder);
   return ui;
 }
 

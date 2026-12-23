@@ -6,6 +6,7 @@ import type { PullOptions } from "@/bindings/PullOptions";
 import type { PullResult } from "@/bindings/PullResult";
 import type { PushOptions } from "@/bindings/PushOptions";
 import type { PushResult } from "@/bindings/PushResult";
+import type { RepoPrograms } from "@/bindings/RepoPrograms";
 import type { SwitchOutcome } from "@/bindings/SwitchOutcome";
 import type { SwitchTarget } from "@/bindings/SwitchTarget";
 import type { UndoOutcome } from "@/bindings/UndoOutcome";
@@ -100,6 +101,9 @@ export function mockRepo(repoId: RepoId): MockRepo {
       `fatal: cannot change to '${repo.repo.path}': No such file or directory`,
     );
   }
+  if (!repo.repo.trusted) {
+    throw mockError("untrustedRepository", `'${repo.repo.path}' is not trusted yet`);
+  }
   return repo;
 }
 
@@ -123,7 +127,7 @@ function registryChanged(): void {
 
 const nameOf = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
-function addRepo(path: string, groupId: string | null, upstream?: null): RepoId {
+function addRepo(path: string, groupId: string | null, upstream?: null, trusted = true): RepoId {
   const { repositories } = state.registry;
   const known = repositories.find((repo) => repo.path === path);
   if (known) return known.id;
@@ -135,12 +139,14 @@ function addRepo(path: string, groupId: string | null, upstream?: null): RepoId 
     groupId,
     parentId: null,
     missing: false,
+    trusted,
     lastOpenedAt: null,
     lastView: null,
   };
   const seed = { name: repo.name, folder: path, group: groupId, upstream };
   state.repos.set(repo.id, createMockRepo(repo, seed, state.repos.size));
   repositories.push(repo);
+  if (trusted) state.registry.trustedFolders.push(path);
   registryChanged();
   return repo.id;
 }
@@ -360,6 +366,16 @@ function revert(direction: "undo" | "redo") {
 
 type Repo = { repoId: RepoId };
 
+const untrustedPrograms: RepoPrograms = {
+  hooks: [
+    { name: "post-checkout", submodule: null },
+    { name: "pre-commit", submodule: "vendor/parser" },
+  ],
+  settings: [{ key: "core.fsmonitor", value: "./tools/watch.sh --quiet", submodule: null }],
+  includesFiles: true,
+  isIncomplete: false,
+};
+
 export const baseHandlers: MockHandlers = {
   app_info: appInfo,
   app_detect_git: () => {
@@ -412,7 +428,25 @@ export const baseHandlers: MockHandlers = {
   tab_move: onRegistry<Repo & { beforeId: RepoId | null }>(({ openTabs }, { repoId, beforeId }) =>
     moveBefore(openTabs, repoId, beforeId ?? undefined),
   ),
-  repo_add: ({ path, groupId }: { path: string; groupId: string | null }) => addRepo(path, groupId),
+  // What was downloaded is not trusted yet.
+  repo_add: ({ path, groupId }: { path: string; groupId: string | null }) =>
+    addRepo(path, groupId, undefined, !path.includes("/downloads/")),
+  repo_programs: (): RepoPrograms => structuredClone(untrustedPrograms),
+  repo_trust: onRegistry<Repo>((registry, { repoId }) => {
+    const repo = registry.repositories.find((item) => item.id === repoId);
+    if (!repo || repo.trusted) return;
+    repo.trusted = true;
+    registry.trustedFolders.push(repo.path);
+  }),
+  repo_distrust: onRegistry<{ path: string }>((registry, { path }) => {
+    registry.trustedFolders = registry.trustedFolders.filter((folder) => folder !== path);
+    const concerned = registry.repositories.filter((repo) => repo.path === path);
+    for (const repo of concerned) repo.trusted = false;
+    registry.openTabs = registry.openTabs.filter((id) => !concerned.some((repo) => repo.id === id));
+    if (!registry.openTabs.includes(registry.activeTab ?? "")) {
+      registry.activeTab = registry.openTabs[0] ?? null;
+    }
+  }),
   repo_scan: async ({ path }: { path: string }) => {
     await pause(500);
     return ["compass", "field-notes", "tools/release-bot"].map((name) => `${path}/${name}`);

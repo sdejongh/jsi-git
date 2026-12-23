@@ -177,7 +177,8 @@
     "moveGroupDown": "Move down",
     "renameRepository": "Rename in the list",
     "renameHelp": "The folder keeps its name. Leave it empty to use the name of the folder.",
-    "unreadable": "Cannot be read"
+    "unreadable": "Cannot be read",
+    "untrusted": "Not trusted yet"
   },
   "sync": {
     "fetch": "Fetch",
@@ -399,5 +400,22 @@
     "confirmHelp": "Undo may not be able to bring back what it changes.",
     "confirm": "Run anyway"
   },
-  "chooseProgram": "Choose a program"
+  "chooseProgram": "Choose a program",
+  "trust": {
+    "answer": "Answer the question",
+    "waiting": "This repository is not trusted yet",
+    "title": "Do you trust {{name}}?",
+    "help": "Git runs the programs that a repository names in its settings and its hooks. They have your rights: they can read and change your files. Only trust what comes from someone you know.",
+    "nothingRuns": "Nothing runs in this folder before you answer.",
+    "hooks": "Hooks that git would run",
+    "settings": "Settings that run a program",
+    "includes": "Its settings include other files, which can name more programs.",
+    "incomplete": "Some of its files could not be read in full.",
+    "none": "No program was found in it.",
+    "limits": "This list is read from its files and may be incomplete.",
+    "reading": "Reading its files…",
+    "inSubmodule": "in {{path}}",
+    "refuse": "Do not open",
+    "accept": "Trust and open"
+  }
 }

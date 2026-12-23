@@ -64,7 +64,7 @@ export default defineFeature({
         order: 20,
         title: "repo-info:openTerminal",
         icon: SquareTerminal,
-        when: ({ repo }) => !repo.missing,
+        when: ({ repo }) => !repo.missing && repo.trusted,
         run: ({ repo }) => openInTerminal(repo.id),
       },
       {
@@ -73,7 +73,7 @@ export default defineFeature({
         order: 30,
         title: "repo-info:title",
         icon: Info,
-        when: ({ repo }) => !repo.missing,
+        when: ({ repo }) => !repo.missing && repo.trusted,
         run: ({ repo }) => navigate("repo-info", {}, repo.id),
       },
     ],

@@ -10,4 +10,8 @@ export type Registry = { groups: Array<RepoGroup>,
 /**
  * In a single list for all groups: only the relative order inside each group matters.
  */
-repositories: Array<RegisteredRepo>, openTabs: Array<RepoId>, activeTab: RepoId | null, };
+repositories: Array<RegisteredRepo>, openTabs: Array<RepoId>, activeTab: RepoId | null, 
+/**
+ * Paths, for `repo_distrust`. Those of repositories removed from the list stay.
+ */
+trustedFolders: Array<string>, };

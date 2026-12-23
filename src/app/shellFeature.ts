@@ -17,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Undo2,
   X,
 } from "lucide-react";
@@ -31,7 +32,9 @@ import { PromptHost } from "./prompts/PromptHost";
 import { GitPanel } from "./settings/GitPanel";
 import { AboutPanel, AppearancePanel, LanguagePanel, ShortcutsPanel } from "./settings/panels";
 import { ToolsPanel } from "./settings/ToolsPanel";
+import { TrustPanel } from "./settings/TrustPanel";
 import { fetchAll } from "./sidebar/bulk";
+import { TrustHost } from "./trust/TrustHost";
 
 const modeCommand = (mode: Mode, icon: AppCommand["icon"]): AppCommand => ({
   id: `shell.mode.${mode}`,
@@ -202,6 +205,13 @@ export const shellFeature = defineFeature({
       title: "shell:sync.fetch",
       run: (_, { repo }) => runFetch(repo),
     },
+    {
+      id: "shell.trust",
+      kind: "untrustedRepository",
+      title: "shell:trust.answer",
+      // The question comes with the tab.
+      run: (_, { repo }) => useWorkspace.getState().openTab(repo.id),
+    },
     ...(["toolNotFound", "toolFailed"] as const).map((kind) => ({
       id: `shell.choose.${kind}`,
       kind,
@@ -209,7 +219,7 @@ export const shellFeature = defineFeature({
       run: () => useUi.getState().openSettings("tools"),
     })),
   ],
-  background: [PromptHost, ProblemReporter],
+  background: [PromptHost, ProblemReporter, TrustHost],
   settings: [
     { id: "appearance", title: "settings:appearance", icon: Palette, order: 10, component: AppearancePanel },
     {
@@ -228,6 +238,7 @@ export const shellFeature = defineFeature({
     },
     { id: "git", title: "settings:git.label", icon: GitBranch, order: 40, component: GitPanel },
     { id: "tools", title: "settings:tools.label", icon: AppWindow, order: 50, component: ToolsPanel },
+    { id: "trust", title: "settings:trust.label", icon: ShieldCheck, order: 60, component: TrustPanel },
     { id: "about", title: "settings:about.label", icon: Info, order: 1000, component: AboutPanel },
   ],
 });

@@ -97,5 +97,13 @@
     "title": "Tools being checked",
     "label": "Show the tools still being checked",
     "help": "Partial content, bundles, notes, objects and references, import and export with other systems, issues, builds and releases. They are not all checked in the real application yet."
+  },
+  "trust": {
+    "label": "Trusted folders",
+    "help": "Git can run the programs of these repositories. If you stop trusting one, its tabs close and you are asked again before it opens. Its worktrees share its trust.",
+    "none": "No folder is trusted yet.",
+    "stop": "Stop trusting",
+    "stopNamed": "Stop trusting {{path}}",
+    "stopped": "This folder is no longer trusted"
   }
 }

@@ -22,10 +22,7 @@ afterEach(async ({ task }) => {
 async function open(folder: string, view: string): Promise<App> {
   const started = await App.start(desk);
   app = started;
-  await started.click("button", "Open a folder", { part: true });
-  await started.fill("Folder", folder);
-  await started.click("button", "Open");
-  await started.find("tab", folder.split("/").at(-1) as string);
+  await started.openFolder(folder);
   await started.command(view);
   return started;
 }
@@ -186,6 +183,8 @@ describe("submodules", () => {
     expect(headOf(join(folder, "tiles"))).toBe(headOf(remote));
     await ui.click("treeitem", "tiles", { part: true });
     await ui.click("button", "Open in a tab");
+    // A submodule has its own settings and hooks: it is asked for on its own.
+    await ui.trust("tiles");
     await ui.find("tab", "tiles");
   });
 });

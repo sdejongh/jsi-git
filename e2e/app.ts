@@ -250,6 +250,26 @@ export class App {
     await element.click();
   }
 
+  /** Answers the question that comes with a repository that the application did not make itself. */
+  async trust(name: string, language: Language = "en"): Promise<void> {
+    const { trust } = await textsOf(language);
+    const question = trust.title.replace("{{name}}", name);
+    await this.find("alertdialog", question);
+    await this.click("button", trust.accept);
+    await this.goneFrom("alertdialog", question);
+  }
+
+  /** Opens a repository from the welcome screen, as on a first day, and trusts it. */
+  async openFolder(folder: string, language: Language = "en"): Promise<void> {
+    const { add, folder: field } = (await import(`../src/locales/${language}/repositories.json`)).default;
+    const name = folder.split("/").at(-1) as string;
+    await this.click("button", language === "en" ? "Open a folder" : "Ouvrir un dossier", { part: true });
+    await this.fill(field, folder);
+    await this.click("button", add.submit);
+    await this.trust(name, language);
+    await this.find("tab", name);
+  }
+
   /** Opens the menu "More actions" of the page: the bar at the top has one too. */
   async more(): Promise<void> {
     const button = this.browser.$("//main//button[@aria-label='More actions']");
@@ -342,6 +362,9 @@ export class App {
   }
 }
 
+type Language = "en" | "fr";
+const textsOf = async (language: Language) => (await import(`../src/locales/${language}/shell.json`)).default;
+
 type Role =
   | "button"
   | "tab"
@@ -351,6 +374,7 @@ type Role =
   | "treeitem"
   | "heading"
   | "dialog"
+  | "alertdialog"
   | "menuitem"
   | "combobox";
 const tags: Partial<Record<Role, string>> = {

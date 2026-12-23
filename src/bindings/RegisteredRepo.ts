@@ -16,6 +16,11 @@ parentId: RepoId | null,
  */
 missing: boolean, 
 /**
+ * False until the user answers `repo_trust`: every command on it fails with
+ * `untrustedRepository`.
+ */
+trusted: boolean, 
+/**
  * Milliseconds since the Unix epoch.
  */
 lastOpenedAt: number | null, lastView: string | null, };

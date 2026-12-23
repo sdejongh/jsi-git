@@ -25,10 +25,7 @@ for (const { mode, theme, language, size } of looks) {
       const en = language === "en";
       try {
         await app.browser.setWindowSize(size[0], size[1]);
-        await app.click("button", en ? "Open a folder" : "Ouvrir un dossier", { part: true });
-        await app.fill(en ? "Folder" : "Dossier", folder);
-        await app.click("button", en ? "Open" : "Ouvrir");
-        await app.find("tab", "orchard", { part: true });
+        await app.openFolder(folder, language);
         const shot = async (name: string) => {
           await app.browser.pause(900);
           await app.screenshot(`tour-${mode}-${name}`);

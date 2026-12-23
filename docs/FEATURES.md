@@ -7,7 +7,7 @@ IDs are stable; use them in commits and in `STATUS.md`.
 still tells what is built. To show one again, delete its id from `src/extensions/frozen.ts`.
 
 ## Daily git
-- [?] **REPO** Add, create (`init`: initial branch, bare, SHA-256), clone (`clone`: branch, depth, partial filter, recursive, single branch), groups, multi-repo fetch/pull/status, trust prompt for `safe.directory`
+- [?] **REPO** Add, create (`init`: initial branch, bare, SHA-256), clone (`clone`: branch, depth, partial filter, recursive, single branch), groups, multi-repo fetch/pull/status, question of trust before git first runs in a repository. A folder refused by `safe.directory` is explained, not fixed
 - [?] **STATUS** Status, stage/unstage by file, hunk and line (`add`, `apply --cached`, `reset`), discard (`restore`, `clean`), rename/remove (`mv`, `rm`), ignore editor, assume-unchanged/skip-worktree, intent-to-add
 - [?] **DIFF** Unified/split, word diff, whitespace options, images, binary, large files, syntax highlighting, compare any two revisions, external `difftool`
 - [?] **COMMIT** Commit, amend, fixup/squash, sign-off, co-authors, trailers, templates, signing (GPG, SSH, X.509), author/date override, empty commit, skip hooks, hook output

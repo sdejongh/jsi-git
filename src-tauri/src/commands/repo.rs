@@ -8,6 +8,7 @@ use git_core::{
     maint,
     repo::{self, InitOptions, Operation, RepoInfo},
     status::{BranchStatus, StatusOptions, status},
+    unopened::{self, RepoPrograms},
     validate::{BranchName, RemoteUrl},
 };
 use serde::Serialize;
@@ -18,7 +19,7 @@ use crate::{
     error::AppResult,
     ids::{GroupId, OpId, RepoId},
     prompt::binding::Reach,
-    registry::{Location, Registry},
+    registry::Registry,
     state::AppState,
 };
 
@@ -43,15 +44,8 @@ pub async fn repo_list(state: State<'_>) -> AppResult<Registry> {
     Ok(state.registry.view())
 }
 
-/// Finds the repository that contains a path.
-pub async fn locate(state: &AppState, path: PathBuf) -> AppResult<Location> {
-    state
-        .outside("repo_locate")
-        .try_run(|git| async move { Location::find(&git, &path).await })
-        .await
-}
-
-/// Adds the repository that contains a path. If it is in the list already, returns its id.
+/// Adds the repository that contains a path. If it is in the list already, returns its id. Runs
+/// nothing in it if it is not trusted yet.
 #[tauri::command]
 pub async fn repo_add(
     state: State<'_>,
@@ -59,7 +53,7 @@ pub async fn repo_add(
     group_id: Option<GroupId>,
 ) -> AppResult<RepoId> {
     absolute(&path)?;
-    let id = state.registry.add(locate(&state, path).await?, group_id)?;
+    let id = state.registry.add(state.locate(&path).await?, group_id)?;
     state.registry_changed();
     Ok(id)
 }
@@ -89,10 +83,10 @@ pub async fn repo_create(
     };
     let directory = path.clone();
     state
-        .outside("repo_create")
+        .creating("repo_create", &path)?
         .run(|git| async move { repo::init(&git, &directory, &options).await.map(|_| ()) })
         .await?;
-    repo_add(state, path, group_id).await
+    add_created(state, path, group_id).await
 }
 
 /// Clones into a folder that is empty or does not exist, and adds the repository to the list.
@@ -109,7 +103,7 @@ pub async fn repo_clone(
     let options = options.unwrap_or_default();
     let directory = path.clone();
     state
-        .outside("repo_clone")
+        .creating("repo_clone", &path)?
         .reaching(Reach::Url(url.to_string()))
         .op(op_id)
         .run(|git| async move {
@@ -118,7 +112,39 @@ pub async fn repo_clone(
                 .map(|_| ())
         })
         .await?;
+    add_created(state, path, group_id).await
+}
+
+/// Adds a repository that the app has just created, which is trusted without asking.
+pub(super) async fn add_created(
+    state: State<'_>,
+    path: PathBuf,
+    group_id: Option<GroupId>,
+) -> AppResult<RepoId> {
+    state.adopt(&path)?;
     repo_add(state, path, group_id).await
+}
+
+/// What git could run in a repository, read from its files without running git: to ask the user
+/// whether to trust it.
+#[tauri::command]
+pub async fn repo_programs(state: State<'_>, repo_id: RepoId) -> AppResult<RepoPrograms> {
+    let found = state.registry.find(&repo_id)?;
+    let programs = tokio::task::spawn_blocking(move || unopened::programs(&found)).await;
+    programs.map_err(|error| std::io::Error::other(error).into())
+}
+
+/// The user trusts this repository, and the worktrees that share it. Git can run in it from now on.
+#[tauri::command]
+pub async fn repo_trust(state: State<'_>, repo_id: RepoId) -> AppResult<()> {
+    state.trust(&repo_id).await
+}
+
+/// Forgets the trust in one of the `trustedFolders` of the list. Closes the tabs of its worktrees,
+/// and cancels what runs in them.
+#[tauri::command]
+pub async fn repo_distrust(state: State<'_>, path: String) -> AppResult<()> {
+    state.distrust(&path)
 }
 
 fn absolute(path: &Path) -> AppResult<()> {
@@ -150,7 +176,7 @@ pub async fn repo_rename(state: State<'_>, repo_id: RepoId, name: Option<String>
 #[tauri::command]
 pub async fn repo_relocate(state: State<'_>, repo_id: RepoId, path: PathBuf) -> AppResult<()> {
     absolute(&path)?;
-    let location = locate(&state, path).await?;
+    let location = state.locate(&path).await?;
     state.registry.relocate(&repo_id, location)?;
     state.forget(&repo_id);
     if state.registry.view().open_tabs.contains(&repo_id) {

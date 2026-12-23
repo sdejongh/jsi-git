@@ -19,6 +19,8 @@ pub enum GitErrorKind {
     NotARepository,
     /// `safe.directory` refuses a repository owned by someone else.
     UnsafeRepository,
+    /// The user did not say yet that this repository can be trusted, so git was not started.
+    UntrustedRepository,
     PermissionDenied,
     DiskFull,
     LockHeld,

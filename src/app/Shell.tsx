@@ -70,8 +70,9 @@ function reorder({ active, over }: DragEndEvent): boolean {
   return true;
 }
 
-/** Its folder is gone, or git cannot read it. */
-const isUnreadable = (repo: Repository) => repo.missing || (repo.error !== null && !repo.loaded);
+/** Its folder is gone, git may not run in it yet, or cannot read it. */
+const isUnreadable = (repo: Repository) =>
+  repo.missing || !repo.trusted || (repo.error !== null && !repo.loaded);
 
 /** The content with the activity panel under it. */
 function WithActivity({ children }: { children: ReactNode }) {

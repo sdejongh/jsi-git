@@ -1,4 +1,4 @@
-import { FolderOpen, FolderX } from "lucide-react";
+import { FolderOpen, FolderX, ShieldQuestion } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { EmptyState, ErrorState } from "@/components/Feedback";
@@ -41,6 +41,18 @@ export function UnreadableRepository({ repo }: { repo: Repository }) {
     invalidateRepo(repo.id, []);
     void refreshRegistry();
   };
+  if (!repo.missing && !repo.trusted) {
+    // Behind the question, which TrustHost asks.
+    return (
+      <main className="min-h-0 flex-1">
+        <EmptyState
+          icon={ShieldQuestion}
+          title={t("trust.waiting")}
+          description={<code className="block select-text break-all">{repo.path}</code>}
+        />
+      </main>
+    );
+  }
   if (!repo.missing) {
     return (
       <main className="min-h-0 flex-1">

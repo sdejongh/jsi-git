@@ -24,7 +24,10 @@ impl Page {
     }
 
     pub async fn with(options: Options) -> Self {
-        let app = App::with(options).await;
+        Self::of(App::with(options).await)
+    }
+
+    pub fn of(app: App) -> Self {
         let tauri = mock_builder()
             .manage(app.state.clone())
             .invoke_handler(jsi_git_app::handler())

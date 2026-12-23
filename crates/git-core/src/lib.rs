@@ -54,6 +54,7 @@ pub mod tag;
 pub mod testkit;
 pub mod text;
 pub mod undo;
+pub mod unopened;
 pub mod validate;
 pub mod worktree;
 

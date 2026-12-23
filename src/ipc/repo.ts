@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { CloneOptions } from "@/bindings/CloneOptions";
+import type { RepoPrograms } from "@/bindings/RepoPrograms";
 import { call } from "./client";
 import { normalizeError } from "./errors";
 import { appKey, queryClient, summaryKey, useRepoQuery } from "./queries";
@@ -38,6 +39,12 @@ export const cloneRepository = ({
   opId: string;
   groupId?: string | null;
 }) => call<RepoId>("repo_clone", { url, path, options, groupId, opId });
+/** What git could run in a repository, read from its files: nothing runs. */
+export const getPrograms = (repoId: RepoId) => call<RepoPrograms>("repo_programs", { repoId });
+/** Lets git run in a repository, and in the worktrees that share it, from now on. */
+export const trustRepository = (repoId: RepoId) => call<void>("repo_trust", { repoId });
+/** Forgets the trust in one of the `trustedFolders` of the list, and closes its tabs. */
+export const distrustFolder = (path: string) => call<void>("repo_distrust", { path });
 /** Removes the repository from the list. Files on disk are kept. */
 export const forgetRepository = (repoId: RepoId) => call<void>("repo_forget", { repoId });
 /** Null goes back to the name of the folder. */
@@ -69,7 +76,13 @@ export const moveGroup = (groupId: string, beforeId: string | null) =>
 export const deleteGroup = (groupId: string) => call<void>("group_delete", { groupId });
 
 export const registryKey = appKey("registry");
-const emptyRegistry: Registry = { groups: [], repositories: [], openTabs: [], activeTab: null };
+const emptyRegistry: Registry = {
+  groups: [],
+  repositories: [],
+  openTabs: [],
+  activeTab: null,
+  trustedFolders: [],
+};
 
 /** Reads the list again. Needed only when the disk changed: the backend reports its own changes. */
 export const refreshRegistry = () => queryClient.invalidateQueries({ queryKey: registryKey });
@@ -91,8 +104,12 @@ interface Live {
 }
 const merged = new WeakMap<RegisteredRepo, { live: Live; repository: Repository }>();
 
+/** Before the question of trust is answered, what was read earlier does not count any more. */
+const nothingRead: Live = { data: undefined, error: null };
+
 /** The same object comes back as long as neither side changed, so that rows are not drawn for nothing. */
-function toRepository(repo: RegisteredRepo, live: Live): Repository {
+function toRepository(repo: RegisteredRepo, read: Live): Repository {
+  const live = repo.trusted ? read : nothingRead;
   const known = merged.get(repo);
   if (known && known.live.data === live.data && known.live.error === live.error) return known.repository;
   const { data } = live;
@@ -128,7 +145,7 @@ const summaryQuery = (repo: RegisteredRepo) => ({
       throw error;
     }
   },
-  enabled: !repo.missing,
+  enabled: !repo.missing && repo.trusted,
 });
 
 /** Every repository with its live state, in the order of the list. */

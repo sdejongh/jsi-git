@@ -13,7 +13,8 @@ const parallel = 4;
 /** Fetches every repository that has a remote, or those of one group, and reports once at the end. */
 export async function fetchAll(groupId?: string): Promise<void> {
   const queue = getRepositories().filter(
-    (repo) => !repo.missing && !repo.error && (groupId === undefined || repo.groupId === groupId),
+    (repo) =>
+      !repo.missing && repo.trusted && !repo.error && (groupId === undefined || repo.groupId === groupId),
   );
   const total = queue.length;
   if (total === 0) return;

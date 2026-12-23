@@ -159,7 +159,7 @@ pub async fn app_reveal_file<R: Runtime>(
 #[tauri::command]
 pub async fn app_open_terminal(state: State<'_>, repo_id: RepoId) -> AppResult<()> {
     let terminal = state.settings.get().tools.terminal;
-    tools::open_terminal(&state.directory(&repo_id)?, terminal.as_ref())
+    tools::open_terminal(&state.trusted_directory(&repo_id)?, terminal.as_ref())
 }
 
 /// The programs found on this computer, to choose from in the settings.
@@ -176,7 +176,7 @@ pub async fn app_open_editor(
     repo_id: RepoId,
     path: Option<RepoPath>,
 ) -> AppResult<()> {
-    let directory = state.directory(&repo_id)?;
+    let directory = state.trusted_directory(&repo_id)?;
     let path = match path {
         Some(path) => path.under(&directory)?,
         None => directory,

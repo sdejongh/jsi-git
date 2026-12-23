@@ -98,5 +98,13 @@
     "title": "Outils en cours de vérification",
     "label": "Afficher les outils encore en cours de vérification",
     "help": "Contenu partiel, bundles, notes, objets et références, import et export avec d’autres systèmes, tickets, intégration continue et versions publiées. Ils ne sont pas encore tous vérifiés dans l’application réelle."
+  },
+  "trust": {
+    "label": "Dossiers de confiance",
+    "help": "Git peut lancer les programmes de ces dépôts. Si vous retirez votre confiance à l’un d’eux, ses onglets se ferment et la question revient avant de l’ouvrir. Ses worktrees partagent sa confiance.",
+    "none": "Aucun dossier n’est encore de confiance.",
+    "stop": "Retirer la confiance",
+    "stopNamed": "Retirer la confiance à {{path}}",
+    "stopped": "Ce dossier n’est plus de confiance"
   }
 }

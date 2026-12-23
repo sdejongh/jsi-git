@@ -87,6 +87,18 @@ Paths that are not valid UTF-8 reach the UI as strings where each invalid byte i
 - **Console**: `console_run` runs any git command. What changes something gets a restore point; what a restore point does not cover fails with `confirmationRequired` until the user confirms, and still gets a restore point of the rest (except a push). One loss is not confirmed: ignored files are expendable to git, so `checkout`, `reset --hard`, `merge`, `rebase`... overwrite one that the other revision tracks. The classification is a list of what is known to lose something, not a sandbox: external `git-<name>` programs, `bisect run` or `rebase --exec` can do anything.
 - The page can only listen to events and call our commands: no plugin is open to it. The list of events and payloads is `src/bindings/BackendEvents.ts`.
 
+### Trust
+Git runs the programs that a repository names (`core.fsmonitor`, hooks, filters...), so nothing runs in one before the user trusts it. The question is asked once, when the repository is first opened.
+
+- **Enforcement** is in Rust, twice. `AppState::place`, the only way from a `RepoId` to a `Git`, checks the trust each time. The handles made by `plain_git` also carry a `runner::Gate`, which the runner asks before it starts git, with the directory of the command: moving a handle with `.at(..)` does not avoid it. A refusal is `untrustedRepository`. Terminals and editors are refused too, not the file manager.
+- **Without git**: `git_core::unopened` finds a repository, and lists its hooks and the settings that run programs, by reading files. It is best effort, and the dialog says so. Never use git to learn something about a repository that is not trusted.
+- **What is remembered**: the folder and its common git directory, in `trusted` of `repositories.json`. A repository removed from the list keeps its trust. One that moved is asked for again.
+- **Worktrees** share the trust of their repository, whose configuration and hooks are theirs, if it knows them: a `.git` file that only names a trusted repository is not enough.
+- **Submodules** opened on their own are asked for. An operation of the repository around them can use them, as git itself does, so the question also lists the programs of the submodules in `.git/modules`.
+- **Not asked**: what the app creates or clones (`AppState::creating`, then `adopt`), unless a repository that is not trusted was there before; and what was in the list before version 2 of `repositories.json`. **A new command that makes a repository must use them.**
+- In the UI, `TrustHost` asks for whatever repository is in the active tab. Refusing closes the tab. The settings can withdraw the trust, which closes the tabs and cancels what runs.
+- Not covered: a path that the user gives to git, such as `-C` in the console or the address of a local repository to clone.
+
 ### Adding a command
 For a function `foo::tidy(&Git, &FooOptions)` of `git-core`:
 
@@ -109,7 +121,7 @@ For a function `foo::tidy(&Git, &FooOptions)` of `git-core`:
            .await
    }
    ```
-   Parameters are checked types (`BranchName`, `RepoPath`...), in camelCase on the UI side. The name given to `write` is the one of the command. Without a repository, as for a clone, use `state.outside(..)`.
+   Parameters are checked types (`BranchName`, `RepoPath`...), in camelCase on the UI side. The name given to `write` is the one of the command. Without a repository, use `state.outside(..)`, or `state.creating(..)` to make one.
 2. Add it to `handler()` in `src-tauri/src/lib.rs`, in the section of its domain.
 3. The builder also has:
    - `.editor(EditorPlan)`: for commands that open an editor.

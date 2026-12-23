@@ -132,6 +132,9 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
         commands::repo::repo_scan,
         commands::repo::repo_create,
         commands::repo::repo_clone,
+        commands::repo::repo_programs,
+        commands::repo::repo_trust,
+        commands::repo::repo_distrust,
         commands::repo::repo_forget,
         commands::repo::repo_rename,
         commands::repo::repo_relocate,
@@ -579,7 +582,7 @@ fn open_argument(app: &AppHandle, args: &[String], cwd: &Path) {
     let state = state.inner().clone();
     tauri::async_runtime::spawn(async move {
         let opened = async {
-            let location = commands::repo::locate(&state, path).await?;
+            let location = state.locate(&path).await?;
             let repo_id = state.registry.add(location, None)?;
             state.open(&repo_id).await
         };
