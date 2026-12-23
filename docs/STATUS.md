@@ -30,7 +30,7 @@ _Last update: 2026-12-23. Work branch: `feat/initial-app`._
 
 ## Resume here
 An audit was made on 2026-12-23, on another machine (Fedora, git 2.56.1): the code and the real application were read and run, with a scenario in the three modes. What it found and what was done since is under "Audit of 2026-12-23". The work branch was pushed on 2026-12-23 at the maintainer's request: at `6b33d1a`, CI passed everywhere (Windows and git 2.40 included) except one end-to-end test, whose cause is fixed in `0c66c70`. In this order:
-1. Read CI for the last push. On Windows the tests of `prompt_binding.rs` do not run: the stored passwords are only covered there by `tests/prompts.rs`.
+1. Read CI for the last push, and ask the maintainer before each push. Then the points that the maintainer found while trying the application (below) and the Review mode when its turn comes (phase 5). On Windows the tests of `prompt_binding.rs` do not run: the stored passwords are only covered there by `tests/prompts.rs`.
 2. The open items of the audit, below.
 3. **REWRITE screen**, the only domain of git without one: remove a file or a secret from the history, change authors. The engine is ready; its conditions are under "Known problems". Hide it on Windows until its tests and fuzzer have run there.
 4. **Coverage audit**: go through FEATURES.md item by item in the real application. `[~]` rows say what is missing; the daily rows were not audited. `JSI_GIT_TOUR=1 npm run e2e -- tour` takes a picture of some tools in the three modes (settings, hooks, maintenance, notes, objects, exchanges, history), not of the daily screens.
@@ -46,9 +46,13 @@ Done since, each read again by the integrator, with `npm run check`, clippy, `ca
 - End-to-end tests: `see` wants a text that is shown, and `tick` clicks again when the click was lost.
 - A change made while a repository opens is no longer lost: a query invalidated during its first reading is read again (`src/ipc/queries.ts`), and a directory created while the watcher lists them is watched. Found by an end-to-end test that failed once in CI; that failure was not reproduced, the cause was measured on the real backend.
 - CI: the Rust tests take about eleven minutes on Windows, so the limit for a test that hangs is 25 minutes.
+- **CI passed everywhere for the first time at `84a36f0`** (run 51341207949), Windows and git 2.40 included.
+- Scope freeze (DECISIONS.md): eight rarely used tools are hidden until each was checked (`src/extensions/frozen.ts`), with a setting to show them. The tests keep proving them.
+- A question of trust before git runs in a repository (DECISIONS.md, "Trust" in ARCHITECTURE.md): the runner asks a gate before every process, so no command can go around it. Seen in the real application through `e2e/app.e2e.ts`. Not covered: the paths that the user gives to git (console `-C`, the source of a local clone); another repository put later at a trusted path stays trusted; its host tests only run on Unix.
+- The reads that the application starts by itself no longer take the lock of the index (`runner/index_copy.rs`): `git lfs status`, the diffs with the files and the entries of the index took it, and a `git commit` typed in a terminal could fail. Found by an end-to-end test that failed once.
+- An account added from the question "No account for <host>" of a repository is linked to that host when its server has another name (a self-hosted GitLab whose SSH name differs from its web site).
 
 Open, to decide with the maintainer or to do:
-- **Opening a repository runs its configuration** (`core.fsmonitor`, `core.sshCommand`, hooks, filters), as git does, and the application fetches on its own. A question of trust at the first opening is the maintainer's decision.
 - **The frontend tests run on the mock** (10,800 lines), and `src/ipc/contract.test.ts` only checks the names of its commands: what it returns can differ from the real backend without a test failing. Only `e2e/` proves the real application: 76 tests, in Guided and in English.
 - A mirror push typed in the console publishes `refs/jsi-git/*`, which can hold untracked files.
 - Stored secrets: with OpenSSH before 8.5, an expected SSH server can imitate a passphrase question; a hook that runs during an operation can ask for the secret of its server.
