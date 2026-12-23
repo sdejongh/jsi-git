@@ -118,7 +118,7 @@ jobs:
         run: |
           mkdir -p release-assets
           find . -path ./node_modules -prune -o -type f -path '*/release/bundle/*' \
-            \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) -exec cp {} release-assets/ \;
+            \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) ! -name 'linuxdeploy*' -exec cp {} release-assets/ \;
           if [ -z "$(ls -A release-assets)" ]; then
             echo "No Linux packages found" >&2
             exit 1
