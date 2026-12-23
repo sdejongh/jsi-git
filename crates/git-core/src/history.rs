@@ -467,6 +467,13 @@ pub async fn describe(
     if start(git, revision).await?.is_none() {
         return Ok(None);
     }
+    // `--dirty` refreshes the index and saves it: give it a copy.
+    let (git, _index) = if options.dirty && revision.is_none() {
+        let (git, directory) = git.with_index_copy().await?;
+        (git, Some(directory))
+    } else {
+        (git.clone(), None)
+    };
     let describe = |always: bool| {
         let cmd = git
             .read("describe")

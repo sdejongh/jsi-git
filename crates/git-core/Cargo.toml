@@ -35,6 +35,8 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Securit
 # Depending on itself turns `testkit` on for this crate's own tests.
 git-core = { workspace = true, features = ["testkit"] }
 tokio = { workspace = true, features = ["rt-multi-thread"] }
+# Sees the lock files that only live for an instant.
+notify.workspace = true
 
 [lints]
 workspace = true

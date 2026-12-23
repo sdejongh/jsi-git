@@ -5,7 +5,7 @@ use std::fs;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{DiffOptions, DiffTarget, command, parse_files};
+use super::{DiffOptions, DiffTarget, command, comparing, parse_files};
 use crate::{
     error::{GitError, Result},
     files::{BlobContent, BlobData, DEFAULT_MAX_BYTES, content, read_blob},
@@ -43,7 +43,8 @@ pub async fn sides(
     options: &SidesOptions,
 ) -> Result<Option<DiffSides>> {
     let max = options.max_bytes.unwrap_or(DEFAULT_MAX_BYTES);
-    let output = command(git, target, &DiffOptions::default())
+    let (compared, _index) = comparing(git, target).await?;
+    let output = command(&compared, target, &DiffOptions::default())
         .args(["--raw", "-z", "--no-abbrev"])
         .paths(original_path.into_iter().chain([path]))
         .run()

@@ -16,6 +16,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use tempfile::TempDir;
 use ts_rs::TS;
 
 use crate::{
@@ -284,7 +285,8 @@ pub async fn files(
     target: &DiffTarget,
     options: &DiffOptions,
 ) -> Result<Vec<FileChange>> {
-    let output = command(git, target, options)
+    let (git, _index) = comparing(git, target).await?;
+    let output = command(&git, target, options)
         .args(["--raw", "--numstat", "-z", "--no-abbrev"])
         .paths([])
         .run()
@@ -620,7 +622,8 @@ impl RawDiff {
     ) -> Result<Self> {
         let max_bytes = options.max_bytes as usize;
         // Without the original path, git would see a new file rather than a rename.
-        let mut output = command(git, target, options)
+        let (compared, _index) = comparing(git, target).await?;
+        let mut output = command(&compared, target, options)
             .args(patch_options(options))
             .paths(original_path.into_iter().chain([path]))
             .max_stdout(max_bytes)
@@ -684,6 +687,18 @@ async fn is_untracked(git: &Git, path: &RepoPath) -> Result<bool> {
         .run()
         .await?;
     Ok(output.nul_fields().any(|found| found == path.as_bytes()))
+}
+
+/// The handle to compare `target` with. Where the worktree is involved, `git diff` saves the index
+/// it refreshed: it gets a copy, which lives as long as the returned directory.
+async fn comparing(git: &Git, target: &DiffTarget) -> Result<(Git, Option<TempDir>)> {
+    Ok(match target {
+        DiffTarget::Unstaged | DiffTarget::Worktree { .. } => {
+            let (git, directory) = git.with_index_copy().await?;
+            (git, Some(directory))
+        }
+        _ => (git.clone(), None),
+    })
 }
 
 /// The command comparing `target`, without what to print nor the paths.

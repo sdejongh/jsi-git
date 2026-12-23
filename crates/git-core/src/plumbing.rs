@@ -450,7 +450,9 @@ pub struct IndexEntry {
 /// The entries of the index, of the given files or all of them.
 pub async fn index_entries(git: &Git, paths: &[RepoPath]) -> Result<Vec<IndexEntry>> {
     // Tracked in the worktree but absent from the index: only announced for addition.
-    let added = git
+    // On a copy: `git diff` would lock the index to refresh it.
+    let (compared, _index) = git.with_index_copy().await?;
+    let added = compared
         .read("diff")
         .args([
             "--name-only",
