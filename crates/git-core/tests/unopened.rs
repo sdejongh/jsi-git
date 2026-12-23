@@ -84,7 +84,8 @@ async fn a_folder_cannot_pass_for_the_worktree_of_another_repository() {
     good.run(&["worktree", "add", "--quiet", "--detach", path]);
     let evil = sandbox.path().join("evil");
     fs::create_dir(&evil).unwrap();
-    let good_dir = good.path().join(".git");
+    // The path that is found has no link or short name left in it.
+    let good_dir = dunce::canonicalize(good.path().join(".git")).unwrap();
     for target in [good_dir.clone(), good_dir.join("worktrees/linked")] {
         fs::write(evil.join(".git"), format!("gitdir: {}\n", target.display())).unwrap();
         let found = Unopened::find(&evil).unwrap();

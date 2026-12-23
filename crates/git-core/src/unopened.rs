@@ -253,7 +253,9 @@ pub fn programs(repo: &Unopened) -> RepoPrograms {
         programs.is_incomplete |= !find_modules(&modules, 6, &mut submodules);
         for git_dir in submodules {
             let name = git_dir.strip_prefix(&modules).unwrap_or(&git_dir);
-            let name = shown(&name.to_string_lossy());
+            // As git writes it, on Windows too.
+            let name: Vec<_> = name.iter().map(|part| part.to_string_lossy()).collect();
+            let name = shown(&name.join("/"));
             programs.read(&git_dir, None, None, Some(&name));
         }
     }
