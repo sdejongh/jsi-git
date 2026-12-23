@@ -296,32 +296,20 @@ impl Task {
             }
             return Ok(());
         }
-        let mut directories = vec![git_dir.clone(), common_dir.clone()];
-        for name in ["info", "logs/refs", "reftable", "worktrees"] {
-            directories.push(common_dir.join(name));
-        }
-        directories.push(git_dir.join("info"));
-        directories.push(git_dir.join("reftable"));
-        let others = fs::read_dir(common_dir.join("worktrees"));
-        directories.extend(
-            others
-                .into_iter()
-                .flatten()
-                .flatten()
-                .map(|entry| entry.path()),
-        );
-        find_directories(
-            &common_dir.join("refs"),
-            &|_| false,
-            usize::MAX,
-            &mut directories,
-        );
-        for directory in directories {
-            if directory.is_dir() {
+        // Again until there is nothing new: a directory created before the one that contains it was
+        // watched is not reported.
+        let mut watched = HashSet::new();
+        loop {
+            let mut found = git_directories(&git_dir, &common_dir);
+            found.retain(|directory| directory.is_dir() && !watched.contains(directory));
+            if found.is_empty() {
+                return Ok(());
+            }
+            for directory in found {
                 self.watch(&directory, RecursiveMode::NonRecursive)?;
+                watched.insert(directory);
             }
         }
-        Ok(())
     }
 
     /// Watches the worktree, or decides to poll it.
@@ -352,33 +340,39 @@ impl Task {
         let Some(worktree) = self.layout.worktree.clone() else {
             return true;
         };
-        let ignored = self.ignored.clone();
         let limit = self.options.max_directories;
-        let found = tokio::task::spawn_blocking(move || {
-            let mut found = Vec::new();
-            let skip = |path: &Path| {
-                path.file_name().is_some_and(|name| name == ".git")
-                    || path
-                        .strip_prefix(&worktree)
-                        .is_ok_and(|inside| ignored.contains(inside))
-            };
-            find_directories(&directory, &skip, limit, &mut found);
-            found
-        })
-        .await
-        .unwrap_or_default();
-        if self.directories.len() + found.len() > limit {
-            return false;
-        }
-        for directory in found {
-            if !self.directories.contains(&directory) {
+        // Again until there is nothing new: a directory created before the one that contains it was
+        // watched is not reported, and what happens in it would never be.
+        loop {
+            let (start, worktree) = (directory.clone(), worktree.clone());
+            let ignored = self.ignored.clone();
+            let mut found = tokio::task::spawn_blocking(move || {
+                let mut found = Vec::new();
+                let skip = |path: &Path| {
+                    path.file_name().is_some_and(|name| name == ".git")
+                        || path
+                            .strip_prefix(&worktree)
+                            .is_ok_and(|inside| ignored.contains(inside))
+                };
+                find_directories(&start, &skip, limit, &mut found);
+                found
+            })
+            .await
+            .unwrap_or_default();
+            found.retain(|directory| !self.directories.contains(directory));
+            if found.is_empty() {
+                return true;
+            }
+            if self.directories.len() + found.len() > limit {
+                return false;
+            }
+            for directory in found {
                 if self.watch(&directory, RecursiveMode::NonRecursive).is_err() {
                     return false;
                 }
                 self.directories.insert(directory);
             }
         }
-        true
     }
 
     async fn read_ignored(&self) -> HashSet<PathBuf> {
@@ -518,6 +512,31 @@ impl Task {
             .filter_map(|path| RepoPath::from_git(path).to_os_string().ok());
         Some(paths.map(PathBuf::from).collect())
     }
+}
+
+/// The directories to watch in the git directories, which may not exist.
+fn git_directories(git_dir: &Path, common_dir: &Path) -> Vec<PathBuf> {
+    let mut directories = vec![git_dir.to_owned(), common_dir.to_owned()];
+    for name in ["info", "logs/refs", "reftable", "worktrees"] {
+        directories.push(common_dir.join(name));
+    }
+    directories.push(git_dir.join("info"));
+    directories.push(git_dir.join("reftable"));
+    let others = fs::read_dir(common_dir.join("worktrees"));
+    directories.extend(
+        others
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path()),
+    );
+    find_directories(
+        &common_dir.join("refs"),
+        &|_| false,
+        usize::MAX,
+        &mut directories,
+    );
+    directories
 }
 
 /// Adds a directory and those it contains, unless they are skipped. Stops a little after `limit`.
