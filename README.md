@@ -2,6 +2,8 @@
 
 A cross-platform desktop app for Git, for Windows and Linux, in English and French. It runs the Git installed on your machine, with a visual interface for daily work and for the advanced operations.
 
+> **Not production ready.** Do not rely on it yet for work that you cannot afford to lose: keep a copy of what matters.
+>
 > **Status: version 1.0.0, a first release to be tried for real.** Daily work was checked by a person on Linux, with github.com and a self-hosted GitLab. **On Windows it was only installed and tried quickly on a local repository**, and several parts were only proved by automated tests. Read [what was checked and what was not](docs/releases/v1.0.0.md) before you rely on it.
 
 ## Install
