@@ -69,6 +69,7 @@ Open, to decide with the maintainer or to do:
 | 2 | Advanced git |
 | 3 | Hosting platforms |
 | 4 | End-to-end pass over all modes, performance, accessibility, packaging, user docs |
+| 5 | Review mode (DECISIONS.md, 2026-12-23), after a first try of GitHub and GitLab on real servers |
 
 ## Known problems
 - Hosting platforms: never tried on a real server. Start with a throwaway account on each. What is missing is in the FORGE rows of FEATURES.md.
