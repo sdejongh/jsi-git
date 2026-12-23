@@ -1,6 +1,6 @@
 # Status
 
-_Last update: 2026-12-22. Work branch: `feat/initial-app`._
+_Last update: 2026-12-23. Work branch: `feat/initial-app`._
 
 ## Done
 - Decisions, architecture, UX and coverage matrix written.
@@ -20,8 +20,8 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - git-core domains `commit`, `merge`, `rebase`, `pick`, `conflict`, `outcome`. No editor needed from the host: see `message.rs`.
 - git-core domains `patch`, `bundle`, `notes`, `replace`, `sparse`, `config`, `hooks`, `maint`, `plumbing`, `interop`.
 - git-core domain `rewrite`: own engine, `filter-repo` deliberately not used (it ends with `reset --hard`). Reviewed independently on 2026-12-22 with a differential fuzzer (`tests/rewrite_fuzz`, DEVELOPMENT.md): about twenty bugs fixed. The UI may expose it on Linux; on Windows only after its tests and fuzzer have run there.
-- `src-tauri`: registry, settings, operations, watcher, askpass, editor mode, keyring, undo journal (`git-core::undo`), and commands for every git-core domain (347). Those that lose something for good fail with `confirmationRequired` without `confirmed: true`.
-- `crates/forge`: GitHub, GitLab, Gitea/Forgejo clients. 93 tests against mocked servers.
+- `src-tauri`: registry, settings, operations, watcher, askpass, editor mode, keyring, undo journal (`git-core::undo`), and commands for every git-core domain (402 in all). Those that lose something for good fail with `confirmationRequired` without `confirmed: true`, on a server too: a forced push, with a lease or not, a deletion, a mirror push (since 2026-12-23).
+- `crates/forge`: GitHub, GitLab, Gitea/Forgejo clients. 38 tests against mocked servers, and 8 unit tests.
 
 - UI files, blame, search, bisect `src/features/{files,blame,search,bisect}` (`e2e/files.e2e.ts`).
 - UI worktrees, submodules, subtree, LFS, sparse checkout, bundles `src/features/{worktrees,submodules,lfs,sparse,bundles}` (`e2e/trees.e2e.ts`).
@@ -29,12 +29,33 @@ _Last update: 2026-12-22. Work branch: `feat/initial-app`._
 - Hosting platforms: accounts, clone, publish, pull requests, issues, builds, releases, in `src-tauri/src/commands/forge*` and the UI (`e2e/forge.e2e.ts`, against an imitation of Gitea). "Hosting platforms" in ARCHITECTURE.md.
 
 ## Resume here
-Work was paused by the maintainer on 2026-12-22, to continue on another machine. Nothing is half merged, and no other branch holds work. In this order:
-1. Read the result of CI for the last push: Windows had never run the code merged on 2026-12-22 (worktrees, files, configuration, hosting platforms). Fix what it finds.
-2. **REWRITE screen**, the only domain of git without one: remove a file or a secret from the history, change authors. The engine is ready; its conditions are under "Known problems". Hide it on Windows until its tests and fuzzer have run there.
-3. **Coverage audit**: go through FEATURES.md item by item in the real application. `[~]` rows say what is missing; the daily rows were not audited. `JSI_GIT_TOUR=1 npm run e2e -- tour` takes a picture of each tool in the three modes.
-4. Phase 4, below. First the interface at 1024x700: the Tools list is too long (Visual fills the sidebar, Compact needs scrolling), a long tool name covers the last tabs in Guided, and "New branch from this commit" is cut in Compact in French.
-5. Installers: never built. Then ask the maintainer to try the whole application.
+An audit was made on 2026-12-23, on another machine (Fedora, git 2.56.1): the code and the real application were read and run, with a scenario in the three modes. What it found and what was done since is under "Audit of 2026-12-23". These commits are local: **nothing was pushed since `2b25347`**, so CI has not seen them. In this order:
+1. Ask the maintainer for the push of the work branch, then read CI: Windows and git 2.40 have never run the fixes of 2026-12-23. The stored passwords on Windows are the first thing to look at (`tests/prompts.rs`).
+2. The open items of the audit, below.
+3. **REWRITE screen**, the only domain of git without one: remove a file or a secret from the history, change authors. The engine is ready; its conditions are under "Known problems". Hide it on Windows until its tests and fuzzer have run there.
+4. **Coverage audit**: go through FEATURES.md item by item in the real application. `[~]` rows say what is missing; the daily rows were not audited. `JSI_GIT_TOUR=1 npm run e2e -- tour` takes a picture of some tools in the three modes (settings, hooks, maintenance, notes, objects, exchanges, history), not of the daily screens.
+5. Phase 4, below. First the interface at 1024x700: the Tools list is too long (Visual fills the sidebar, Compact needs scrolling), a long tool name covers the last tabs in Guided, and "New branch from this commit" is cut in Compact in French.
+6. Installers: never built. Then ask the maintainer to try the whole application.
+
+## Audit of 2026-12-23
+Done since, each read again by the integrator, with `npm run check`, clippy, `cargo test --workspace` and `npm run e2e` passing on the result:
+- Stored secrets only answer a question about a server that the command contacts, asked by the right program (`src-tauri/src/prompt/binding.rs`, "Prompts" in ARCHITECTURE.md). Before, the text of a question was enough, and an SSH server chooses that text.
+- A forced push, a deletion on a server, a mirror push and the tags of a server need `confirmed` in Rust. The interface asks as before, and its `confirmations` settings still count.
+- The console asks before what a restore point does not hold (files written outside the repository, `lfs prune`, `rerere clear`, `symbolic-ref -d`...), follows aliases named like a command, and keeps a restore point once confirmed.
+- The maintenance test no longer expects what only git 2.41 does: the whole of git-core passes on 2.40.0 (built without HTTP: `libcurl-devel` and `expat-devel` were missing).
+- End-to-end tests: `see` wants a text that is shown, and `tick` clicks again when the click was lost.
+
+Open, to decide with the maintainer or to do:
+- **Opening a repository runs its configuration** (`core.fsmonitor`, `core.sshCommand`, hooks, filters), as git does, and the application fetches on its own. A question of trust at the first opening is the maintainer's decision.
+- **The frontend tests run on the mock** (10,800 lines), and `src/ipc/contract.test.ts` only checks the names of its commands: what it returns can differ from the real backend without a test failing. Only `e2e/` proves the real application: 76 tests, in Guided and in English.
+- A mirror push typed in the console publishes `refs/jsi-git/*`, which can hold untracked files.
+- Stored secrets: with OpenSSH before 8.5, an expected SSH server can imitate a passphrase question; a hook that runs during an operation can ask for the secret of its server.
+- A crash between the move of the refs and the update of the files of a rewrite leaves the old content as staged changes (`rewrite/refs.rs`); its test needs `JSI_GIT_FUZZ_PRELOAD` and is ignored otherwise.
+- Ignored files are not in restore points, and `reset --hard` or a switch can replace one that the target also has: git treats them as expendable. Documented in ARCHITECTURE.md, not shown to the user.
+- About 118 messages of invalid input are in English in Rust and shown as they are in French.
+- 16 commands have no caller: the four of `rewrite_*`, `stash_export`, `stash_import`, `tag_push`, `tag_delete_remote`, `remote_push_mirror`, `repo_statistics`, `history_describe`, `history_name_rev`, `history_cherry`, `diff_external`, `diff_configured_tool`, `conflict_mark_unresolved`.
+- Compact at 1024x700 cuts more than listed in Phase 4: "Modifications", "Nouveaux fichiers", the state of a merge in the sidebar, the message of a merge. In Guided, during a conflict, the commit form covers the new files.
+- Small repetitions: three directory fields, `shortRef` three times, four lists of the hosting platforms that look alike.
 
 ## Plan
 | Phase | Content |
