@@ -92,5 +92,10 @@
     "arguments": "Arguments",
     "argumentsHelp": "{{path}} stands for the file or folder to open. Without it, it comes last.",
     "openQuote": "A quote is not closed."
+  },
+  "frozen": {
+    "title": "Tools being checked",
+    "label": "Show the tools still being checked",
+    "help": "Partial content, bundles, notes, objects and references, import and export with other systems, issues, builds and releases. They are not all checked in the real application yet."
   }
 }

@@ -140,6 +140,7 @@ Undo reverts only the effects of the operation, by comparing before, after and n
 - `src/app/prompts` answers `prompt:request` and `editor:request`, one question at a time. It reads the open questions at startup, never keeps a secret in a store, and never logs one.
 - Query keys start with `[repoId, scope]`, so watcher events can invalidate them. A change reported during a first reading makes it start again when it ends: use `invalidateRepo`, since `invalidateQueries` alone would lose the change.
 - **Feature discovery**: the shell loads every `src/features/*/feature.tsx` with `import.meta.glob`. The manifest declares navigation views, palette commands, context-menu items, settings panels and shortcuts. Locale files are discovered the same way. Adding a feature does not touch shared frontend files.
+- **Frozen features** (`src/extensions/frozen.ts`, see DECISIONS.md, 2026-12-23): `buildRegistry` leaves them out entirely, unless the user turns on "Show the tools still being checked", and the registry is then rebuilt at once. All manifests are still loaded and checked. Code outside a frozen feature reaches it only after `hasCommand()`, or `isFeatureShown()` for what is not a command. `renderApp` shows them unless told `frozenTools: false`, and so does the e2e `Desk`.
 - The only shared Rust file touched by a new command is the handler list in `src-tauri/src/lib.rs`, grouped by domain.
 
 ## Adding a feature

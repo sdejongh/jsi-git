@@ -16,7 +16,7 @@ import {
   toast,
 } from "@/components";
 import { browse, hostOf, platformNames, TokenDialog, tokenPage } from "@/components/forge";
-import { reportError } from "@/extensions";
+import { hasCommand, reportError } from "@/extensions";
 import { useKeyringProblem } from "@/ipc/credential";
 import { describeError, normalizeError } from "@/ipc/errors";
 import {
@@ -37,7 +37,10 @@ export default function AccountsPanel() {
   const keyringProblem = useKeyringProblem();
   return (
     <>
-      <SettingsSection title={t("accounts.title")} description={t("accounts.help")}>
+      <SettingsSection
+        title={t("accounts.title")}
+        description={t(hasCommand("issues.create") ? "accounts.help" : "accounts.helpNoIssues")}
+      >
         {keyringProblem && (
           <Banner tone="danger" title={t("keyring.title")} className="mb-4 rounded-control">
             {t("keyring.help")}
@@ -49,7 +52,11 @@ export default function AccountsPanel() {
           <SkeletonRows count={2} />
         ) : (
           <>
-            {accounts.length === 0 && <p className="text-pretty text-muted">{t("accounts.none")}</p>}
+            {accounts.length === 0 && (
+              <p className="text-pretty text-muted">
+                {t(hasCommand("issues.create") ? "accounts.none" : "accounts.noneNoIssues")}
+              </p>
+            )}
             <ul className="flex flex-col gap-3">
               {accounts.map((account) => (
                 <Account key={account.id} account={account} />

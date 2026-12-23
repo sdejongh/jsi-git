@@ -26,6 +26,8 @@ export interface TestOptions {
   viewId?: string;
   /** An account on the server of the repositories, which then runs this platform. */
   account?: PlatformKind;
+  /** The frozen tools, shown by default so that their tests keep running. */
+  frozenTools?: boolean;
 }
 
 /** Loads the features and texts once, then resets the mock backend and the stores. */
@@ -35,6 +37,7 @@ export async function prepare({
   tabs = ["repo-1"],
   viewId,
   account,
+  frozenTools = true,
 }: TestOptions = {}) {
   started ??= start();
   await started;
@@ -45,7 +48,7 @@ export async function prepare({
   clearToasts();
   const [active] = tabs;
   configureMock({
-    settings: { interface: { mode, language } },
+    settings: { interface: { mode, language, views: { frozenTools: { shown: frozenTools } } } },
     openTabs: tabs,
     views: active && viewId ? { [active]: viewId } : {},
     account,

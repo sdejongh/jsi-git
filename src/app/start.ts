@@ -1,4 +1,5 @@
 import { reportError } from "@/extensions/actions";
+import { frozenPreference } from "@/extensions/frozen";
 import { buildRegistry, loadFeatures, setRegistry } from "@/extensions/registry";
 import { changeLanguage, startI18n, translateOr } from "@/i18n";
 import { loadAppInfo } from "@/ipc/app";
@@ -34,8 +35,14 @@ export async function start(): Promise<void> {
     loadAppInfo().catch(() => {}),
     loadWorkspace().catch(() => {}),
   ]);
-  setRegistry(buildRegistry([shellFeature, ...features]));
+  const register = () => setRegistry(buildRegistry([shellFeature, ...features]));
+  register();
+  let shown = frozenPreference.get().shown;
   useSettings.subscribe((state, previous) => {
+    if (frozenPreference.get().shown !== shown) {
+      shown = !shown;
+      register();
+    }
     if (state.language !== previous.language) void changeLanguage(state.language);
   });
   void watchOperations(titleOf).catch(reportError);

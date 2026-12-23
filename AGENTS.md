@@ -19,7 +19,7 @@ Everything needed to resume development is in this repository. Do not rely on lo
 - **Keep the machine usable.** Heavy commands (cargo, vitest, e2e, builds) run one at a time across agents: `flock target/heavy.lock nice -n 15 <command>`, with the path of the main checkout and `CARGO_BUILD_JOBS` at half of the processors. Stop servers and browsers after use. No large files in `/tmp`.
 - Sub-agents work in their own git worktree and branch, and do not push. Whoever integrates merges, looks at the screens in the real application, runs all the checks, then removes the worktree.
 - **Before that push, the real application must run on Linux on this machine**: `npm run e2e` passes and the change was seen working in the app, not only in the browser mock or in unit tests. CI is not the place to find out.
-- All of git, daily and advanced, must be complete before presenting the app as ready.
+- Daily git must be complete before presenting the app as ready. The rarely used tools are hidden until each was checked in the real application (maintainer, 2026-12-23): the list is `src/extensions/frozen.ts`. Do not add a tool to them, and do not finish one, before the daily git is checked.
 
 ## Setup and commands
 `scripts/setup-dev.sh` installs the prerequisites on Fedora or Debian/Ubuntu. Windows: see `docs/DEVELOPMENT.md`.

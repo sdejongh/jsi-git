@@ -1,3 +1,4 @@
+import { isFeatureShown } from "./frozen";
 import type {
   AnyDropAction,
   BackgroundContribution,
@@ -17,7 +18,7 @@ import type {
   ViewContribution,
 } from "./types";
 
-/** Every contribution, merged and sorted. Read-only after startup. */
+/** Every contribution, merged and sorted. Rebuilt only when the frozen tools are shown or hidden. */
 export interface Registry {
   views: ViewContribution[];
   commands: CommandContribution[];
@@ -55,7 +56,10 @@ export function buildRegistry(features: readonly FeatureManifest[]): Registry {
   // A stable starting order, whatever the order in which the files were loaded.
   // The shell comes first: fetch, pull and push head the palette.
   const rank = (feature: FeatureManifest) => (feature.id === "shell" ? 0 : 1);
-  const sorted = [...features].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
+  // A frozen feature contributes nothing at all while it is hidden.
+  const sorted = features
+    .filter((feature) => isFeatureShown(feature.id))
+    .sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
   return {
     views: sorted.flatMap((f) => f.views ?? []).sort(byOrder),
     commands: sorted.flatMap((f) => f.commands ?? []),
