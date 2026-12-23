@@ -138,7 +138,7 @@ Undo reverts only the effects of the operation, by comparing before, after and n
 - `src/ipc/mock` is a second backend with the same contract, for the browser and the tests. It keeps its state in memory.
 - Settings, repositories, groups and open tabs belong to the backend. `useSettings` and `useRepositories()` hold copies: a change is shown at once, saved, then compared with what was saved. `main.tsx` reads them before the first render, so nothing flashes. Preferences that only one view understands go through `createPreferences(name, defaults)`, or `useViewPreference(name, initial)` for a single value. Only the sizes of panes and columns, and the commit messages being written, stay in `localStorage`.
 - `src/app/prompts` answers `prompt:request` and `editor:request`, one question at a time. It reads the open questions at startup, never keeps a secret in a store, and never logs one.
-- Query keys start with `[repoId, scope]`, so watcher events can invalidate them.
+- Query keys start with `[repoId, scope]`, so watcher events can invalidate them. A change reported during a first reading makes it start again when it ends: use `invalidateRepo`, since `invalidateQueries` alone would lose the change.
 - **Feature discovery**: the shell loads every `src/features/*/feature.tsx` with `import.meta.glob`. The manifest declares navigation views, palette commands, context-menu items, settings panels and shortcuts. Locale files are discovered the same way. Adding a feature does not touch shared frontend files.
 - The only shared Rust file touched by a new command is the handler list in `src-tauri/src/lib.rs`, grouped by domain.
 

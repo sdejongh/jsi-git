@@ -1,4 +1,11 @@
-import { QueryClient, type UseQueryResult, useQuery } from "@tanstack/react-query";
+import {
+  isCancelledError,
+  type Query,
+  QueryClient,
+  type QueryKey,
+  type UseQueryResult,
+  useQuery,
+} from "@tanstack/react-query";
 import { subscribe } from "./events";
 import type { Registry, RepoId, Scope } from "./types";
 
@@ -27,9 +34,39 @@ export function summaryKey(repoId: RepoId) {
   return [repoId, "summary"] as const;
 }
 
+/** Those to read again once the reading in progress ends. */
+const outdated = new WeakSet<Query>();
+
+/**
+ * Reads again what is shown under a key, and the rest when it is next shown.
+ *
+ * A reading in progress may have started before the change. TanStack Query replaces it only if there was
+ * already an answer: it keeps a first reading, and takes its answer as up to date. The change would then never
+ * show, which happened to files edited just after opening a repository.
+ */
+function invalidate(queryKey: QueryKey): void {
+  const readings = queryClient
+    .getQueryCache()
+    .findAll({ queryKey, fetchStatus: "fetching" })
+    .map((query) => ({ query, promise: query.promise }));
+  void queryClient.invalidateQueries({ queryKey });
+  for (const { query, promise } of readings) {
+    if (query.promise !== promise || outdated.has(query)) continue;
+    outdated.add(query);
+    const readAgain = (error?: unknown) => {
+      outdated.delete(query);
+      // One that the user stopped only starts again when asked for.
+      const refetchType = isCancelledError(error) ? "none" : "active";
+      void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType });
+    };
+    // Without options, this waits for the reading in progress.
+    void query.fetch().then(() => readAgain(), readAgain);
+  }
+}
+
 export function invalidateRepo(repoId: RepoId, scopes: readonly Scope[]): void {
-  for (const scope of scopes) void queryClient.invalidateQueries({ queryKey: [repoId, scope] });
-  void queryClient.invalidateQueries({ queryKey: summaryKey(repoId) });
+  for (const scope of scopes) invalidate([repoId, scope]);
+  invalidate(summaryKey(repoId));
 }
 
 /**

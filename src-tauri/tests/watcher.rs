@@ -60,6 +60,41 @@ async fn changes_while_opening() {
     expect(&app, &id, Scope::Status).await;
 }
 
+/// Whatever the moment, a change is reported after it was made, and so are the next ones. The files are in
+/// new directories, which need watches of their own.
+#[tokio::test(flavor = "multi_thread")]
+async fn changes_at_any_moment_of_opening() {
+    const FILE: &str = "new/deep/er/c.txt";
+    let app = App::new().await;
+    let seen = || app.seen.lock().unwrap().len();
+    let is_reported = |id: &RepoId, since: usize| {
+        app.seen.lock().unwrap()[since..].iter().any(|event| {
+            matches!(event, AppEvent::RepoChanged(change)
+                if change.repo_id == *id && change.scopes.contains(&Scope::Status))
+        })
+    };
+    let mut repos = Vec::new();
+    for delay in 0..40 {
+        let (repo, id) = app.repo(&format!("r{delay}")).await;
+        app.state.open(&id).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(delay)).await;
+        repo.write(FILE, "c");
+        repos.push((delay, repo, id, seen()));
+    }
+    app.settle().await;
+    for (delay, _, id, since) in &repos {
+        assert!(is_reported(id, *since), "lost after {delay} ms");
+    }
+    let since = seen();
+    for (_, repo, ..) in &repos {
+        repo.write(FILE, "changed");
+    }
+    app.settle().await;
+    for (delay, _, id, _) in &repos {
+        assert!(is_reported(id, since), "not watched after {delay} ms");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn changes_from_outside() {
     let app = App::new().await;
