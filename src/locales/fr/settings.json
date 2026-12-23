@@ -93,5 +93,13 @@
     "arguments": "Arguments",
     "argumentsHelp": "{{path}} représente le fichier ou le dossier à ouvrir. Sans lui, il est ajouté à la fin.",
     "openQuote": "Un guillemet n’est pas fermé."
+  },
+  "trust": {
+    "label": "Dossiers de confiance",
+    "help": "Git peut lancer les programmes de ces dépôts. Si vous retirez votre confiance à l’un d’eux, ses onglets se ferment et la question revient avant de l’ouvrir. Ses worktrees partagent sa confiance.",
+    "none": "Aucun dossier n’est encore de confiance.",
+    "stop": "Retirer la confiance",
+    "stopNamed": "Retirer la confiance à {{path}}",
+    "stopped": "Ce dossier n’est plus de confiance"
   }
 }

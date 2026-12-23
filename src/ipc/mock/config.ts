@@ -1,6 +1,6 @@
 import type { ConfigEntry } from "@/bindings/ConfigEntry";
 import type { ConfigTarget } from "@/bindings/ConfigTarget";
-import type { RepoId } from "../types";
+import type { RegisteredRepo, RepoId } from "../types";
 import type { MockRepo } from "./data";
 import { baseHandlers, mockRepo } from "./handlers";
 
@@ -86,8 +86,8 @@ export const settingValue = (repoId: RepoId, key: string) =>
   settingsOf(repoId).findLast((setting) => setting.key === key);
 
 const repositories = () => {
-  const registry = baseHandlers.repo_list?.({}) as { repositories: { id: RepoId; missing: boolean }[] };
-  return registry.repositories.filter(({ missing }) => !missing);
+  const registry = baseHandlers.repo_list?.({}) as { repositories: RegisteredRepo[] };
+  return registry.repositories.filter(({ missing, trusted }) => !missing && trusted);
 };
 /** Any repository will do to read the settings of the user. */
 export const anyRepo = () => (repositories()[0] as { id: RepoId }).id;

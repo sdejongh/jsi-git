@@ -18,6 +18,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  ShieldQuestion,
   Trash2,
   TriangleAlert,
   Unlink,
@@ -387,6 +388,7 @@ function RepoState({ repo }: { repo: Repository }) {
 
 function secondLine(repo: Repository, t: (key: string) => string): string {
   if (repo.missing) return t("sidebar.missing");
+  if (!repo.trusted) return t("sidebar.untrusted");
   if (repo.error && !repo.loaded) return t("sidebar.unreadable");
   if (!repo.loaded) return "…";
   if (repo.operation) return t(`operation.short.${repo.operation.kind}`);
@@ -434,6 +436,7 @@ function RepoRow({ repo }: { repo: Repository }) {
             <span className="block truncate font-medium leading-tight">{repo.name}</span>
             <span className="flex items-center gap-1 text-chrome-muted text-xs">
               {repo.missing && <CircleDashed className="size-3 shrink-0" aria-hidden />}
+              {!repo.missing && !repo.trusted && <ShieldQuestion className="size-3 shrink-0" aria-hidden />}
               <span className="truncate">{secondLine(repo, t)}</span>
             </span>
           </span>

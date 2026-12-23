@@ -262,5 +262,9 @@
   "unsupported": {
     "help": "Votre version de git ou ce dépôt ne le permet pas.",
     "title": "Cette opération n’est pas prise en charge"
+  },
+  "untrustedRepository": {
+    "help": "Rien ne s’y exécute tant que vous n’avez pas dit que vous lui faites confiance.",
+    "title": "Ce dépôt n’est pas encore approuvé"
   }
 }

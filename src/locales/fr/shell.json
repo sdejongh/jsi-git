@@ -186,7 +186,8 @@
     "moveGroupDown": "Descendre",
     "renameRepository": "Renommer dans la liste",
     "renameHelp": "Le dossier garde son nom. Laissez vide pour utiliser le nom du dossier.",
-    "unreadable": "Illisible"
+    "unreadable": "Illisible",
+    "untrusted": "Pas encore approuvé"
   },
   "sync": {
     "fetch": "Fetch",
@@ -415,5 +416,22 @@
     "confirmHelp": "L’annulation ne pourra peut-être pas rétablir ce qu’elle change.",
     "confirm": "Exécuter quand même"
   },
-  "chooseProgram": "Choisir un programme"
+  "chooseProgram": "Choisir un programme",
+  "trust": {
+    "answer": "Répondre à la question",
+    "waiting": "Ce dépôt n’est pas encore approuvé",
+    "title": "Faites-vous confiance à {{name}} ?",
+    "help": "Git lance les programmes qu’un dépôt nomme dans ses réglages et ses hooks. Ils ont vos droits : ils peuvent lire et modifier vos fichiers. N’accordez votre confiance qu’à ce qui vient d’une personne connue.",
+    "nothingRuns": "Rien ne s’exécute dans ce dossier avant votre réponse.",
+    "hooks": "Hooks que git lancerait",
+    "settings": "Réglages qui lancent un programme",
+    "includes": "Ses réglages incluent d’autres fichiers, qui peuvent nommer d’autres programmes.",
+    "incomplete": "Certains de ses fichiers n’ont pas pu être lus en entier.",
+    "none": "Aucun programme n’y a été trouvé.",
+    "limits": "Cette liste est tirée de ses fichiers et peut être incomplète.",
+    "reading": "Lecture de ses fichiers…",
+    "inSubmodule": "dans {{path}}",
+    "refuse": "Ne pas ouvrir",
+    "accept": "Faire confiance et ouvrir"
+  }
 }

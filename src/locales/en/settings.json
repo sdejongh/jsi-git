@@ -92,5 +92,13 @@
     "arguments": "Arguments",
     "argumentsHelp": "{{path}} stands for the file or folder to open. Without it, it comes last.",
     "openQuote": "A quote is not closed."
+  },
+  "trust": {
+    "label": "Trusted folders",
+    "help": "Git can run the programs of these repositories. If you stop trusting one, its tabs close and you are asked again before it opens. Its worktrees share its trust.",
+    "none": "No folder is trusted yet.",
+    "stop": "Stop trusting",
+    "stopNamed": "Stop trusting {{path}}",
+    "stopped": "This folder is no longer trusted"
   }
 }

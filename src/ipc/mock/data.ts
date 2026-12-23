@@ -86,6 +86,7 @@ export interface RepoSeed {
   /** Side branches open at once. */
   width?: number;
   missing?: boolean;
+  untrusted?: boolean;
   /** What Undo offers to revert. */
   lastOperation?: string;
 }
@@ -238,6 +239,15 @@ const seeds: RepoSeed[] = [
     commits: 60,
     files: [conflicted("notes/ideas.md")],
     lastOperation: "stashApply",
+  },
+  // Received from someone, and never opened: nothing runs in it before the answer.
+  {
+    name: "contest-entry",
+    folder: "/home/robin/downloads/contest-entry",
+    group: null,
+    branch: "main",
+    commits: 12,
+    untrusted: true,
   },
 ];
 
@@ -538,6 +548,7 @@ export function createMockState(): MockState {
       groupId: seed.group,
       parentId: null,
       missing: seed.missing ?? false,
+      trusted: !seed.untrusted,
       lastOpenedAt: null,
       lastView: null,
     };
@@ -552,6 +563,7 @@ export function createMockState(): MockState {
       repositories: [...repos.values()].map(({ repo }) => repo),
       openTabs: ["repo-1", "repo-2"],
       activeTab: "repo-1",
+      trustedFolders: [...repos.values()].flatMap(({ repo }) => (repo.trusted ? [repo.path] : [])),
     },
     settings: structuredClone(defaults),
     repos,

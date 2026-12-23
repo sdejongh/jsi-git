@@ -262,5 +262,9 @@
   "unsupported": {
     "help": "Your version of git or this repository does not allow it.",
     "title": "This is not supported"
+  },
+  "untrustedRepository": {
+    "help": "Nothing runs in it until you say that you trust it.",
+    "title": "This repository is not trusted yet"
   }
 }
