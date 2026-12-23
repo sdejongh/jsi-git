@@ -26,7 +26,10 @@ use crate::{
     forge::Forges,
     ids::{OpId, RepoId, random_hex},
     operations::{OpContext, OpRequest, Operations, Target},
-    prompt::{Audience, EditorPlan, Limits, Prompts},
+    prompt::{
+        Audience, EditorPlan, Limits, Prompts,
+        binding::{self, Endpoint, Expected, Reach},
+    },
     registry::{Location, RegistryState, RepoKind},
     secrets::{SecretStore, Vault},
     settings::SettingsState,
@@ -277,6 +280,7 @@ impl AppState {
         let _ = job
             .op(Some(OpId::new()))
             .in_background()
+            .reaching(Reach::Repository)
             .undoable(before_fetch())
             .run_undoable_if(
                 |fetched: &Vec<_>| loses_refs(fetched),
@@ -406,6 +410,7 @@ pub struct Job<'a> {
     /// Restore points in other worktrees, or in submodules.
     elsewhere: Vec<(PathBuf, SnapshotRequest)>,
     audience: Audience,
+    reaches: Vec<Reach>,
 }
 
 impl<'a> Job<'a> {
@@ -425,6 +430,7 @@ impl<'a> Job<'a> {
             undoable: None,
             elsewhere: Vec::new(),
             audience: Audience::User,
+            reaches: Vec::new(),
         }
     }
 
@@ -457,6 +463,14 @@ impl<'a> Job<'a> {
     /// Never asks anything to the user, who did not start this operation.
     pub fn in_background(mut self) -> Self {
         self.audience = Audience::Nobody;
+        self
+    }
+
+    /// Tells what the operation contacts. The stored secrets for it answer the questions of git.
+    /// Without this the user is always asked, except for the missing objects of a partial clone and
+    /// for the key that signs.
+    pub fn reaching(mut self, reach: Reach) -> Self {
+        self.reaches.push(reach);
         self
     }
 
@@ -504,6 +518,7 @@ impl<'a> Job<'a> {
             undoable,
             elsewhere,
             audience,
+            reaches,
         } = self;
         let (git, target) = match repo_id {
             Some(repo_id) => {
@@ -530,12 +545,19 @@ impl<'a> Job<'a> {
         let result = state
             .operations
             .run(request, |context: OpContext| async move {
-                let session =
-                    state
-                        .prompts
-                        .session(repo_id.cloned(), op_id.clone(), editor, audience);
                 let observer =
                     |is_internal| state.observer(repo_id.cloned(), op_id.clone(), is_internal);
+                let inspecting = git
+                    .with_cancel(context.cancel.clone())
+                    .with_observer(observer(true));
+                let session = state.prompts.session(
+                    repo_id.cloned(),
+                    op_id.clone(),
+                    editor,
+                    audience,
+                    state.expected(&inspecting, &reaches).await,
+                    repo_id.is_some().then_some(inspecting),
+                );
                 let git = git
                     .with_cancel(context.cancel.clone())
                     .with_observer(observer(false));
@@ -588,6 +610,21 @@ impl<'a> Job<'a> {
 }
 
 impl AppState {
+    /// Finds the servers before the operation runs, so that it cannot change them.
+    async fn expected(&self, git: &Git, reaches: &[Reach]) -> Expected {
+        let mut endpoints = binding::resolve(git, reaches).await;
+        // The questions of ssh name the server behind an alias.
+        let mut real = Vec::new();
+        for host in endpoints.iter().filter_map(Endpoint::ssh_host) {
+            real.extend(self.ssh_host(host).await.map(|host| Endpoint::ssh(&host)));
+        }
+        endpoints.extend(real);
+        Expected {
+            endpoints,
+            ..Expected::default()
+        }
+    }
+
     fn observer(
         &self,
         repo_id: Option<RepoId>,

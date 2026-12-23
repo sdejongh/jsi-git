@@ -409,7 +409,7 @@ impl AppState {
     }
 
     /// The server behind an alias of the SSH configuration.
-    async fn ssh_host(&self, alias: &str) -> Option<String> {
+    pub(crate) async fn ssh_host(&self, alias: &str) -> Option<String> {
         if let Some((time, host)) = crate::lock(&self.forges.aliases).get(alias)
             && time.elapsed() < ALIAS_LIFETIME
         {

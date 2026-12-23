@@ -21,7 +21,7 @@ use jsi_git_app::{
     ids::{OpId, RepoId},
     prompt::{
         EditorFallback, EditorFile, EditorPlan, EditorRequest, Limits, PromptAnswer, PromptOutcome,
-        PromptRequest, classify::PromptKind,
+        PromptRequest, binding::Reach, classify::PromptKind,
     },
     secrets::Remember,
 };
@@ -104,6 +104,7 @@ async fn list_remote(app: &App, repo_id: &RepoId, server: &Server) -> AppResult<
     let url = server.url.clone();
     app.state
         .read(repo_id, "test")
+        .reaching(Reach::Url(server.url.clone()))
         .run(|git| async move { Ok(git.read("ls-remote").rev(url).run().await?.text()) })
         .await
 }
@@ -179,6 +180,25 @@ async fn password_over_http() {
     list_remote(&app, &id, &server).await.unwrap();
     assert_eq!(server.refused.load(Ordering::SeqCst), 0);
     assert!(!app.everything_sent().contains("hunter2"));
+}
+
+/// Git itself is recognised, by the way it starts the helper: ssh would not get this password.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stored_password_next_to_an_ssh_remote() {
+    let app = App::new().await;
+    let (repo, id) = app.repo("r").await;
+    let server = Server::start();
+    repo.run(&["remote", "add", "origin", &server.url]);
+    repo.run(&["remote", "add", "other", "ssh://git@evil.example/a.git"]);
+    let list = || run_console(&app, &id, &["ls-remote", "origin"]);
+    let (result, _) = tokio::join!(list(), log_in(&app, PASSWORD, Remember::Keyring));
+    assert_eq!(result.unwrap().exit_code, 0);
+    assert_eq!(app.state.vault.list().len(), 2);
+
+    app.seen.lock().unwrap().clear();
+    assert_eq!(list().await.unwrap().exit_code, 0);
+    let asked = |event: &AppEvent| matches!(event, AppEvent::PromptRequest(_));
+    assert!(!app.seen.lock().unwrap().iter().any(asked));
 }
 
 #[tokio::test(flavor = "multi_thread")]

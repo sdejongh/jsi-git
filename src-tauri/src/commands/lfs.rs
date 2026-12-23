@@ -14,6 +14,7 @@ use super::{State, require_confirmation};
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
 };
 
 #[tauri::command]
@@ -104,6 +105,7 @@ pub async fn lfs_fetch(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "lfs_fetch")
+        .reaching(Reach::remote(options.remote.as_ref()))
         .op(op_id)
         .run(|git| async move { lfs::fetch(&git, &options).await })
         .await
@@ -118,6 +120,7 @@ pub async fn lfs_pull(
 ) -> AppResult<()> {
     state
         .write(&repo_id, "lfs_pull")
+        .reaching(Reach::remote(remote.as_ref()))
         .op(op_id)
         .run(|git| async move { lfs::pull(&git, remote.as_ref()).await })
         .await
@@ -133,6 +136,7 @@ pub async fn lfs_push(
     let options = options.unwrap_or_default();
     state
         .write(&repo_id, "lfs_push")
+        .reaching(Reach::remote(options.remote.as_ref()))
         .op(op_id)
         .run(|git| async move { lfs::push(&git, &options).await })
         .await
@@ -147,6 +151,7 @@ pub async fn lfs_locks(
 ) -> AppResult<Vec<LfsLock>> {
     state
         .read(&repo_id, "lfs_locks")
+        .reaching(Reach::remote(remote.as_ref()))
         .op(op_id)
         .run(|git| async move { lfs::locks(&git, remote.as_ref()).await })
         .await
@@ -162,6 +167,7 @@ pub async fn lfs_lock(
 ) -> AppResult<()> {
     state
         .write(&repo_id, "lfs_lock")
+        .reaching(Reach::remote(remote.as_ref()))
         .op(op_id)
         .run(|git| async move { lfs::lock(&git, &path, remote.as_ref()).await })
         .await
@@ -183,6 +189,7 @@ pub async fn lfs_unlock(
     }
     state
         .write(&repo_id, "lfs_unlock")
+        .reaching(Reach::remote(remote.as_ref()))
         .op(op_id)
         .run(|git| async move { lfs::unlock(&git, &path, remote.as_ref(), force).await })
         .await
@@ -203,6 +210,7 @@ pub async fn lfs_prune(
     }
     state
         .write(&repo_id, "lfs_prune")
+        .reaching(Reach::Repository)
         .op(op_id)
         .run(|git| async move { lfs::prune(&git, dry_run, verify_remote).await })
         .await

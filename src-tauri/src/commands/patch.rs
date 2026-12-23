@@ -17,6 +17,7 @@ use super::{State, require_confirmation};
 use crate::{
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
 };
 
 /// Writes one file per commit into `directory`, replacing files of the same names.
@@ -107,6 +108,7 @@ pub async fn patch_request_pull(
 ) -> AppResult<PullRequestText> {
     state
         .read(&repo_id, "patch_request_pull")
+        .reaching(Reach::Url(url.to_string()))
         .op(op_id)
         .run(|git| async move { patch::request_pull(&git, &start, &url, end.as_ref()).await })
         .await

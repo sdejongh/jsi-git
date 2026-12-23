@@ -13,6 +13,7 @@ use crate::{
     commands::{State, require_confirmation},
     error::AppResult,
     ids::{OpId, RepoId},
+    prompt::binding::Reach,
 };
 
 #[tauri::command]
@@ -83,6 +84,7 @@ pub async fn forge_fetch_pull(
 ) -> AppResult<PullRequestRange> {
     state
         .read(&repo_id, "forge_fetch_pull")
+        .reaching(Reach::Remote(remote.to_string()))
         .op(op_id)
         .run(|git| async move { sync::fetch_pull_request(&git, &remote, &source).await })
         .await

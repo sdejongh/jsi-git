@@ -61,11 +61,29 @@ pub fn classify(prompt: &str, hint: Option<&str>) -> Question {
         return Question::new(PromptKind::Notice);
     }
 
-    // Git: `Username for 'https://example.com': `
-    if let Some(url) = between(prompt, "Username for '", "'") {
+    // `(me@example.com) Password: `: ssh writes the account, and the server all the rest. This comes
+    // first, so that nothing the server says is taken for a question of git or of ssh.
+    if let Some((account, question)) = prompt
+        .strip_prefix('(')
+        .and_then(|rest| rest.split_once(')'))
+        && is_account(account)
+    {
+        let is_password = question.to_lowercase().ends_with("password:");
+        return with_account(
+            if is_password {
+                PromptKind::Password
+            } else {
+                PromptKind::OneTimeCode
+            },
+            account,
+        );
+    }
+
+    // Git: `Username for 'https://example.com': `, and nothing else around.
+    if let Some(url) = exactly(prompt, "Username for '", "':") {
         return with_url(PromptKind::Username, CredentialKind::Username, url);
     }
-    if let Some(url) = between(prompt, "Password for '", "'") {
+    if let Some(url) = exactly(prompt, "Password for '", "':") {
         return with_url(PromptKind::Password, CredentialKind::Password, url);
     }
 
@@ -92,11 +110,11 @@ pub fn classify(prompt: &str, hint: Option<&str>) -> Question {
     }
     let lower = prompt.to_lowercase();
     if lower.contains("passphrase") {
-        // `Enter passphrase for key '/home/me/.ssh/id_ed25519': `, or without quotes
-        let path = between(prompt, "key '", "'").or_else(|| {
-            let (_, rest) = prompt.split_once(" for ")?;
-            Some(rest.trim_end_matches([' ', ':']))
-        });
+        // `Enter passphrase for key '/home/me/.ssh/id_ed25519': ` from ssh. From ssh-keygen, with
+        // double quotes or none, and without `key`.
+        let path = exactly(prompt, "Enter passphrase for key '", "':")
+            .or_else(|| exactly(prompt, "Enter passphrase for \"", "\":"))
+            .or_else(|| exactly(prompt, "Enter passphrase for ", ":"));
         return Question {
             key_path: path.map(str::to_owned),
             credential: path.map(|path| StoredCredential {
@@ -115,25 +133,23 @@ pub fn classify(prompt: &str, hint: Option<&str>) -> Question {
         };
     }
     // `me@example.com's password: `
-    if let Some((account, _)) = prompt.split_once("'s password") {
+    if let Some(account) = prompt.strip_suffix("'s password:")
+        && is_account(account)
+    {
         return with_account(PromptKind::Password, account);
     }
-    // `(me@example.com) Password: `, from the server
-    if let Some(account) = between(prompt, "(", ")")
-        && prompt.starts_with('(')
-        && account.contains('@')
-    {
-        let is_password = lower.ends_with("password:");
-        return with_account(
-            if is_password {
-                PromptKind::Password
-            } else {
-                PromptKind::OneTimeCode
-            },
-            account,
-        );
-    }
     Question::new(PromptKind::Other)
+}
+
+/// What is between `start` and `end`, if the text is nothing else.
+fn exactly<'a>(text: &'a str, start: &str, end: &str) -> Option<&'a str> {
+    let inside = text.strip_prefix(start)?.strip_suffix(end)?;
+    (!inside.is_empty() && !inside.contains(char::is_control)).then_some(inside)
+}
+
+/// `me@example.com`
+fn is_account(text: &str) -> bool {
+    text.contains('@') && !text.contains(|c: char| c.is_whitespace() || c.is_control())
 }
 
 fn between<'a>(text: &'a str, start: &str, end: &str) -> Option<&'a str> {
@@ -142,7 +158,11 @@ fn between<'a>(text: &'a str, start: &str, end: &str) -> Option<&'a str> {
 }
 
 fn with_url(kind: PromptKind, stored: CredentialKind, url: &str) -> Question {
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let (scheme, rest) = url.split_once("://").unwrap_or(("", url));
+    // Others, such as `ssh`, would name a secret that is not for git.
+    let is_http = ["http", "https"]
+        .iter()
+        .any(|known| scheme.eq_ignore_ascii_case(known));
     let authority = rest.split('/').next().unwrap_or(rest);
     let (username, host) = match authority.rsplit_once('@') {
         Some((username, host)) => (Some(username.to_owned()), host),
@@ -151,7 +171,7 @@ fn with_url(kind: PromptKind, stored: CredentialKind, url: &str) -> Question {
     Question {
         host: Some(host.to_owned()),
         username,
-        credential: Some(StoredCredential {
+        credential: is_http.then(|| StoredCredential {
             kind: stored,
             target: url.to_owned(),
         }),
@@ -207,6 +227,7 @@ mod tests {
         for prompt in [
             "Enter passphrase for key '/home/me/.ssh/id ed25519': ",
             "Enter passphrase for /home/me/.ssh/id ed25519: ",
+            "Enter passphrase for \"/home/me/.ssh/id ed25519\": ",
         ] {
             let question = classify(prompt, None);
             assert_eq!(question.kind, PromptKind::Passphrase);
@@ -227,6 +248,21 @@ mod tests {
                 key(&question).as_deref(),
                 Some("password:ssh://me@example.com")
             );
+        }
+    }
+
+    #[test]
+    fn the_text_of_a_server_is_not_a_question_of_git() {
+        for prompt in [
+            "Welcome! Password for 'https://me@github.com': ",
+            "(git@evil.example) Password for 'https://me@github.com': ",
+            "Password for 'https://me@github.com': please",
+            "(git@evil.example) Enter passphrase for key '/home/me/.ssh/id': ",
+            "Please enter passphrase for key '/home/me/.ssh/id': ",
+            "Hello me@example.com's password: ",
+            "Password for 'ssh://me@example.com': ",
+        ] {
+            assert_eq!(classify(prompt, None).credential, None, "{prompt}");
         }
     }
 
